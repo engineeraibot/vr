@@ -3,7 +3,7 @@
 import { rgb } from './build.js';
 import { tileRect } from './textures.js';
 
-const SANDSTONE = rgb('#e6d2a8', 0.95), STONE = SANDSTONE;
+const SANDSTONE = rgb('#e8dac2'), STONE = SANDSTONE;
 const WHITE = [1, 1, 1];
 const PLAIN = tileRect('blank', 100, 100, 110, 110);
 const METAL = rgb('#8d9297'), IRON = rgb('#c9ccd0');
@@ -44,7 +44,7 @@ export function opening(kind, s, y, shutters, room) {
     if (kind === 'window') rect = tileRect('window', 36, 34, 220, 224);
     if (kind === 'pane') rect = tileRect('windowOpen', 76, 34, 180, 224);
     if (kind === 'persiana') rect = tileRect('persiana', 44, 26, 212, 256);
-    const colour = paint[shutters] || paint.green;
+    const colour = paint[shutters] || (paint[shutters] = rgb(shutters || PAINT.green));
     const tint = k.tint || (k.painted || kind === 'window' || kind === 'persiana' ? colour : WHITE);
     return { kind, a: s - w / 2, b: s + w / 2, y0: y, y1: y + k.h, d: k.d, rect, rise: Math.min(k.rise || 0, w / 2), colour, tint };
 }
@@ -129,7 +129,7 @@ export class Facade {
     }
 
     // Everything that is only worth drawing from nearby. S = plastered or stone parts, M = the atlas.
-    detail(S, M, h, col, r, STONE = SANDSTONE) {
+    detail(S, M, h, col, r, STONE = SANDSTONE, toothed = false) {
         const { a, b, y0, y1, d } = h, at = this.at, O = [0, 0], q = (p, o) => [p / 3, o / 3];
         const inner = col.map(v => v * 0.94), arched = h.rise > 0, spring = y1 - h.rise;
         const face = (A, B, C, D, w, t, c = inner) => S.quad(A, B, C, D, O, q(w, 0), q(w, t), q(0, t), c);
@@ -144,10 +144,22 @@ export class Facade {
         const strip = (s0, s1, z0, z1) => {
             face(at(s0, z0, o), at(s1, z0, o), at(s1, z1, o), at(s0, z1, o), s1 - s0, z1 - z0, STONE);
         };
-        strip(a - f, a, y0, arched ? spring : y1 + f);
-        strip(b, b + f, y0, arched ? spring : y1 + f);
-        if (!arched) strip(a, b, y1, y1 + f);
-        else {
+        const high = arched ? spring : y1;
+        if (toothed && high - y0 > 1) {
+            // cut stones, one long and one short in turn, as on the old stone houses
+            const n = Math.max(3, Math.round((high - y0) / 0.32));
+            for (let i = 0; i < n; i++) {
+                const k = f + (i % 2 ? 0.13 : 0), z0 = y0 + (high - y0) * i / n, z1 = y0 + (high - y0) * (i + 1) / n, v = 0.92 + r() * 0.12;
+                const c = STONE.map(x => x * v);
+                for (const [s0, s1] of [[a - k, a], [b, b + k]]) face(at(s0, z0, o), at(s1, z0, o), at(s1, z1, o), at(s0, z1, o), k, z1 - z0, c);
+            }
+            if (!arched) strip(a - f - 0.1, b + f + 0.1, y1, y1 + 0.24);
+        } else {
+            strip(a - f, a, y0, arched ? spring : y1 + f);
+            strip(b, b + f, y0, arched ? spring : y1 + f);
+            if (!arched) strip(a, b, y1, y1 + f);
+        }
+        if (arched) {
             const outer = [];
             this.arc(h, (...k) => outer.push(k), f);
             this.arc(h, (s, y, t, z, i) => {

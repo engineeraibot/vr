@@ -4,16 +4,44 @@ import math
 import os
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from pyproj import Transformer
 from scipy.ndimage import binary_opening, distance_transform_edt, gaussian_filter, map_coordinates, maximum_filter
-from shapely import STRtree, contains_xy, prepare
+from shapely import STRtree, contains_xy, prepare, unary_union
 from shapely.geometry import LineString, Point, Polygon
 
 Image.MAX_IMAGE_PIXELS = None
 SHED = ('Porxo', 'Hivernacle')
 HOUSE = ('Edifici (CS)', 'Edifici en')
 FLOORS = {'I': 1, 'II': 2, 'III': 3, 'IV': 4, 'V': 5}
+
+
+LIDAR_CELL, LIDAR_BASE = 5, 80      # terrain grid of lidar.py: metres between points, height of zero
+LIDAR_OFFSET = 0.37                 # the 2004 survey lies this much lower
+
+
+PARAPET = 0.45                      # as in src/houses.js
+
+
+def read_lidar():
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lidar.json')) as f:
+        return json.load(f)
+
+
+def is_flat(roof, otherwise):
+    """Flat according to the LiDAR; where that saw no single roof, what the aerial photo suggests."""
+    return otherwise if not roof or len(roof) == 2 else len(roof) == 1
+
+
+def surface(v, x, y):
+    """Height of the roof of volume v at a point."""
+    roof = v.get('roof')
+    if roof and len(roof) == 6:
+        z, x0, y0, a, before, after = roof
+        t = (y - y0) * math.cos(math.radians(a)) - (x - x0) * math.sin(math.radians(a))
+        return z + (t * before if t < 0 else -t * after)
+    depth = 2 * v['poly'].area / v['poly'].length
+    return v['top'] - (0 if v['flat'] else min(1.9, depth * 0.27) + 0.35)
 
 
 class Official:
@@ -29,6 +57,13 @@ class Official:
         self.cell = im.tag_v2[33550][0]
         self.corner = im.tag_v2[33922][3:5]
         self.fit_terrain()
+        self.grid = None
+        self.use_lidar_ground()
+
+    def use_lidar_ground(self):
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lidar.png')
+        if os.path.exists(path):
+            self.grid = np.asarray(Image.open(path)) / 100 + LIDAR_BASE
 
     def load(self, name):
         with open(os.path.join(self.cache, name + '.json')) as f:
@@ -65,6 +100,12 @@ class Official:
         self.fix = (s + 0.002 * np.median(off)) / (w + 0.002)
 
     def height(self, x, y):
+        if self.grid is None:
+            return self.old_height(x, y) + LIDAR_OFFSET
+        x, y = np.atleast_1d(np.asarray(x, float)), np.atleast_1d(np.asarray(y, float))
+        return map_coordinates(self.grid, [(y + self.half) / LIDAR_CELL, (x + self.half) / LIDAR_CELL], order=1, mode='nearest')
+
+    def old_height(self, x, y):
         x, y = np.atleast_1d(np.asarray(x, float)), np.atleast_1d(np.asarray(y, float))
         fix = map_coordinates(self.fix, [(y + self.half) / 10, (x + self.half) / 10], order=1, mode='nearest')
         return self.raw(x.ravel(), y.ravel()).reshape(x.shape) + fix.reshape(x.shape)
@@ -93,8 +134,10 @@ class Official:
         return np.median(bright, 0), lum.std()
 
     # ------------------------------------------------ building volumes
-    def volumes(self):
+    def volumes(self, lidar=True):
         out = []
+        measured = read_lidar() if lidar else {'roofs': {}, 'gone': []}
+        gone = set(measured['gone'])
         for f in self.load('volumes'):
             a = f['attributes']
             shed = a['FNAME'].startswith(SHED)
@@ -107,16 +150,27 @@ class Official:
                 if p.geom_type != 'Polygon' or p.area < 3 or max(map(abs, p.bounds)) > self.half - 2:
                     continue
                 c = p.representative_point()
-                tall = a['Z'] - self.height(c.x, c.y)[0]
-                if not 1.7 < tall < 16:
+                top, tall = a['Z'] + LIDAR_OFFSET, a['Z'] - self.old_height(c.x, c.y)[0]
+                roof = measured['roofs'].get(str(a['OBJECTID']))
+                if roof:
+                    was, (top, tall) = tall, self.roof_top(p, roof)
+                if not 1.7 < tall < 16 or a['OBJECTID'] in gone:
                     continue
                 name = (a['N_PLANTES'] or '').replace('SS+', '').replace('S+', '').split('+')[0]
                 colour, _ = self.colour(p)
                 r, g, b = colour
                 lum = colour.mean()
-                out.append({'poly': p, 'top': a['Z'], 'tall': tall, 'floors': FLOORS.get(name, 0), 'shed': shed, 'id': a['OBJECTID'],
-                            'colour': colour, 'flat': bool(lum > 205 or (r - b > 62 and lum > 165) or (b > r + 4 and lum > 120))})
+                floors = FLOORS.get(name, 0) if not roof or abs(tall - was) < 1.8 else 0       # raised or lowered since
+                looks_flat = bool(lum > 205 or (r - b > 62 and lum > 165) or (b > r + 4 and lum > 120))
+                out.append({'poly': p, 'top': top, 'tall': tall, 'floors': floors, 'shed': shed, 'id': a['OBJECTID'], 'colour': colour,
+                            'flat': is_flat(roof, looks_flat), 'roof': roof})
         return out
+
+    def roof_top(self, p, roof):
+        """Height of the highest point of a roof measured by lidar.py, and how far that is above the ground."""
+        c = p.representative_point()
+        top = roof[0] + (PARAPET if len(roof) < 6 else 0)
+        return top, top - self.height(c.x, c.y)[0]
 
     def polygons_of(self, *kinds):
         out = []
@@ -148,6 +202,24 @@ class Official:
                 yield Polygon(self.xy(ring)).buffer(0), f['attributes']['antigu']
 
     # ------------------------------------------------ trees seen in the photo: (x, y, radius)
+    def roadway(self, blocks, street, built):
+        """Open ground beside the streets that the survey leaves outside every block: parking bays,
+        widenings and lanes. The photo has to show it as grey as a street, not as earth or plants."""
+        out = []
+        rest = blocks.buffer(14).buffer(-14).difference(unary_union([blocks, street, built])).buffer(-0.3).buffer(0.3)
+        for p in getattr(rest, 'geoms', [rest]):
+            if p.area < 6 or p.distance(street) > 0.7:
+                continue
+            x0, y0, x1, y1 = p.bounds
+            k, i, j = self.scale, int((self.half - y1) * self.scale), int((x0 + self.half) * self.scale)
+            mask = Image.new('1', (int((x1 - x0) * k) + 2, int((y1 - y0) * k) + 2))
+            ImageDraw.Draw(mask).polygon([((x - x0) * k, (y1 - y) * k) for x, y in p.exterior.coords], fill=1)
+            im = self.photo[i:i + mask.height, j:j + mask.width].astype(int)
+            r, g, b = im[np.asarray(mask)[:im.shape[0], :im.shape[1]]].T
+            if len(r) and ((r - b < 24) & (2 * g - r - b < 9)).mean() > 0.6:
+                out.append(p.buffer(0.4))
+        return out
+
     def trees(self, built):
         k = self.scale / 2
         im = self.photo.reshape(len(self.photo) // 2, 2, len(self.photo) // 2, 2, 3).mean((1, 3))
@@ -204,10 +276,8 @@ def edges(vols, i, tree, street):
             hit = [j for j in near if vols[j]['poly'].contains(q)]
             if hit:
                 j = max(hit, key=lambda n: vols[n]['top'])
-                n = vols[j]
-                depth = 2 * n['poly'].area / n['poly'].length
-                eave = n['top'] - (0.4 if n['flat'] else min(1.9, depth * 0.27) + 0.35)
-                kind = 'x' if eave >= v['top'] - 0.05 else 'p'
+                ends = [(a[0] + ux * s, a[1] + uy * s) for s in (t0, t, t1)]
+                kind = 'x' if all(surface(vols[j], *e) >= surface(v, *e) + 0.03 for e in ends) else 'p'
             else:
                 far = Point(a[0] + ux * t + uy * 1.0, a[1] + uy * t - ux * 1.0)
                 kind = 's' if street.contains(far) else 'b'

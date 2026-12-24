@@ -21,12 +21,12 @@ from shapely.geometry import LineString, Point, Polygon, box
 from shapely.geometry.polygon import orient
 from shapely.ops import linemerge, polygonize, unary_union
 
-from official import Official, assign, edges
+from official import Official, assign, edges, is_flat, read_lidar
 
 LAT0, LON0 = 39.6143884, 3.1121998
 CORE = (-640, -640, 640, 640)     # houses here get windows, doors, eaves...
 HALF = 640                        # the whole model is 2 * HALF metres wide
-CELL = 10                         # terrain grid step
+CELL = 5                          # terrain grid step
 MASK = 2048                       # ground.png size
 ROAD_HALF = {'primary': 4.0, 'secondary': 4.0, 'tertiary': 3.8, 'track': 1.8, 'path': 1.0, 'footway': 1.2, 'steps': 1.2,
              'service': 2.4}
@@ -116,6 +116,8 @@ def main():
     special = {i: k for i, (p, r) in enumerate(houses) for name, k in (('de Sant Pere', 'church'), ('Sant Bernadí', 'convent'))
                if r['names'] and name in r['names']['primary']}
     vols = official.volumes()
+    lidar = read_lidar()
+    gone = set(lidar['gone'])
     owner = assign(vols, polys)
     cover = {}
     for v, o in zip(vols, owner):
@@ -130,10 +132,36 @@ def main():
         if i not in measured:
             solid = Polygon(p.exterior)
             if i in special or sum(solid.intersection(v['poly']).area for v in vols if v['poly'].intersects(solid)) < 0.4 * solid.area:
+                key = houses[i][1]['id'][:13]
+                if key in gone and i not in special:
+                    continue
                 c = p.representative_point()
-                vols.append({'poly': solid if i in special else p, 'top': official.height(c.x, c.y)[0] + (16 if i in special else 6.4), 'flat': False,
-                             'outline': True, 'id': i})
+                v = {'poly': solid if i in special else p, 'top': official.height(c.x, c.y)[0] + (16 if i in special else 6.4), 'flat': False,
+                     'outline': True, 'id': i}
+                roof = lidar['roofs'].get(key)
+                if roof and i not in special and official.roof_top(p, roof)[1] > 1.7:
+                    v.update(roof=roof, top=official.roof_top(p, roof)[0], flat=is_flat(roof, False), colour=official.colour(p)[0], floors=0, shed=False)
+                vols.append(v)
                 owner.append(i)
+    # Houses built since the survey: traced from the aerial photo of 2024, or seen by the LiDAR
+    with open(os.path.join(HERE, 'added.json')) as f:
+        for a in json.load(f):
+            p = Polygon(a['at'])
+            p = max(polygons(p.difference(unary_union([v['poly'].buffer(0.05) for v in vols if v['poly'].intersects(p)]))), key=lambda q: q.area).simplify(0.1)
+            c = p.representative_point()
+            roof = lidar['roofs'].get(str(a['id']))
+            vols.append({'poly': p, 'top': official.roof_top(p, roof)[0] if roof else official.height(c.x, c.y)[0] + a['tall'], 'flat': is_flat(roof, a['flat']),
+                         'colour': official.colour(p)[0], 'floors': round(a['tall'] / 3), 'shed': False, 'id': a['id'], 'roof': roof})
+            owner.append(None)
+    solid = unary_union([v['poly'].buffer(0.05) for v in vols])
+    for n, a in enumerate(lidar['added']):
+        for p in polygons(Polygon(a['at']).buffer(0).difference(solid)):
+            p = Polygon(p.exterior)
+            top, tall = official.roof_top(p, a['roof'])
+            if p.area > 10 and tall > 1.9:
+                vols.append({'poly': p, 'top': top, 'flat': is_flat(a['roof'], False), 'colour': official.colour(p)[0], 'floors': 0,
+                             'shed': p.area < 40 and tall < 4, 'id': 910000 + n, 'roof': a['roof']})
+                owner.append(None)
     built = unary_union([v['poly'].buffer(0.02) for v in vols])
 
     plazas = []
@@ -156,7 +184,14 @@ def main():
 
     carriage = unary_union([ln.buffer(ROAD_HALF.get(c, 3.6), cap_style='flat' if c == 'footway' else 'round') for ln, c, _ in roads])
     # Fill the slivers between the road and the house fronts, then cut the houses out.
-    public = unary_union([carriage] + plazas)
+    # Car parks, street trees and hedges read off the aerial photo by hand
+    with open(os.path.join(HERE, 'streets.json')) as f:
+        seen = json.load(f)
+    blocks = unary_union(official.polygons_of('Illa', 'Voravia')).buffer(0.3).buffer(-0.3).intersection(AREA)
+    not_street = [Point(p) for p in seen['not_street']]
+    bays = [p for p in official.roadway(blocks, unary_union([carriage] + plazas), built) if not any(p.contains(q) for q in not_street)]
+    parks = [Polygon(p) for p in seen['car_parks']]
+    public = unary_union([carriage] + plazas + bays + parks)
     near = public.buffer(3)
     closed = unary_union([public, built.intersection(near.buffer(6))]).buffer(1.6, join_style='mitre').buffer(-1.6, join_style='mitre')
     street = unary_union([public, closed.intersection(near)]).difference(built).buffer(-0.05).buffer(0.05)
@@ -193,12 +228,12 @@ def main():
             v = vols[i]
             pts, flags = edges(vols, i, vtree, probe)
             q = {'p': cm(pts), 'e': flags}
+            if v['poly'].interiors:
+                q['h'] = [cm(list(x.coords)[:-1]) for x in v['poly'].interiors]
             if v.get('outline'):
-                if v['poly'].interiors:
-                    q['h'] = [cm(list(x.coords)[:-1]) for x in v['poly'].interiors]
                 if row['num_floors']:
                     q['f'] = int(row['num_floors'])
-            else:
+            if 'colour' in v:
                 q['t'] = round((v['top'] - zero) * 100)
                 q['q'] = '%02x%02x%02x' % tuple(int(x) for x in v['colour'])
                 if v['floors']:
@@ -207,6 +242,9 @@ def main():
                     q['r'] = 1
                 if v['shed']:
                     q['s'] = 1
+                if v.get('roof') and len(v['roof']) == 6 and not v['poly'].interiors:      # ridge: height, a point, direction in degrees; fall on its two sides
+                    z, x, y, a, before, after = v['roof']
+                    q['o'] = [round((z - zero) * 100), round(x * 100), round(y * 100), round(a, 1), before, after]
             h['v'].append(q)
             if h.get('c') and o not in special and not v.get('shed'):
                 for k, a in enumerate(pts):
@@ -290,10 +328,25 @@ def main():
     # ------------------------------------------------ trees, pools, benches
     trees = official.trees(built.buffer(-0.5))
     palms = [(x, y) for x, y, _ in official.points('PALMER') if max(abs(x), abs(y)) < HALF - 5 and any(math.dist((x, y), t[:2]) < t[2] + 1 for t in trees)]
+    # most palms of the 2004 survey have since given way to round-headed trees
+    palms = [p for p in palms if all(math.dist(p, q[:2]) > q[2] for q in seen['not_palms'])] + [tuple(p) for p in seen['palms']]
     lanes = street.buffer(-1.2)
     prepare(lanes)
-    trees = [t for t in trees if not lanes.contains(Point(t[:2])) or any(p.contains(Point(t[:2])) for p in plazas)]
+    # In a street, a small green spot is as likely a car or a shadow
+    cars = seen['not_trees']
+    trees = [t for t in trees if not lanes.contains(Point(t[:2])) or any(p.contains(Point(t[:2])) for p in plazas)
+             or t[2] > 1.6 and all(math.dist(t[:2], c) > 2 for c in cars)]
+    lawns = unary_union([Polygon(p) for p in seen['green_floors']])
+    trees = [t for t in trees if not lawns.contains(Point(t[:2]))]
+    trees = [t for t in trees if all(math.dist(t[:2], a[:2]) > a[2] for a in seen['trees'])] + [tuple(a) for a in seen['trees']]
     trees = [t for t in trees if all(math.dist(t[:2], p) > 2 for p in palms)]
+    # height of each tree, in dm, where the LiDAR saw its crown
+    with Image.open(os.path.join(HERE, 'lidar-trees.png')) as im:
+        green = np.asarray(im)
+    crowns = []
+    for x, y, r in trees:
+        i, j, m = int((HALF - y) / 2), int((x + HALF) / 2), max(1, round(r / 4))
+        crowns.append(int(green[max(i - m, 0):i + m + 1, max(j - m, 0):j + m + 1].max(initial=0)))
     pools = [p for p in official.polygons_of('Piscina', 'Safareig') if AREA.contains(p) and p.area > 5 and not p.intersects(street)]
     benches = [(x, y, a) for x, y, a in official.points('BANCO')]
 
@@ -338,10 +391,9 @@ def main():
     rgb = np.stack([field(street, 4), field(paved, 4), field(built, 4)], -1)
     Image.fromarray((rgb * 255).round().astype('uint8')).save(os.path.join(OUT, 'ground.png'))
     # Kerbs: the surveyed edge of each block, pavement included
-    blocks = unary_union(official.polygons_of('Illa', 'Voravia')).buffer(0.3).buffer(-0.3).intersection(AREA)
     Image.fromarray((field(blocks, 4) * 255).round().astype('uint8')).save(os.path.join(OUT, 'kerb.png'))
     # Raised pavements, and the kerb along the roadway with the pavement on its left
-    pavement = blocks.intersection(street).difference(unary_union([built, paved.buffer(0.15)])).buffer(-0.12, join_style='mitre').buffer(0.12, join_style='mitre')
+    pavement = blocks.intersection(street).difference(unary_union([built, paved.buffer(0.15), *parks])).buffer(-0.12, join_style='mitre').buffer(0.12, join_style='mitre')
     pavement = [p.simplify(0.04) for p in polygons(pavement) if p.area > 0.6]
     inner = unary_union([street.buffer(-0.25)]).difference(unary_union([built.buffer(0.3), paved.buffer(0.3)]))
     kerbs = []
@@ -354,7 +406,7 @@ def main():
     rect = church.minimum_rotated_rectangle
     data = {
         'attribution': '© OpenStreetMap contributors, Overture Maps Foundation; building heights, walls and plots: Govern de les Illes Balears '
-                       '(ICGIB, IDEIB); terrain and aerial photo: PNOA CC-BY 4.0 scne.es',
+                       '(ICGIB, IDEIB); terrain, roofs (LiDAR) and aerial photo: PNOA CC-BY 4.0 scne.es',
         'origin': {'lat': LAT0, 'lon': LON0, 'elevation': round(float(zero), 1)},
         'core': CORE,
         'half': HALF,
@@ -365,9 +417,11 @@ def main():
         'pavement': [[cm(r.coords[:-1]) for r in [p.exterior, *p.interiors]] for p in pavement],
         'kerbs': kerbs,
         'walls': walls,
+        'hedges': [cm(h) for h in seen['hedges']],
         'signs': [[*cm([s[:2]]), round(s[2], 3), round(s[3], 3), s[4]] for s in signs],
         'lamps': [[*cm([s[:2]]), round(s[2], 3), round(s[3], 3)] for s in lamps],
         'posts': cm(posts),
+        'tall': crowns,
         'trees': [v for x, y, t in trees for v in (round(x * 10), round(y * 10), round(t * 10))],
         'palms': cm(palms),
         'pools': [cm(p.simplify(0.1).exterior.coords[:-1]) for p in pools],

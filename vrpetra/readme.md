@@ -8,7 +8,7 @@ Doors and windows are cut into the walls, with frames, sills and solid shutters.
 pavements stand above the street behind a kerb.
 
 Fronts are modelled from photographs: which doors, windows, balconies and garages stand on each floor, and the wall
-and shutter colours. Most come from the photo the Catastro publishes of each property. About 60% of the length of the
+and shutter colours, measured in the photo of each house. Older houses are more worn, with damp at the foot of the wall. Most come from the photo the Catastro publishes of each property. About 60% of the length of the
 street fronts follows such a photo. The rest copies a similar house nearby, because there is no photo, the photo
 shows another side, or it does not fit the house. The houses around the main square, the church, the convent and the
 monument were modelled one by one.
@@ -69,6 +69,18 @@ Some houses are missing from the plots of the map. `tools/numbers.json` gives th
 from the numbers of the houses on both sides (between 07 and 09 stands 08). If one of them looks wrong, delete its line.
 `tools/plots.json` holds the outline and reference of 98 more plots, traced from the town plan and numbered in the same way.
 
+`tools/colours.json` holds the colour of the wall and the shutters of each property, measured in its photo by
+`tools/colours.py`. Photos differ in light, so each colour is drawn towards what is usual for that kind of wall.
+
+`tools/streets.json` holds what was read by hand off the 2024 aerial photo for the streets: car parks, street trees, hedges,
+and green or dark spots that are not trees (the football pitch, parked cars). Parking bays and widenings are found
+automatically: ground that the survey leaves outside every block and that the photo shows as grey as a street.
+
+`tools/added.json` holds the houses built since the 2004 survey, traced from the 2024 aerial photo. `tools/lidar.json`,
+`lidar.png` and `lidar-trees.png` hold what the 2024 LiDAR flight measured: the ridge, slopes and height of every roof, parts
+built or demolished since 2004, the ground every 5 m and the height of the trees. `tools/lidar.py` makes them and says which
+four files to download first; it is only needed again for a newer flight. After changing it, run `build_data.py` and `facades.py`.
+
 **Shops and bars.** `data/fronts.json` lists the awnings and signs: which house, which side of it (N, E, S, W),
 the text and the colours. The photographs are from November 2018, so some businesses may have changed.
 `data/overrides.json` also takes a few things the editor does not show: `base` (colour of the painted band at the
@@ -105,6 +117,7 @@ python facades.py          (writes facades.json from readings.txt)
 
 - Building parts, heights, floors, pavements, lamps and palms: 1:1000 city map, © Govern de les Illes Balears
   (ICGIB, www.icgib.org), 2004. Garden walls: BTIB 2021. Building years: its copy of the Catastro
+- Ground, roofs and tree heights: PNOA-LiDAR 2024, CC BY 4.0 scne.es.
 - Aerial photo (roof colours, trees, fields): PNOA 2024,
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) scne.es
 - Terrain: MDT05, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) scne.es

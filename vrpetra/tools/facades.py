@@ -195,7 +195,8 @@ def match(groups, seen, floors):
 
 def main():
     village, notes = Village(), readings()
-    done, todo, styles = [], [], {}
+    done, todo, styles, tones = [], [], {}, {}
+    colours = load('tools', 'colours.json')              # measured in the photos, see colours.py
     count, doubtful = collections.Counter(), []
     kept = keep_square(village)
     for key, walls in village.street_walls().items():
@@ -212,7 +213,7 @@ def main():
             pairs, note = [], None
             count['photo that does not fit'] += 1
         for g, rows in pairs:
-            done.append({**g, 'year': year, 'pots': note['pots'], 'style': note['style'], 'rows': rows, 'floors': village.floors(g['walls'])})
+            done.append({**g, 'tone': colours.get(key), 'year': year, 'pots': note['pots'], 'style': note['style'], 'rows': rows, 'floors': village.floors(g['walls'])})
         count['photo' if pairs else 'plot without photo' if len(key) == 14 and '-' not in key else 'no plot'] += 1
         for g in groups:
             if not any(g is h for h, _ in pairs):
@@ -220,6 +221,7 @@ def main():
         if note:
             for w in walls:
                 styles.setdefault(w[0], note['style'])
+                tones.setdefault(w[0], colours.get(key))
 
     # the rest: a similar front nearby, of about the same age, not the same one twice in a row
     rnd, used = random.Random(1), []
@@ -241,7 +243,8 @@ def main():
         done_rows = d['rows'][:max(1, t['floors'])]
         t.update(rows=done_rows, style=t['style'] or d['style'], guess=True)
         for w in t['walls']:
-            styles.setdefault(w[0], t['style'])
+            if w[0] not in styles:
+                styles[w[0]], tones[w[0]] = t['style'], d['tone']
 
     out = []
     for g in done + [t for t in todo if t.get('rows')]:
@@ -253,7 +256,7 @@ def main():
             f['p'] = 1
         out.append(f)
     with open(os.path.join(ROOT, 'data', 'facades.json'), 'w') as f:
-        f.write('{"houses":' + json.dumps(styles, separators=(',', ':')) + ',\n"doubtful":' + json.dumps([[d['house'], *d['view'], d['why']] for d in doubtful]) + ',\n"fronts":[\n')
+        f.write('{"houses":' + json.dumps(styles, separators=(',', ':')) + ',\n"tones":' + json.dumps({k: v for k, v in tones.items() if v}, separators=(',', ':')) + ',\n"doubtful":' + json.dumps([[d['house'], *d['view'], d['why']] for d in doubtful]) + ',\n"fronts":[\n')
         f.write(',\n'.join(json.dumps(k, separators=(',', ':')) for k in out) + '\n]}\n')
     with open(os.path.join(HERE, 'doubtful.json'), 'w') as f:
         f.write('[\n' + ',\n'.join(json.dumps(d) for d in doubtful) + '\n]\n')

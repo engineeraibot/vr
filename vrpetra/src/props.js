@@ -16,7 +16,7 @@ export function buildProps(world, materials, tex) {
 
     // ---- trees: position and crown size [x, z, radius] seen in the 2024 aerial photo
     const D = world.data, trees = [];
-    for (let i = 0; i < D.trees.length; i += 3) trees.push([D.trees[i] / 10, -D.trees[i + 1] / 10, D.trees[i + 2] / 10]);
+    for (let i = 0; i < D.trees.length; i += 3) trees.push([D.trees[i] / 10, -D.trees[i + 1] / 10, D.trees[i + 2] / 10, D.tall?.[i / 3] / 10]);
     const inSquare = ([x, z]) => Math.hypot(x, z) < 21 || Math.hypot(x - 41, z - 20.6) < 19 || (x < -112 && x > -160 && z < -50 && z > -118);
     // four broad trees around the monument, olives around the fountain, small trees by the church
     const broad = [[-7.6, -6, 5.2], [4.7, -10, 5.2], [-4.2, 8, 5.4], [9.7, 5, 4.7]];
@@ -49,13 +49,19 @@ export function buildProps(world, materials, tex) {
         P.prism(x, y(x, z) - 0.2, z, 0.16, 0.16, 1, 6, 1, WOOD);
     }
 
+    // ---- clipped hedges along the old railway line
+    for (const w of world.data.hedges || []) {
+        const p = toPoints(w);
+        for (let i = 0; i + 1 < p.length; i++) gardenWall(world, G, p[i], p[i + 1], 0.85, 0.9, rgb('#56703a'));
+    }
+
     // ---- garden walls
     for (const w of world.data.walls) {
         const p = toPoints(w);
         for (let i = 0; i + 1 < p.length; i++) {
             // high around the yards of the village, low dry-stone walls in the fields
             const town = world.ground(...p[i]).built > -3.9 || world.ground(...p[i]).street > -3;
-            gardenWall(world, R, p[i], p[i + 1], town ? 1.9 + (w.length % 5) * 0.12 : 1.1, town ? 0.3 : 0.45, rgb('#e2cca2'));
+            gardenWall(world, R, p[i], p[i + 1], town ? 1.9 + (w.length % 5) * 0.12 : 1.1, town ? 0.3 : 0.45, rgb('#c8b395'));
         }
     }
     // ---- low wall with pillars in front of the church, open towards the square
@@ -291,7 +297,7 @@ function palmTrees(world, list, materials) {
 }
 
 // Round-headed trees: a trunk, a dark core and clusters of leaves around it.
-// list: [x, z, radius of the crown]
+// list: [x, z, radius of the crown, height if measured]
 function crowns(world, list, color, materials, simple = false) {
     const trunkH = 2.3, rx = 2.3, ry = 1.65, cy = trunkH + 1.5;      // before scaling
     const T = new Mesher(), C = new Mesher(), F = new Mesher(), r = rng(color);
@@ -317,8 +323,12 @@ function crowns(world, list, color, materials, simple = false) {
         for (let j = from; j < F.nor.length; j += 3) { F.nor[j] = nor.x; F.nor[j + 1] = nor.y * 0.8 + 0.3; F.nor[j + 2] = nor.z; }
     }
     const ms = [], cs = [], base = new THREE.Color(color);
-    for (const [x, z, rad] of list) {
-        const s = rad / rx, t = Math.min(1.7, 0.45 + s * 0.45);
+    for (const [x, z, rad, tall] of list) {
+        let s = rad / rx, t = Math.min(1.7, 0.45 + s * 0.45);
+        if (tall > 1.5) {                            // measured; a very slender one is part of a wider tree
+            t = Math.min(2.8, Math.max(tall / (cy + ry), s * 0.65));
+            s = Math.max(s, t / 1.6);
+        }
         ms.push(new THREE.Matrix4().compose(new THREE.Vector3(x, world.height(x, z), z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), r() * 6.28),
             new THREE.Vector3(s * (0.95 + r() * 0.1), t * (0.9 + r() * 0.25), s * (0.95 + r() * 0.1))));
         cs.push(base.clone().offsetHSL((r() - 0.5) * 0.05, (r() - 0.5) * 0.1, (r() - 0.5) * 0.1));
