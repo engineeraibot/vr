@@ -76,8 +76,10 @@ from the numbers of the houses on both sides (between 07 and 09 stands 08). If o
 and green or dark spots that are not trees (the football pitch, parked cars). Parking bays and widenings are found
 automatically: ground that the survey leaves outside every block and that the photo shows as grey as a street.
 
-`tools/added.json` holds the houses built since the 2004 survey, traced from the 2024 aerial photo. Their heights are
-estimates. After changing it, run `build_data.py` and `facades.py`.
+`tools/added.json` holds the houses built since the 2004 survey, traced from the 2024 aerial photo. `tools/lidar.json`,
+`lidar.png` and `lidar-trees.png` hold what the 2024 LiDAR flight measured: the ridge, slopes and height of every roof, parts
+built or demolished since 2004, the ground every 5 m and the height of the trees. `tools/lidar.py` makes them and says which
+two files to download first; it is only needed again for a newer flight. After changing it, run `build_data.py` and `facades.py`.
 
 **Shops and bars.** `data/fronts.json` lists the awnings and signs: which house, which side of it (N, E, S, W),
 the text and the colours. The photographs are from November 2018, so some businesses may have changed.
@@ -115,6 +117,7 @@ python facades.py          (writes facades.json from readings.txt)
 
 - Building parts, heights, floors, pavements, lamps and palms: 1:1000 city map, © Govern de les Illes Balears
   (ICGIB, www.icgib.org), 2004. Garden walls: BTIB 2021. Building years: its copy of the Catastro
+- Ground, roofs and tree heights: PNOA-LiDAR 2024, CC BY 4.0 scne.es.
 - Aerial photo (roof colours, trees, fields): PNOA 2024,
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) scne.es
 - Terrain: MDT05, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) scne.es

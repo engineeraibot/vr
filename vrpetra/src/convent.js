@@ -1,12 +1,12 @@
 // Convent church of Sant Bernadí (Franciscan, begun in 1657): long plain walls, a simple stone
 // front with an arched doorway, and a square bell tower. Outline and heights are surveyed:
-// church 17.3 m, bell tower 25 m.
+// church 18.6 m, bell tower 30 m (LiDAR of 2024).
 import * as THREE from 'three';
 import { Mesher, rgb } from './build.js';
 import { tileUV } from './textures.js';
 import { toPoints } from './world.js';
 
-const LEN = 44.2, WID = 17.4, EAVES = 14.0, RISE = 3.3, LOW = 7.2;
+const LEN = 44.2, WID = 17.4, EAVES = 14.4, RISE = 4.2, LOW = 7.2;
 
 export function buildConvent(world, materials) {
     const b = world.data.buildings.find(k => k.k === 'convent');
@@ -80,14 +80,14 @@ export function buildConvent(world, materials) {
     S.box(x0 + 0.3, top + 0.75, mid, 0.18, 0.18, 0.8, 4, pale);
 
     // --- bell tower beside the apse
-    const tx = 41.7, tz = 15.6, tw = 4.4, belfry = 18.2, tt = 22.9;
+    const tx = 42.2, tz = 16.6, tw = 4.4, belfry = 20.4, tt = 25.2;
     R.box(tx, sink, tz, tw, belfry - sink, tw, 3, rough);
     S.box(tx, belfry, tz, tw + 0.4, 0.3, tw + 0.4, 4, pale);
     for (const [a, d] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) S.box(tx + a * (tw / 2 - 0.6), belfry + 0.3, tz + d * (tw / 2 - 0.6), 1.2, tt - belfry - 0.3, 1.2, 4, stone);
     D.box(tx, belfry + 0.31, tz, tw - 1.0, 0.02, tw - 1.0, 1, [0.12, 0.1, 0.08]);
     S.box(tx, tt - 0.9, tz, tw, 0.9, tw, 4, stone);
     S.box(tx, tt, tz, tw + 0.5, 0.35, tw + 0.5, 4, pale);
-    T.prism(tx, tt + 0.35, tz, tw * 0.74, 0.05, 1.7, 4, 1.8, tile, Math.PI / 4, false);
+    T.prism(tx, tt + 0.35, tz, tw * 0.74, 0.05, 4.4, 4, 1.8, tile, Math.PI / 4, false);
     D.prism(tx, belfry + 1.5, tz, 0.55, 0.28, 0.9, 12, 1, [0.09, 0.07, 0.03]);
     D.box(tx, belfry + 2.4, tz, 0.12, 1.2, 0.12, 1, dark);
 

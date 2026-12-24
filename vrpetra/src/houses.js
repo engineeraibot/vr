@@ -203,29 +203,35 @@ export class Houses {
         }
         const A = P[front], B = P[(front + 1) % n];
         const fl = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1;
-        const dx = (B[0] - A[0]) / fl, dz = (B[1] - A[1]) / fl;
-        const ix = dz, iz = -dx;                     // points into the house
+        const changed = own.floors && own.floors !== (v.f || this.defaults(b).floors) && !v.s;
+        // The measured roof: its highest line, and how it falls on both sides. Without one, the ridge runs along the front.
+        const seen = !own.roof && v.o, turn = seen && v.o[3] * Math.PI / 180;
+        const dx = seen ? Math.cos(turn) : (B[0] - A[0]) / fl, dz = seen ? -Math.sin(turn) : (B[1] - A[1]) / fl;
+        const ix = dz, iz = -dx;                     // across the ridge; into the house, if the roof was not measured
+        const O = seen ? [v.o[1] / 100, -v.o[2] / 100] : A;
         const ground = P.map(p => W.height(p[0], p[1]));
         const g0 = W.height((A[0] + B[0]) / 2, (A[1] + B[1]) / 2);
         const low = Math.min(...ground) - 0.8;
 
-        const depth = p => (p[0] - A[0]) * ix + (p[1] - A[1]) * iz;
+        const depth = p => (p[0] - O[0]) * ix + (p[1] - O[1]) * iz;
         const ds = P.map(depth);
         const d0 = Math.min(...ds), d1 = Math.max(...ds), D = d1 - d0;
         const flat = own.roof ? st.roof === 'flat' : !!v.r || !!v.h;
-        const mid = D < 5 ? d1 : (d0 + d1) / 2;
-        const slope = flat ? 0 : Math.min(0.27, 2.6 / Math.max(mid - d0, 1));
+        const mid = seen ? 0 : D < 5 ? d1 : (d0 + d1) / 2;
+        const usual = flat ? 0 : Math.min(0.27, 2.6 / Math.max(mid - d0, 1));
+        const [s0, s1] = seen ? [v.o[4], v.o[5]] : [usual, D < 5 ? 0 : usual];      // fall before and after the ridge
         const parapet = flat ? 0.45 : 0;
         // The measured height is the top of the roof; a changed number of floors in the editor replaces it.
-        const rise = slope * (D < 5 ? D : (d1 - d0) / 2) + parapet;
-        const changed = own.floors && own.floors !== (v.f || this.defaults(b).floors) && !v.s;
-        const H = changed ? g0 + own.floors * FLOOR_H + 0.4 : Math.max(g0 + v.tall - rise, Math.max(...ground) + 1.9);
+        const fall = p => { const t = depth(p) - mid; return t < 0 ? -t * s0 : t * s1; };
+        const rise = seen ? Math.max(fall(A), fall(B)) : s0 * (mid - d0) + parapet;     // from the front eave to the top
+        const g1 = W.height(v.center[0], v.center[1]);           // v.tall counts from here
+        const H = changed ? g0 + own.floors * FLOOR_H + 0.4 : Math.max(g1 + v.tall - rise, Math.max(...ground) + (seen ? 1.6 : 1.9));
         const floors = changed ? own.floors : v.f || Math.min(4, Math.max(1, Math.round((H - g0) / 3)));
         if (main) {
             b.top = H;
             b.front = { a: A, b: B, ground: g0 };
         }
-        const roofY = p => H + slope * Math.max(0, Math.min(depth(p) - d0, D < 5 ? 99 : d1 - depth(p)));
+        const roofY = p => H + rise - parapet - fall(p);
 
         const [doorPart, doorWall] = this.doorEdge(b, st.face), door = doorPart === v ? doorWall : -1;
         const foot = st.base ? 1.05 : 0.55;
@@ -272,9 +278,8 @@ export class Houses {
             const tile = [shade, shade * (0.95 + r() * 0.06), shade * 0.97];
             if (v.q) rgb('#' + v.q).forEach((c, i) => { tile[i] = Math.min(1.7, 0.2 + 0.8 * c / ROOF[i]); });
             const along = p => (p[0] - A[0]) * dx + (p[1] - A[1]) * dz;
-            const len = Math.hypot(1, slope);
-            this.roofPart([clip(P, p => mid - depth(p))], roofY, out.tiles, p => [along(p) / 1.8, -(depth(p) - d0) * len / 1.8], tile);
-            if (mid < d1) this.roofPart([clip(P, p => depth(p) - mid)], roofY, out.tiles, p => [-along(p) / 1.8, (depth(p) - d1) * len / 1.8], tile);
+            this.roofPart([clip(P, p => mid - depth(p))], roofY, out.tiles, p => [along(p) / 1.8, -(depth(p) - d0) * Math.hypot(1, s0) / 1.8], tile);
+            if (mid < d1) this.roofPart([clip(P, p => depth(p) - mid)], roofY, out.tiles, p => [-along(p) / 1.8, (depth(p) - d1) * Math.hypot(1, s1) / 1.8], tile);
         }
         if (!b.c || v.s) return;
 
@@ -297,7 +302,9 @@ export class Houses {
             const parallel = Math.abs(ux * dx + uz * dz) > 0.94;
             if (!flat && parallel) {
                 const y0 = roofY(p), y1 = roofY(q);
-                if (Math.max(y0, y1) < H + 0.5) this.eave(out, p, q, nx, nz, y0, y1, slope, l, col, shade, gutter);
+                // only where the roof falls towards this wall
+                const before = nx * ix + nz * iz < 0, slope = before ? s0 : s1;
+                if (slope > 0.02 && (depth(p) + depth(q) < 2 * mid) === before) this.eave(out, p, q, nx, nz, y0, y1, slope, l, col, shade, gutter);
             }
             if (v.e[i] === 's' && l > 3) this.meter(out, P, i, l, ux, uz, r);
             if (v.e[i] === 's' && l > 3 && H - g0 > 4.4) this.cable(out, p, l, ux, uz, nx, nz, roofY(p), r);
