@@ -64,7 +64,7 @@ class App {
         this.motion = new BodyMotion();
         this.phoneHead = new PhoneHead();
         this.stereo = new StereoView(r);
-        this.input = new Input(r.domElement, this.motion);
+        this.input = new Input(r.domElement, this.motion, { move: $('stick-move'), look: $('stick-look') });
 
         this.pos = new THREE.Vector3();
         this.feet = 0;
@@ -146,6 +146,11 @@ class App {
         canvas.addEventListener('contextmenu', e => e.preventDefault());
         this.input.onKey = code => this.key(code);
         addEventListener('resize', () => this.onResize());
+        matchMedia('(orientation: portrait)').addEventListener('change', () => {     // the phone was turned
+            this.input.releaseSticks();
+            this.onResize();
+            setTimeout(() => this.onResize(), 400);      // iPhones report the new size late
+        });
         addEventListener('hashchange', () => { if (location.hash !== this.hash) this.fromHash(); });
         document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && this.stereo.active) this.exitPhoneVR(); });
         document.addEventListener('visibilitychange', () => { if (!document.hidden && this.stereo.active) this.keepAwake(); });
@@ -339,6 +344,7 @@ class App {
     onResize() {
         if (this.renderer.xr.isPresenting) return;
         this.camera.aspect = innerWidth / innerHeight;
+        this.camera.fov = innerWidth < innerHeight ? 85 : 70;       // upright, 70 would show a very narrow strip
         this.camera.updateProjectionMatrix();
         this.renderer.setSize(innerWidth, innerHeight);
     }
@@ -364,6 +370,7 @@ class App {
             this.hasHead = true;
         }
         this.motion.update(now, dt);
+        this.input.holdWalks = vr || !this.isTouch;
         const inp = this.input.poll(dt, xr ? this.renderer.xr.getSession() : null);
         if (this.started) this.step(inp, dt, vr);
         this.placeCamera(dt, vr, phone);
