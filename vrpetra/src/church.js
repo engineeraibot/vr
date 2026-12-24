@@ -1,12 +1,13 @@
 // Sant Pere parish church, modelled by hand on its real outline from photographs:
 // flat west front with a deep rose window and corner turrets, tall arcades between the
-// buttresses, octagonal bell tower with a stepped roof. Heights are estimates, based on a
-// published height of about 31 m for the tower.
+// buttresses, octagonal bell tower with a stepped roof. TALL stretches it to the surveyed heights:
+// nave 22.5 m, chapels 9 m, sacristy 7.5 m, tower 39 m.
 import * as THREE from 'three';
 import { Mesher, rgb } from './build.js';
 import { toPoints } from './world.js';
 
 const STONE = '#f0d3a0';
+const TALL = 1.25;
 
 export function buildChurch(world, materials) {
     const b = world.data.buildings.find(k => k.k === 'church');
@@ -24,6 +25,7 @@ export function buildChurch(world, materials) {
     const front = world.height(ox - 3, oz - 8);
     group.position.set(ox, front, oz);
     group.rotation.y = angle;
+    group.scale.y = TALL;
     const sink = floor - front - 1.5;
 
     const S = new Mesher(), T = new Mesher(), D = new Mesher(), O = new Mesher();
@@ -36,13 +38,13 @@ export function buildChurch(world, materials) {
     const f = -0.6;                             // front plane
     const seg = 40, cy = 11.9, cz = -WID / 2, R = 3.0, r = 1.35, deep = 1.7;
     const face = new THREE.Shape([[-WID, sink], [0, sink], [0, H], [-WID, H]].map(p => new THREE.Vector2(...p)));
-    face.holes.push(new THREE.Path().absarc(cz, cy, R, 0, Math.PI * 2, true));
+    face.holes.push(new THREE.Path().absellipse(cz, cy, R, R / TALL, 0, Math.PI * 2, true));
     const west = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-1, 0, 0)).setPosition(f, 0, 0);
     S.add(new THREE.ShapeGeometry(face, seg), west, c, k);
     // Splayed opening and tracery of the rose window
     for (let i = 0; i < seg; i++) {
         const a = i / seg * Math.PI * 2, e = (i + 1) / seg * Math.PI * 2;
-        const p = (rad, t, x) => [f + x, cy + Math.sin(t) * rad, cz + Math.cos(t) * rad];
+        const p = (rad, t, x) => [f + x, cy + Math.sin(t) * rad / TALL, cz + Math.cos(t) * rad];
         const ring = (r0, x0, r1, x1, col) => S.quad(p(r0, a, x0), p(r0, e, x0), p(r1, e, x1), p(r1, a, x1), [i / 6, 0], [(i + 1) / 6, 0], [(i + 1) / 6, 0.4], [i / 6, 0.4], col);
         ring(R + 0.45, -0.16, R, -0.16, pale);
         ring(R + 0.45, 0, R + 0.45, -0.16, pale);
@@ -52,14 +54,14 @@ export function buildChurch(world, materials) {
         ring(r, deep, r * 0.86, deep, pale);
     }
     const disc = new THREE.CircleGeometry(r, 24);
-    D.add(disc, west.clone().setPosition(f + deep + 0.12, cy, cz), [0.02, 0.025, 0.035]);
+    D.add(disc, west.clone().setPosition(f + deep + 0.12, cy, cz).multiply(new THREE.Matrix4().makeScale(1, 1 / TALL, 1)), [0.02, 0.025, 0.035]);
     for (let i = 0; i < 12; i++) {
         const a = i / 12 * Math.PI * 2;
-        const m = new THREE.Matrix4().makeRotationX(a).setPosition(f + deep, cy, cz);
+        const m = new THREE.Matrix4().makeScale(1, 1 / TALL, 1).multiply(new THREE.Matrix4().makeRotationX(a)).setPosition(f + deep, cy, cz);
         S.add(new THREE.BoxGeometry(0.1, r * 0.8, 0.09).translate(0, r * 0.52, 0), m, pale, k);
         S.add(new THREE.TorusGeometry(0.19, 0.045, 5, 10).rotateY(Math.PI / 2).translate(0, r * 0.8, 0), m.clone().multiply(new THREE.Matrix4().makeRotationX(Math.PI / 12)), pale, k);
     }
-    S.add(new THREE.TorusGeometry(0.26, 0.07, 6, 14).rotateY(Math.PI / 2), new THREE.Matrix4().setPosition(f + deep, cy, cz), pale, k);
+    S.add(new THREE.TorusGeometry(0.26, 0.07, 6, 14).rotateY(Math.PI / 2), new THREE.Matrix4().makeScale(1, 1 / TALL, 1).setPosition(f + deep, cy, cz), pale, k);
 
     // String courses and balustrade
     const band = (y, h, d) => S.box(f - d / 2 + 0.05, y, -WID / 2, d, h, WID, k, pale);
@@ -81,7 +83,8 @@ export function buildChurch(world, materials) {
     }
 
     // Portal: pointed hood, small niche, wooden doors, steps
-    portal(S, D, O, west.clone().setPosition(f, 0, cz), pale, c, k, 0);
+    const lower = new THREE.Matrix4().makeScale(1, 1 / 1.12, 1);     // keeps the arches from getting too steep
+    portal(S, D, O, west.clone().setPosition(f, 0, cz).multiply(lower), pale, c, k, 0);
     S.box(f - 1.2, -0.5, cz, 2.2, 0.62, 5.4, k, pale);
     S.box(f - 1.9, -0.6, cz, 2.6, 0.5, 6.4, k, pale);
 
@@ -125,16 +128,16 @@ export function buildChurch(world, materials) {
         }
     }
 
-    // --- apse: half of a decagon
+    // --- low rooms around the apse, with the bell tower rising from them
     const apse = [[LEN, 0], [LEN + 5.6, -2.2], [LEN + 8.4, -7], [LEN + 8.4, -WID + 7], [LEN + 5.6, -WID + 2.2], [LEN, -WID]];
-    for (let i = 0; i + 1 < apse.length; i++) S.wall(...apse[i], ...apse[i + 1], sink, EAVES - 1.2, k, c);
-    const tip = [LEN - 1, EAVES + 1.2, -WID / 2];
+    for (let i = 0; i + 1 < apse.length; i++) S.wall(...apse[i], ...apse[i + 1], sink, LOW, k, c);
+    const tip = [LEN - 0.2, LOW + 1.6, -WID / 2];
     for (let i = 0; i + 1 < apse.length; i++) {
         const [x0, z0] = apse[i], [x1, z1] = apse[i + 1];
-        T.tri([x0, EAVES - 1.2, z0], [x1, EAVES - 1.2, z1], tip, [0, 0], [3, 0], [1.5, 5], [1, 1, 1]);
-        S.box(x0, sink, z0, 1.1, EAVES - 1.6 - sink, 1.1, k, c, i * 0.6);
+        T.tri([x0, LOW, z0], [x1, LOW, z1], tip, [0, 0], [3, 0], [1.5, 5], [1, 1, 1]);
+        S.box(x0, sink, z0, 1.1, LOW + 0.2 - sink, 1.1, k, c, i * 0.6);
     }
-    S.wall(LEN, 0.02, LEN, -WID - 0.02, EAVES - 2, EAVES, k, c);
+    S.wall(LEN, 0.02, LEN, -WID - 0.02, sink, EAVES, k, c);
 
     // --- low pitched roof
     const ridge = EAVES + 1.9, e = 0.35;
@@ -164,10 +167,10 @@ export function buildChurch(world, materials) {
     }
 
     // --- bell tower
-    tower(S, D, T, 39, -5.2, sink, c, pale, k);
+    tower(S, D, T, 51.5, -12.2, sink, c, pale, k);
 
     // --- south door towards the square, with the white figure in the arch
-    portal(S, D, O, new THREE.Matrix4().setPosition(0.9 + bay * 2.5, 0, 0.02), pale, c, k, 1);
+    portal(S, D, O, new THREE.Matrix4().setPosition(0.9 + bay * 2.5, 0, 0.02).multiply(lower), pale, c, k, 1);
     S.box(0.9 + bay * 2.5, sink, 1.0, 5.4, -sink + 0.1, 2.0, k, pale);
 
     for (const [m, mat] of [[S, 'stone'], [T, 'tiles'], [D, 'dark'], [O, 'openings']]) {

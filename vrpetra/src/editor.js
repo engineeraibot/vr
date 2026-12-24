@@ -79,7 +79,7 @@ export class Editor {
         for (const f of ['floors', 'wall', 'shutters', 'door', 'roof']) document.getElementById('ed-' + f).value = st[f];
         const street = this.app.world.streetAt((b.front.a[0] + b.front.b[0]) / 2, (b.front.a[1] + b.front.b[1]) / 2);
         document.getElementById('ed-name').textContent = b.n || street || 'House';
-        document.getElementById('ed-info').textContent = `${Math.round(b.area)} m² on the ground · ${b.f ? 'floors from the map' : 'floors estimated'}`;
+        document.getElementById('ed-info').textContent = `${Math.round(b.area)} m² on the ground · ${b.y ? 'built ' + b.y : 'year unknown'} · ${b.main.t === undefined ? 'height estimated' : 'height measured'}`;
         document.getElementById('ed-id').textContent = b.id;
     }
 

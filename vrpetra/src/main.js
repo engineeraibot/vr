@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { World, PLACES } from './world.js';
-import { makeTextures } from './textures.js';
+import { makeTextures, weathered } from './textures.js';
 import { buildGround, Sky, drawMap } from './ground.js';
 import { Houses } from './houses.js';
 import { buildChurch } from './church.js';
@@ -43,14 +43,15 @@ class App {
         const tex = makeTextures();
         const lam = o => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
         this.materials = {
-            stone: lam({ map: tex.stone }),
-            plaster: lam({ map: tex.plaster }),
-            rubble: lam({ map: tex.rubble }),
-            tiles: lam({ map: tex.tiles }),
+            stone: weathered(lam({ map: tex.stone }), tex.weather, '#d3c9b8'),
+            plaster: weathered(lam({ map: tex.plaster }), tex.weather, '#c9c1b2'),
+            rubble: weathered(lam({ map: tex.rubble }), tex.weather, '#cfc7b8'),
+            tiles: weathered(lam({ map: tex.tiles }), tex.weather, '#c6bfae'),
             openings: lam({ map: tex.openings, alphaTest: 0.5 }),
             plain: lam({}),
             dark: new THREE.MeshBasicMaterial({ vertexColors: true }),
             leaves: lam({ map: tex.leaves }),
+            foliage: lam({ map: tex.foliage, alphaTest: 0.45, side: THREE.DoubleSide }),
             frond: lam({ map: tex.frond, alphaTest: 0.4, side: THREE.DoubleSide }),
         };
         this.sky = new Sky(this.scene, r);

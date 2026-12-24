@@ -71,9 +71,9 @@ function stone(g, w, h, r) {
 
 // Rough stones of many sizes set in earth mortar (4 m x 4 m), as on the oldest houses.
 function rubble(g, w, h, r) {
-    g.fillStyle = '#a3967f';
+    g.fillStyle = '#c2b69c';
     g.fillRect(0, 0, w, h);
-    speckle(g, w, h, r, 6000, 4, 90, 200, 0.3);
+    speckle(g, w, h, r, 6000, 4, 90, 200, 0.4);
     let y = 0, j = 0;
     while (y < h) {
         let rh = 30 + r() * 34;
@@ -95,7 +95,7 @@ function rubble(g, w, h, r) {
                     g.closePath();
                 };
                 path(3);
-                g.fillStyle = 'rgba(60,48,32,0.45)';
+                g.fillStyle = 'rgba(60,48,32,0.28)';
                 g.fill();
                 path(0);
                 g.fillStyle = `rgb(${v},${v - warm * 0.45},${v - warm - 8})`;
@@ -117,12 +117,52 @@ function plaster(g, w, h, r) {
     speckle(g, w, h, r, 7000, 2.4, 120, 255, 0.18);
 }
 
+// Damp, dust and rain streaks, from dark to light. Laid over walls and roofs in metres of
+// the village, so that no two houses are stained alike and the wall texture does not repeat.
+function weather(g, w, h, r) {
+    g.fillStyle = grey(150);
+    g.fillRect(0, 0, w, h);
+    const spot = (x, y, a, b, v, o) => {
+        for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) {
+            if (x + ox + a < 0 || x + ox - a > w || y + oy + b < 0 || y + oy - b > h) continue;
+            g.save();
+            g.translate(x + ox, y + oy);
+            g.scale(a, b);
+            const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+            gr.addColorStop(0, `rgba(${v},${v},${v},${o})`);
+            gr.addColorStop(1, `rgba(${v},${v},${v},0)`);
+            g.fillStyle = gr;
+            g.fillRect(-1, -1, 2, 2);
+            g.restore();
+        }
+    };
+    for (let i = 0; i < 90; i++) spot(r() * w, r() * h, 20 + r() * 60, 20 + r() * 60, r() < 0.5 ? 30 : 250, 0.35);
+    for (let i = 0; i < 160; i++) spot(r() * w, r() * h, 2 + r() * 5, 20 + r() * 50, r() < 0.65 ? 30 : 250, 0.3);
+    for (let i = 0; i < 260; i++) spot(r() * w, r() * h, 3 + r() * 12, 3 + r() * 12, r() < 0.6 ? 20 : 250, 0.3);
+}
+
+// Adds the stains to a material. One small picture read per pixel, so a phone can afford it.
+export function weathered(material, picture, dark) {
+    material.onBeforeCompile = s => {
+        s.uniforms.stains = { value: picture };
+        s.uniforms.stainColor = { value: new THREE.Color(dark) };
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vStain;')
+            .replace('#include <begin_vertex>', `#include <begin_vertex>
+                vec3 sp = (modelMatrix * vec4(position, 1.0)).xyz;
+                vStain = vec2(sp.x * 0.06 - sp.z * 0.07, sp.y * 0.09 + (sp.x * 0.07 + sp.z * 0.06) * abs(normal.y));`);
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vStain;\nuniform sampler2D stains;\nuniform vec3 stainColor;')
+            .replace('#include <map_fragment>', `#include <map_fragment>
+                diffuseColor.rgb *= mix(stainColor, vec3(1.07), smoothstep(0.05, 0.62, texture2D(stains, vStain).r));`);
+    };
+    return material;
+}
+
 // Arab tiles: 8 columns across 1.8 m, courses every 0.36 m.
 function tiles(g, w, h, r) {
     const cols = 8, rows = 5, cw = w / cols, rh = h / rows;
     for (let i = 0; i < cols; i++) {
         for (let j = 0; j < rows; j++) {
-            const hue = 20 + r() * 15, sat = 28 + r() * 18, li = 52 + r() * 18;
+            const hue = 22 + r() * 14, sat = 16 + r() * 18, li = 54 + r() * 18;
             const x = i * cw, y = j * rh;
             const gr = g.createLinearGradient(x, 0, x + cw, 0);
             const c = l => `hsl(${hue},${sat}%,${l}%)`;
@@ -407,6 +447,23 @@ function leaves(g, w, h, r) {
     }
 }
 
+// A cluster of leaves with gaps, for the outside of the tree crowns
+function foliage(g, w, h, r) {
+    for (let i = 0; i < 330; i++) {
+        const a = r() * 6.283, d = Math.sqrt(r()) * w * 0.43, v = 120 + r() * 135;
+        g.save();
+        g.translate(w / 2 + Math.cos(a) * d, h / 2 + Math.sin(a) * d);
+        g.rotate(r() * 6.283);
+        g.fillStyle = `rgb(${v * 0.96},${v},${v * 0.78})`;
+        g.beginPath();
+        g.moveTo(-13, 0);
+        g.quadraticCurveTo(0, -8, 13, 0);
+        g.quadraticCurveTo(0, 8, -13, 0);
+        g.fill();
+        g.restore();
+    }
+}
+
 function frond(g, w, h, r) {
     g.strokeStyle = '#8d8a4c';
     g.lineWidth = 6;
@@ -430,12 +487,14 @@ export function makeTextures() {
         stone: texture(canvas(1024, 1024, stone, 'stone')),
         plaster: texture(canvas(512, 512, plaster, 'plaster')),
         rubble: texture(canvas(1024, 1024, rubble, 'rubble')),
+        weather: texture(canvas(256, 256, weather, 'weather')),
         tiles: texture(canvas(512, 512, tiles, 'tiles')),
         asphalt: texture(canvas(512, 512, asphalt, 'asphalt')),
         paving: texture(canvas(512, 512, paving, 'paving')),
         soil: texture(canvas(512, 512, soil, 'soil')),
         openings: texture(canvas(1024, 256 * ATLAS_ROWS, openings, 'openings'), false),
         leaves: texture(canvas(256, 256, leaves, 'leaves')),
+        foliage: texture(canvas(256, 256, foliage, 'foliage'), false),
         frond: texture(canvas(256, 128, frond, 'frond'), false),
     };
 }

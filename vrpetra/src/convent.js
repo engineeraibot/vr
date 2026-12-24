@@ -1,12 +1,12 @@
 // Convent church of Sant Bernadí (Franciscan, begun in 1657): long plain walls, a simple stone
-// front with an arched doorway, and a square bell tower. The outline comes from the map; the
-// heights are estimates.
+// front with an arched doorway, and a square bell tower. Outline and heights are surveyed:
+// church 17.3 m, bell tower 25 m.
 import * as THREE from 'three';
 import { Mesher, rgb } from './build.js';
 import { tileUV } from './textures.js';
 import { toPoints } from './world.js';
 
-const LEN = 44.2, WID = 10.4, EAVES = 12.6, RISE = 2.3, LOW = 6.6;
+const LEN = 44.2, WID = 17.4, EAVES = 14.0, RISE = 3.3, LOW = 7.2;
 
 export function buildConvent(world, materials) {
     const b = world.data.buildings.find(k => k.k === 'convent');
@@ -38,7 +38,7 @@ export function buildConvent(world, materials) {
     const low = pts.map(local);
     low.forEach((a, i) => {
         const d = low[(i + 1) % low.length];
-        R.wall(a[0], a[1], d[0], d[1], sink, LOW, 4, rough);
+        R.wall(a[0], a[1], d[0], d[1], sink, LOW, 3, rough);
     });
     for (const f of THREE.ShapeUtils.triangulateShape(low.map(k => new THREE.Vector2(k[0], -k[1])), [])) {
         const v = f.map(i => [low[i][0], LOW, low[i][1]]), t = v.map(k => [k[0] / 1.8, k[2] / 1.8]);
@@ -50,9 +50,9 @@ export function buildConvent(world, materials) {
     // --- nave
     const x0 = -0.12, x1 = LEN, z0 = -0.12, z1 = WID, mid = (z0 + z1) / 2, top = EAVES + RISE;
     S.wall(x0, z0, x0, z1, sink, EAVES, 4, stone);
-    R.wall(x0, z1, x1, z1, sink, EAVES, 4, rough);
-    R.wall(x1, z1, x1, z0, sink, EAVES, 4, rough);
-    R.wall(x1, z0, x0, z0, sink, EAVES, 4, rough);
+    R.wall(x0, z1, x1, z1, sink, EAVES, 3, rough);
+    R.wall(x1, z1, x1, z0, sink, EAVES, 3, rough);
+    R.wall(x1, z0, x0, z0, sink, EAVES, 3, rough);
     S.tri([x0, EAVES, z0], [x0, EAVES, z1], [x0, top, mid], [z0 / 4, 0], [z1 / 4, 0], [mid / 4, RISE / 4], stone);
     R.tri([x1, EAVES, z1], [x1, EAVES, z0], [x1, top, mid], [z1 / 4, 0], [z0 / 4, 0], [mid / 4, RISE / 4], rough);
     const o = 0.4, drop = RISE / (mid - z0) * o, L = (x1 - x0) / 1.8, W = (mid - z0 + o) / 1.8;
@@ -62,10 +62,10 @@ export function buildConvent(world, materials) {
     // buttresses and high windows on the long sides
     for (let i = 0; i < 6; i++) {
         const x = 4 + i * 7.2;
-        R.box(x, sink, z0 - 0.25, 1.0, 9.6 - sink, 0.5, 4, rough);
+        R.box(x, sink, z0 - 0.25, 1.0, 10.6 - sink, 0.5, 3, rough);
         if (i === 5) continue;
-        S.box(x + 3.6, 8.6, z0 - 0.02, 1.3, 2.3, 0.1, 4, pale);
-        D.box(x + 3.6, 8.8, z0 - 0.05, 0.8, 1.9, 0.1, 1, dark);
+        S.box(x + 3.6, 9.6, z0 - 0.02, 1.3, 2.3, 0.1, 4, pale);
+        D.box(x + 3.6, 9.8, z0 - 0.05, 0.8, 1.9, 0.1, 1, dark);
     }
 
     // --- front: arched doorway with steps, round window, small gable cross
@@ -74,14 +74,14 @@ export function buildConvent(world, materials) {
     S.box(x0 - 0.5, sink, mid, 1.0, 0.36 - sink, 4.6, 4, pale);
     S.box(x0 - 0.9, sink, mid, 1.8, 0.18 - sink, 5.4, 4, pale);
     const turn = new THREE.Matrix4().makeRotationY(-Math.PI / 2);
-    S.add(new THREE.TorusGeometry(1.05, 0.16, 6, 24), turn.clone().setPosition(x0 - 0.02, 8.9, mid), pale, 4);
-    D.add(new THREE.CircleGeometry(1.0, 24), turn.clone().setPosition(x0 - 0.04, 8.9, mid), dark);
+    S.add(new THREE.TorusGeometry(1.05, 0.16, 6, 24), turn.clone().setPosition(x0 - 0.02, 9.6, mid), pale, 4);
+    D.add(new THREE.CircleGeometry(1.0, 24), turn.clone().setPosition(x0 - 0.04, 9.6, mid), dark);
     S.box(x0 + 0.3, top, mid, 0.18, 1.3, 0.18, 4, pale);
     S.box(x0 + 0.3, top + 0.75, mid, 0.18, 0.18, 0.8, 4, pale);
 
     // --- bell tower beside the apse
-    const tx = LEN - 4.2, tz = WID + 2.2, tw = 4.3, belfry = 15.2, tt = 19.6;
-    R.box(tx, sink, tz, tw, belfry - sink, tw, 4, rough);
+    const tx = 41.7, tz = 15.6, tw = 4.4, belfry = 18.2, tt = 22.9;
+    R.box(tx, sink, tz, tw, belfry - sink, tw, 3, rough);
     S.box(tx, belfry, tz, tw + 0.4, 0.3, tw + 0.4, 4, pale);
     for (const [a, d] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) S.box(tx + a * (tw / 2 - 0.6), belfry + 0.3, tz + d * (tw / 2 - 0.6), 1.2, tt - belfry - 0.3, 1.2, 4, stone);
     D.box(tx, belfry + 0.31, tz, tw - 1.0, 0.02, tw - 1.0, 1, [0.12, 0.1, 0.08]);

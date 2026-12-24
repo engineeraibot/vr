@@ -1,24 +1,17 @@
 """Download the open map data for Petra into tools/cache/ (not committed).
 
-    pip install pyarrow requests numpy pillow
+    pip install pyarrow
     python fetch_data.py
 
-- Buildings, streets and places: Overture Maps (mostly OpenStreetMap and IGN Spain), public S3 bucket.
-- Terrain: EU-DEM elevation, through the public "terrarium" tiles on S3.
+Buildings, streets and places: Overture Maps (mostly OpenStreetMap and IGN Spain), public S3 bucket.
 """
 import concurrent.futures as cf
-import io
-import json
-import math
 import os
 
-import numpy as np
 import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.fs as pafs
 import pyarrow.parquet as pq
-import requests
-from PIL import Image
 
 W, S, E, N = 3.098, 39.605, 3.127, 39.625
 BUCKET = 'overturemaps-us-west-2/release/'
@@ -64,28 +57,6 @@ def fetch_layer(fs, release, layer):
     print(layer, len(table))
 
 
-def fetch_terrain(z=15):
-    def pixel(lon, lat):
-        n = 2 ** z * 256
-        return (lon + 180) / 360 * n, (1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n
-
-    x0, y0 = pixel(W, N)
-    x1, y1 = pixel(E, S)
-    tx0, ty0, tx1, ty1 = int(x0 // 256), int(y0 // 256), int(x1 // 256), int(y1 // 256)
-    dem = np.zeros(((ty1 - ty0 + 1) * 256, (tx1 - tx0 + 1) * 256))
-    for ty in range(ty0, ty1 + 1):
-        for tx in range(tx0, tx1 + 1):
-            r = requests.get(f'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{tx}/{ty}.png', timeout=60)
-            r.raise_for_status()
-            a = np.asarray(Image.open(io.BytesIO(r.content)).convert('RGB')).astype(float)
-            j, i = (ty - ty0) * 256, (tx - tx0) * 256
-            dem[j:j + 256, i:i + 256] = a[..., 0] * 256 + a[..., 1] + a[..., 2] / 256 - 32768
-    np.save(os.path.join(CACHE, 'dem.npy'), dem)
-    with open(os.path.join(CACHE, 'dem.json'), 'w') as f:
-        json.dump({'x0': tx0 * 256, 'y0': ty0 * 256, 'z': z}, f)
-    print('terrain', dem.shape)
-
-
 if __name__ == '__main__':
     os.makedirs(CACHE, exist_ok=True)
     s3 = filesystem()
@@ -93,4 +64,3 @@ if __name__ == '__main__':
     print(newest)
     for name in LAYERS:
         fetch_layer(s3, newest, name)
-    fetch_terrain()

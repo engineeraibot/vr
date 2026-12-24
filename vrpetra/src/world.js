@@ -3,18 +3,22 @@
 
 export class World {
     static async load() {
-        const [data, overrides, fronts, img] = await Promise.all([
+        const image = src => new Promise((ok, fail) => {
+            const i = new Image();
+            i.onload = () => ok(i);
+            i.onerror = () => fail(new Error(src + ' could not be loaded'));
+            i.src = src;
+        });
+        const [data, overrides, fronts, img, kerb, fields] = await Promise.all([
             fetch('./data/petra.json').then(r => r.json()),
             fetch('./data/overrides.json').then(r => r.json()).catch(() => ({})),
             fetch('./data/fronts.json').then(r => r.json()).catch(() => []),
-            new Promise((ok, fail) => {
-                const i = new Image();
-                i.onload = () => ok(i);
-                i.onerror = () => fail(new Error('data/ground.png could not be loaded'));
-                i.src = './data/ground.png';
-            }),
+            image('./data/ground.png'), image('./data/kerb.png'), image('./data/fields.jpg'),
         ]);
-        return new World(data, overrides, fronts, img);
+        const world = new World(data, overrides, fronts, img);
+        world.kerbImage = kerb;
+        world.fieldImage = fields;
+        return world;
     }
 
     constructor(data, overrides, fronts, img) {
@@ -40,9 +44,11 @@ export class World {
             for (let i = 0; i + 1 < p.length; i++) this.addLine(p[i][0], p[i][1], p[i + 1][0], p[i + 1][1]);
         }
         for (const b of data.buildings) {
-            const p = b.pts = toPoints(b.p);
-            if (b.k === 'church') continue;    // the church adds its own outline
-            for (let i = 0; i < p.length; i++) {
+            if (b.k) b.p = b.v[0].p;                // one outline for the church and the convent
+            for (const v of b.v) v.pts = toPoints(v.p);
+            if (b.k === 'church') continue;         // the church adds its own outline
+            for (const { pts: p, e } of b.v) for (let i = 0; i < p.length; i++) {
+                if (e[i] === 'x' || e[i] === 'p') continue;      // against another part of the house or a neighbour
                 const q = p[(i + 1) % p.length];
                 this.addLine(p[i][0], p[i][1], q[0], q[1]);
             }

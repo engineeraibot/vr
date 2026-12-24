@@ -24,20 +24,28 @@ export function buildGround(world, tex) {
     mask.minFilter = THREE.LinearFilter;
     mask.needsUpdate = true;
 
+    const kerb = new THREE.Texture(world.kerbImage);
+    kerb.generateMipmaps = false;
+    kerb.minFilter = THREE.LinearFilter;
+    kerb.needsUpdate = true;
+    const photo = new THREE.Texture(world.fieldImage);
+    photo.colorSpace = THREE.SRGBColorSpace;
+    photo.anisotropy = 4;
+    photo.needsUpdate = true;
+
     const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
     mat.onBeforeCompile = s => {
         Object.assign(s.uniforms, {
-            tMask: { value: mask }, tAsphalt: { value: tex.asphalt }, tPaving: { value: tex.paving }, tSoil: { value: tex.soil }, uHalf: { value: half },
+            tMask: { value: mask }, tAsphalt: { value: tex.asphalt }, tPaving: { value: tex.paving }, tSoil: { value: tex.soil }, tKerb: { value: kerb }, tPhoto: { value: photo }, uHalf: { value: half },
         });
         s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;')
             .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position;');
         s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
             varying vec3 vW;
-            uniform sampler2D tMask, tAsphalt, tPaving, tSoil;
+            uniform sampler2D tMask, tAsphalt, tPaving, tSoil, tKerb, tPhoto;
             uniform float uHalf;`)
             .replace('#include <map_fragment>', `
             vec3 m = texture2D(tMask, vec2(vW.x + uHalf, uHalf - vW.z) / (2.0 * uHalf)).rgb * 8.0 - 4.0;
-            vec3 soil = texture2D(tSoil, vW.xz / 5.0).rgb * (0.78 + 0.22 * sin(vW.x * 0.031 + sin(vW.z * 0.047)) * sin(vW.z * 0.039 + 1.7) + 0.2);
             vec3 asphalt = texture2D(tAsphalt, vW.xz / 4.5).rgb;
             // the streets are laid out about 17 degrees off north, and so is the paving
             vec2 q = vec2(vW.x * 0.954 - vW.z * 0.301, vW.x * 0.301 + vW.z * 0.954);
@@ -45,13 +53,15 @@ export function buildGround(world, tex) {
             // the two squares have dark grey slabs, the churchyard pale sandstone
             vec3 slabs = vW.x > -60.0 && vW.z < 100.0 ? vec3(dot(paving, vec3(0.3, 0.5, 0.2))) * vec3(0.70, 0.69, 0.67) : paving;
             float w = clamp(fwidth(m.r) * 0.7, 0.05, 2.0);
-            // back yards of the houses are bare earth and concrete
-            vec3 yard = mix(soil, vec3(0.56, 0.50, 0.40) * (0.6 + 1.0 * texture2D(tAsphalt, vW.xz / 3.0).g), smoothstep(-3.9, -2.5, m.b) * 0.8);
+            // yards and fields take their colour from the aerial photo and their grain from the soil texture
+            vec2 at = vec2(vW.x + uHalf, uHalf - vW.z) / (2.0 * uHalf);
+            vec3 yard = texture2D(tPhoto, at).rgb * (0.45 + 1.9 * dot(texture2D(tSoil, vW.xz / 5.0).rgb, vec3(0.33)));
             vec3 col = yard;
             col = mix(col, asphalt, smoothstep(-w, w, m.r));
-            // narrow stone pavement along the fronts
-            float side = smoothstep(-1.05 - w, -1.05 + w, m.b) * smoothstep(-0.6, 0.0, m.r);
-            float kerb = smoothstep(-1.2 - w, -1.2 + w, m.b) * smoothstep(-0.6, 0.0, m.r);
+            // pavements between the houses and the surveyed kerb line
+            float block = texture2D(tKerb, at).r * 8.0 - 4.0;
+            float side = smoothstep(-w, w, block - 0.12) * smoothstep(-0.6, 0.0, m.r);
+            float kerb = smoothstep(-w, w, block + 0.05) * smoothstep(-0.6, 0.0, m.r);
             col = mix(col, asphalt * 0.62, kerb * (1.0 - side));
             col = mix(col, paving * 0.94, side);
             col = mix(col, slabs, smoothstep(-w, w, m.g));
@@ -191,9 +201,8 @@ export function drawMap(world, size) {
     g.fillStyle = '#f3e3bd';
     for (const p of [...world.data.plazas, world.data.churchyard]) { path(toPoints(p)); g.fill(); }
     for (const b of world.data.buildings) {
-        path(toPoints(b.p));
-        g.fillStyle = b.k === 'church' ? '#a5502f' : b.c ? '#cf9a66' : '#c3a688';
-        g.fill();
+        g.fillStyle = b.k ? '#a5502f' : b.c ? '#cf9a66' : '#c3a688';
+        for (const v of b.v) { path(v.pts); g.fill(); }
     }
     return c;
 }

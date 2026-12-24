@@ -1,10 +1,12 @@
 # Petra, Mallorca (VR)
 
-A walkable model of the centre of Petra in Three.js, for the computer and for VR. The street plan, house
-outlines, street names and slopes are real. The parish church, the Juníper Serra monument and the two squares
-follow photographs, and so do 23 houses around the squares, Carrer Major and Carrer de Ciutat. The convent of
-Sant Bernadí has its real outline, but its heights and details are estimates. So are the heights, colours, doors
-and windows of all the other houses.
+A walkable model of Petra in Three.js, for the computer and for VR. Nearly every building stands on its surveyed
+outline at its measured height, with the roof colour seen in the 2024 aerial photo. Streets, pavements, slopes,
+garden walls, trees, palms, pools, lamp posts and fields come from the same official maps.
+
+Fronts are different: no map records doors, windows and wall colours. 76 houses around the squares, Carrer Major
+and Carrer de Ciutat, plus the church, the convent and the monument, follow photographs. The other fronts are
+invented, in the styles of the village and to suit the year each house was built.
 
 ## Run
 
@@ -45,24 +47,25 @@ the text and the colours. The photographs are from November 2018, so some busine
 `data/overrides.json` also takes a few things the editor does not show: `base` (colour of the painted band at the
 foot of the wall), `face` (side with the main door), `balcony` and `attic` (true or false).
 
-**Detail more of the village.** Houses outside the old village are plain blocks. Enlarge `CORE` in
+**Detail more of the village.** Houses at the edges have no doors or windows. Enlarge `CORE` in
 `tools/build_data.py`, then:
 
 ```
 pip install pyarrow requests numpy scipy pillow shapely pyproj
 cd vrpetra/tools
-python fetch_data.py     (downloads the maps to tools/cache)
-python build_data.py     (writes data/petra.json and data/ground.png)
+python fetch_data.py       (streets and names, to tools/cache)
+python fetch_official.py   (building heights, aerial photo, terrain, walls, trees, building years)
+python build_data.py       (writes petra.json, ground.png, kerb.png and fields.jpg in data/)
 ```
 
 **Code**
 
 - `src/world.js` map data, terrain height, collisions, street names, places to jump to
-- `src/houses.js` houses from their outlines: walls, roofs, doors, windows
+- `src/houses.js` houses from their measured parts: walls, roofs, doors, windows, cables
 - `src/church.js` Sant Pere church
 - `src/convent.js` convent church of Sant Bernadí
 - `src/fronts.js` awnings and signs
-- `src/props.js` monument, trees, cafés, garden walls, name plates, lanterns
+- `src/props.js` monument, trees, pools, cafés, garden walls, name plates, lamps
 - `src/ground.js` terrain and street surfaces, sky and light, map drawing
 - `src/textures.js` every texture, painted in code
 - `src/editor.js` house editor
@@ -71,9 +74,13 @@ python build_data.py     (writes data/petra.json and data/ground.png)
 
 ## Sources
 
-- Buildings, streets and names: © OpenStreetMap contributors (ODbL), through Overture Maps Foundation, with some
-  buildings from © Instituto Geográfico Nacional de España and Microsoft
-- Terrain: EU-DEM, produced using Copernicus data and information funded by the European Union
+- Building parts, heights, floors, pavements, lamps and palms: 1:1000 city map, © Govern de les Illes Balears
+  (ICGIB, www.icgib.org), 2004. Garden walls: BTIB 2021. Building years: its copy of the Catastro
+- Aerial photo (roof colours, trees, fields): PNOA 2024,
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) scne.es
+- Terrain: MDT05, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) scne.es
+- Streets, names and the remaining buildings: © OpenStreetMap contributors (ODbL), through Overture Maps Foundation,
+  with some buildings from © Instituto Geográfico Nacional de España and Microsoft
 - Photographs were used only as a visual reference; none are included. Houses and squares: Mapillary, photos by
   elgaard, 30 November 2018 ([CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/)). Church and monument:
   Wikimedia Commons

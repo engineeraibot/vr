@@ -1,7 +1,7 @@
 """Turn the downloaded map data into data/petra.json and data/ground.png.
 
-    pip install pyarrow shapely pyproj numpy pillow scipy
-    python fetch_data.py && python build_data.py
+    pip install pyarrow requests shapely pyproj numpy pillow scipy
+    python fetch_data.py && python fetch_official.py && python build_data.py
 
 Coordinates in the output are centimetres east / north of the Junipero Serra monument.
 To detail a bigger part of the village, enlarge CORE (west, south, east, north, in metres).
@@ -14,11 +14,13 @@ import numpy as np
 import pyarrow.parquet as pq
 from PIL import Image, ImageDraw
 from pyproj import Transformer
-from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
+from scipy.ndimage import distance_transform_edt
 from shapely import STRtree, contains_xy, linestrings, points, prepare, wkb
 from shapely import transform as shp_transform
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import linemerge, polygonize, unary_union
+
+from official import Official, assign, edges
 
 LAT0, LON0 = 39.6143884, 3.1121998
 CORE = (-330, -620, 320, 400)     # houses here get windows, doors, eaves...
@@ -105,8 +107,33 @@ def main():
     houses = load_buildings()
     polys = [p for p, _ in houses]
     tree = STRtree(polys)
-    built = unary_union([p.buffer(0.02) for p in polys])
     roads = load_streets()
+
+    # ------------------------------------------------ measured building volumes, grouped by house
+    official = Official(CACHE, PROJ, HALF)
+    zero = official.height(0, 0)[0]
+    special = {i: k for i, (p, r) in enumerate(houses) for name, k in (('de Sant Pere', 'church'), ('Sant Bernadí', 'convent'))
+               if r['names'] and name in r['names']['primary']}
+    vols = official.volumes()
+    owner = assign(vols, polys)
+    cover = {}
+    for v, o in zip(vols, owner):
+        if o is not None:
+            cover[o] = cover.get(o, 0) + v['poly'].intersection(polys[o]).area
+    newer = {o for o, a in cover.items() if a < 0.25 * polys[o].area} | set(special)     # rebuilt since 2004, or hand-made
+    keep = [i for i, o in enumerate(owner) if o not in newer]
+    vols, owner = [vols[i] for i in keep], [owner[i] for i in keep]
+    measured = set(o for o in owner if o is not None)
+    # Houses that only the newer map knows keep their outline and an estimated height.
+    for i, p in enumerate(polys):
+        if i not in measured:
+            solid = Polygon(p.exterior)
+            if i in special or sum(solid.intersection(v['poly']).area for v in vols if v['poly'].intersects(solid)) < 0.4 * solid.area:
+                c = p.representative_point()
+                vols.append({'poly': solid if i in special else p, 'top': official.height(c.x, c.y)[0] + (16 if i in special else 6.4), 'flat': False,
+                             'outline': True, 'id': i})
+                owner.append(i)
+    built = unary_union([v['poly'].buffer(0.02) for v in vols])
 
     plazas = []
     walls_osm = []
@@ -117,7 +144,7 @@ def main():
         if row['class'] in ('farmland', 'orchard', 'grass'):
             fields += polygons(g.intersection(AREA))
 
-    church_i = next(i for i, (p, r) in enumerate(houses) if r['names'] and 'Sant Pere' in r['names']['primary'])
+    church_i = next(i for i, k in special.items() if k == 'church')
     church = polys[church_i]
     # The block of streets around the church is its paved churchyard.
     main_roads = unary_union([ln for ln, c, _ in roads if c not in ('footway', 'steps', 'path')] +
@@ -134,43 +161,57 @@ def main():
     street = unary_union([public, closed.intersection(near)]).difference(built).buffer(-0.05).buffer(0.05)
     street = unary_union([p for p in polygons(street) if p.area > 12])
 
-    # ------------------------------------------------ classify the edges of each house
+    # ------------------------------------------------ one record per house, with its volumes
     out = []
-    probe = street.buffer(0.4)
+    probe = street.buffer(0.3)
     prepare(probe)
-    for i, (p, row) in enumerate(houses):
-        p = Polygon(p.exterior.coords, p.interiors)
-        ring = list(p.exterior.coords)[:-1]
-        if not p.exterior.is_ccw:
-            ring.reverse()
-        flags = ''
-        n = len(ring)
-        for k in range(n):
-            (x0, y0), (x1, y1) = ring[k], ring[(k + 1) % n]
-            length = math.hypot(x1 - x0, y1 - y0) or 1e-6
-            nx, ny = (y1 - y0) / length, -(x1 - x0) / length
-            party = open_street = 0
-            for t in (0.2, 0.5, 0.8):
-                x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
-                a = Point(x + nx * 0.4, y + ny * 0.4)
-                if any(j != i and polys[j].contains(a) for j in tree.query(a)):
-                    party += 1
-                elif probe.contains(Point(x + nx * 0.8, y + ny * 0.8)):
-                    open_street += 1
-            flags += 'p' if party >= 2 else 's' if open_street >= 2 else 'b'
-        h = {'id': row['id'][:13], 'p': cm(ring), 'e': flags}
-        if p.interiors:
-            h['h'] = [cm(list(x.coords)[:-1]) for x in p.interiors]
-        if row['num_floors']:
-            h['f'] = int(row['num_floors'])
+    vtree = STRtree([v['poly'] for v in vols])
+    plots = list(official.plots())
+    ptree = STRtree([p for p, _ in plots])
+    by_house = {}
+    for i, o in enumerate(owner):
+        by_house.setdefault(f'v{vols[i]["id"]}' if o is None else o, []).append(i)
+    fronts = []
+    for o, members in by_house.items():
+        shape = unary_union([vols[i]['poly'].buffer(0.05) for i in members]).buffer(-0.05)
+        whole = polys[o] if isinstance(o, int) else shape
+        row = houses[o][1] if isinstance(o, int) else {'id': o, 'names': None, 'num_floors': None}
+        h = {'id': row['id'][:13]}
         if row['names']:
             h['n'] = row['names']['primary']
-        if core.contains(p.centroid):
+        if core.contains(whole.centroid):
             h['c'] = 1
-        if i == church_i:
-            h['k'] = 'church'
-        if row['names'] and row['names']['primary'] == 'Sant Bernadí':
-            h['k'] = 'convent'
+        c = whole.representative_point()
+        year = next((y for j in ptree.query(c) if plots[j][0].contains(c) for y in [plots[j][1]]), None)
+        if year:
+            h['y'] = int(year)
+        if o in special:
+            h['k'] = special[o]
+        h['v'] = []
+        for i in members:
+            v = vols[i]
+            pts, flags = edges(vols, i, vtree, probe)
+            q = {'p': cm(pts), 'e': flags}
+            if v.get('outline'):
+                if v['poly'].interiors:
+                    q['h'] = [cm(list(x.coords)[:-1]) for x in v['poly'].interiors]
+                if row['num_floors']:
+                    q['f'] = int(row['num_floors'])
+            else:
+                q['t'] = round((v['top'] - zero) * 100)
+                q['q'] = '%02x%02x%02x' % tuple(int(x) for x in v['colour'])
+                if v['floors']:
+                    q['f'] = v['floors']
+                if v['flat']:
+                    q['r'] = 1
+                if v['shed']:
+                    q['s'] = 1
+            h['v'].append(q)
+            if h.get('c') and o not in special and not v.get('shed'):
+                for k, a in enumerate(pts):
+                    b = pts[(k + 1) % len(pts)]
+                    if flags[k] == 's' and math.dist(a, b) > 2:
+                        fronts.append((LineString([a, b]), len(out)))
         out.append(h)
 
     # ------------------------------------------------ garden walls where a street meets an empty plot
@@ -178,8 +219,11 @@ def main():
     border = unary_union([LineString(r.coords) for p in polygons(street) for r in [p.exterior, *p.interiors]])
     border = border.difference(built.buffer(0.3)).difference(churchyard.buffer(1.5)).intersection(detail)
     border = border.difference(CONVENT_DOOR.buffer(14))        # an open forecourt
+    # real walls and fences first; the rest of the street edge is closed with a plain wall
+    real = unary_union(official.walls()).intersection(AREA).difference(unary_union([built.buffer(0.7), street.buffer(-1), churchyard.buffer(2), CONVENT_DOOR.buffer(14)]))
+    border = border.difference(real.buffer(1.4))
     town = built.buffer(14).buffer(-6)
-    walls = []
+    walls = [cm(ln.simplify(0.2).coords) for ln in lines(linemerge([x for x in lines(real)])) if ln.length > 1.2]
     merged = linemerge(border) if border.geom_type != 'LineString' else border
     for ln in lines(merged.intersection(town)):
         ln = ln.simplify(0.15)
@@ -188,26 +232,14 @@ def main():
             pts = list(ln.coords)
             for end in (0, -1):
                 q = Point(pts[end])
-                near_i = tree.nearest(q)
-                if polys[near_i].distance(q) < 0.8:
-                    ext = polys[near_i].exterior
+                near_i = vtree.nearest(q)
+                if vols[near_i]['poly'].distance(q) < 0.8:
+                    ext = vols[near_i]['poly'].exterior
                     c = ext.interpolate(ext.project(q))
                     pts.insert(0 if end == 0 else len(pts), (c.x, c.y))
             walls.append(cm(pts))
 
     # ------------------------------------------------ street name plates and wall lanterns on the facades
-    fronts = []
-    for i, h in enumerate(out):
-        if not h.get('c') or h.get('k'):
-            continue
-        q = h['p']
-        n = len(q) // 2
-        for k in range(n):
-            if h['e'][k] == 's':
-                a = (q[2 * k] / 100, q[2 * k + 1] / 100)
-                b = (q[2 * ((k + 1) % n)] / 100, q[2 * ((k + 1) % n) + 1] / 100)
-                if math.dist(a, b) > 2:
-                    fronts.append((LineString([a, b]), i))
     ftree = STRtree([f for f, _ in fronts])
 
     def on_facade(x, y, toward, limit=7.5):
@@ -238,28 +270,37 @@ def main():
                 hit = on_facade((a.x + b.x) / 2, (a.y + b.y) / 2, ((b.x - a.x) / m, (b.y - a.y) / m))
                 if hit and name and all(s[4] != name or math.dist(s[:2], hit[:2]) > 45 for s in signs):
                     signs.append([*hit, name])
-        d = 14
-        while d < ln.length - 4:
-            a, b = ln.interpolate(d - 1), ln.interpolate(d + 1)
-            m = math.dist((a.x, a.y), (b.x, b.y)) or 1
-            hit = on_facade((a.x + b.x) / 2, (a.y + b.y) / 2, ((b.x - a.x) / m, (b.y - a.y) / m))
-            if hit and all(math.dist(s[:2], hit[:2]) > 22 for s in lamps) and all(math.dist(s[:2], hit[:2]) > 1.5 for s in signs):
-                lamps.append(hit)
-            d += 24
+    # Street lamps where the survey has them: on the nearest facade, or on a post
+    posts = []
+    for x, y, _ in official.points('FAROLA'):
+        pt = Point(x, y)
+        if max(abs(x), abs(y)) > HALF - 5:
+            continue
+        j = ftree.nearest(pt)
+        f = fronts[j][0]
+        if f.distance(pt) < 1.8:
+            t = min(max(f.project(pt), 0.5), f.length - 0.5)
+            q = f.interpolate(t)
+            (ax, ay), (bx, by) = f.coords
+            lamps.append((q.x, q.y, (by - ay) / f.length, -(bx - ax) / f.length))
+        elif not built.contains(pt):
+            posts.append((x, y))
+
+    # ------------------------------------------------ trees, pools, benches
+    trees = official.trees(built.buffer(-0.5))
+    palms = [(x, y) for x, y, _ in official.points('PALMER') if max(abs(x), abs(y)) < HALF - 5 and any(math.dist((x, y), t[:2]) < t[2] + 1 for t in trees)]
+    lanes = street.buffer(-1.2)
+    prepare(lanes)
+    trees = [t for t in trees if not lanes.contains(Point(t[:2])) or any(p.contains(Point(t[:2])) for p in plazas)]
+    trees = [t for t in trees if all(math.dist(t[:2], p) > 2 for p in palms)]
+    pools = [p for p in official.polygons_of('Piscina', 'Safareig') if AREA.contains(p) and p.area > 5 and not p.intersects(street)]
+    benches = [(x, y, a) for x, y, a in official.points('BANCO')]
 
     # ------------------------------------------------ terrain grid
-    dem = np.load(os.path.join(CACHE, 'dem.npy'))
-    with open(os.path.join(CACHE, 'dem.json')) as f:
-        info = json.load(f)
     steps = 2 * HALF // CELL + 1
     axis = np.linspace(-HALF, HALF, steps)
     gx, gy = np.meshgrid(axis, axis)            # rows go south to north
-    lon, lat = to_ll.transform(gx, gy)
-    size = 2 ** info['z'] * 256
-    px = (lon + 180) / 360 * size - info['x0']
-    py = (1 - np.arcsinh(np.tan(np.radians(lat))) / math.pi) / 2 * size - info['y0']
-    height = map_coordinates(gaussian_filter(dem, 3), [py - 0.5, px - 0.5], order=1, mode='nearest')
-    zero = height[steps // 2, steps // 2]
+    height = official.height(gx, gy)
 
     # ------------------------------------------------ ground.png: distance fields (0.5 = the edge)
     k = 2 * HALF / MASK
@@ -295,11 +336,15 @@ def main():
     paved = unary_union([*plazas, churchyard.difference(car_lanes), CONVENT_DOOR.buffer(13).difference(car_lanes), paved_lines.intersection(street)]).difference(built)
     rgb = np.stack([field(street, 4), field(paved, 4), field(built, 4)], -1)
     Image.fromarray((rgb * 255).round().astype('uint8')).save(os.path.join(OUT, 'ground.png'))
+    # Kerbs: the surveyed edge of each block, pavement included
+    blocks = unary_union(official.polygons_of('Illa', 'Voravia')).buffer(0.3).buffer(-0.3).intersection(AREA)
+    Image.fromarray((field(blocks, 4) * 255).round().astype('uint8')).save(os.path.join(OUT, 'kerb.png'))
+    Image.fromarray(official.photo).resize((2048, 2048), Image.LANCZOS).save(os.path.join(OUT, 'fields.jpg'), quality=72)
 
     rect = church.minimum_rotated_rectangle
     data = {
-        'attribution': '© OpenStreetMap contributors, Overture Maps Foundation, © Instituto Geográfico Nacional; '
-                       'EU-DEM: produced using Copernicus data and information funded by the European Union',
+        'attribution': '© OpenStreetMap contributors, Overture Maps Foundation; building heights, walls and plots: Govern de les Illes Balears '
+                       '(ICGIB, IDEIB); terrain and aerial photo: PNOA CC-BY 4.0 scne.es',
         'origin': {'lat': LAT0, 'lon': LON0, 'elevation': round(float(zero), 1)},
         'core': CORE,
         'half': HALF,
@@ -310,6 +355,11 @@ def main():
         'walls': walls,
         'signs': [[*cm([s[:2]]), round(s[2], 3), round(s[3], 3), s[4]] for s in signs],
         'lamps': [[*cm([s[:2]]), round(s[2], 3), round(s[3], 3)] for s in lamps],
+        'posts': cm(posts),
+        'trees': [v for x, y, t in trees for v in (round(x * 10), round(y * 10), round(t * 10))],
+        'palms': cm(palms),
+        'pools': [cm(p.simplify(0.1).exterior.coords[:-1]) for p in pools],
+        'benches': [[round(x, 2), round(y, 2), round(a)] for x, y, a in benches],
         'plazas': [cm(p.exterior.coords) for p in plazas],
         'fields': [cm(p.simplify(1).exterior.coords) for p in fields],
         'churchyard': cm(churchyard.exterior.simplify(0.3).coords),
@@ -317,6 +367,9 @@ def main():
     }
     with open(os.path.join(OUT, 'petra.json'), 'w', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
+    count = [v for h in out for v in h['v']]
+    print(len(count), 'volumes,', sum('t' in v for v in count), 'measured,', sum('r' in v for v in count), 'flat;', len(trees), 'trees;', len(palms), 'palms;',
+          len(pools), 'pools;', len(posts), 'lamp posts')
     print(len(out), 'buildings,', sum('c' in h for h in out), 'detailed;', len(walls), 'garden walls;', len(signs), 'signs;',
           len(lamps), 'lanterns; terrain', round(height.min()), '-', round(height.max()), 'm')
 

@@ -13,8 +13,8 @@ export function buildFronts(world, houses, materials) {
     const white = [1, 1, 1], iron = [0.6, 0.6, 0.58];
     list.forEach((f, i) => {
         const b = houses.byId.get(f.house);
-        const e = houses.doorEdge(b, f, b.door ?? 0);
-        const p = b.pts[e], q = b.pts[(e + 1) % b.pts.length];
+        const [v, e] = houses.doorEdge(b, f.face);
+        const p = v.pts[e], q = v.pts[(e + 1) % v.pts.length];
         const l = Math.hypot(q[0] - p[0], q[1] - p[1]), ux = (q[0] - p[0]) / l, uz = (q[1] - p[1]) / l, nx = -uz, nz = ux;
         const [v0, v1] = atlas.v(i);
         const awning = f.kind === 'awning';
@@ -45,6 +45,6 @@ export function buildFronts(world, houses, materials) {
     });
     if (!A.empty) group.add(A.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
     if (!P.empty) group.add(P.mesh(materials.plain));
-    group.add(T.mesh(new THREE.MeshLambertMaterial({ map: atlas.texture, side: THREE.DoubleSide }), false));
+    group.add(T.mesh(new THREE.MeshLambertMaterial({ map: atlas.texture }), false));
     return group;
 }
