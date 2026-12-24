@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { World, PLACES } from './world.js';
-import { makeTextures, weathered } from './textures.js';
+import { evenly, makeTextures, weathered } from './textures.js';
 import { buildGround, Sky, drawMap } from './ground.js';
 import { Houses } from './houses.js';
 import { buildChurch } from './church.js';
@@ -30,7 +30,7 @@ class App {
         r.setSize(innerWidth, innerHeight);
         r.xr.enabled = true;
         r.shadowMap.enabled = true;
-        r.shadowMap.type = THREE.PCFShadowMap;
+        r.shadowMap.type = this.isPhone ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
         r.shadowMap.autoUpdate = false;            // nothing moves: drawn once, and again after an edit
         document.body.prepend(r.domElement);
 
@@ -43,9 +43,9 @@ class App {
         const tex = makeTextures();
         const lam = o => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
         this.materials = {
-            stone: weathered(lam({ map: tex.stone }), tex.weather, '#d3c9b8'),
-            plaster: weathered(lam({ map: tex.plaster }), tex.weather, '#c9c1b2'),
-            rubble: weathered(lam({ map: tex.rubble }), tex.weather, '#cfc7b8'),
+            stone: weathered(lam({ map: tex.stone, color: evenly('stone') }), tex.weather, '#cdc6bb'),
+            plaster: weathered(lam({ map: tex.plaster, color: evenly('plaster') }), tex.weather, '#c6c0b6', 1),
+            rubble: weathered(lam({ map: tex.rubble, color: evenly('rubble') }), tex.weather, '#cbc5bb'),
             tiles: weathered(lam({ map: tex.tiles }), tex.weather, '#c6bfae'),
             openings: lam({ map: tex.openings, alphaTest: 0.5 }),
             plain: lam({}),

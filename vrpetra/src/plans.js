@@ -23,8 +23,9 @@ const STEP = rgb('#d9c8a2');
 export class FacadePlans {
     constructor(world) {
         this.world = world;
-        const { houses, fronts } = world.facades;
+        const { houses, tones, fronts } = world.facades;
         this.houses = houses;
+        this.tones = tones;                        // measured colours of the wall and the shutters
         this.byId = new Map(world.data.buildings.map(b => [b.id, b]));
         this.parts = new Map();
         this.walls = new Map();
@@ -54,6 +55,9 @@ export class FacadePlans {
         const walls = WALL[code[0]];
         const st = { wall: walls[Math.floor(rng(id + 'w')() * walls.length)], shutters: SHUTTER[code[1]] };
         if (BASE[code[2]]) st.base = BASE[code[2]];
+        const [tone, paint] = this.tones[id] || [];
+        if (tone && code === this.houses[id]) st.tone = '#' + tone;
+        if (paint && code[1] === this.houses[id][1]) st.paint = '#' + paint;
         return st;
     }
 
@@ -108,7 +112,7 @@ export class FacadePlans {
                 if (!floor && isFront && door && /[DRPAaGMS]/.test(c)) { kind = door; door = null; }
                 if (kind === 'window' && r() < 0.2) kind = 'pane';
                 const y = front.ground + floor * front.step + 0.1, low = front.low && floor === front.r.length - 1;
-                const h = opening(kind, 0, 0, st.shutters, Math.max(0.5, Math.min(room, F.l - 0.3)));
+                const h = opening(kind, 0, 0, st.paint || st.shutters, Math.max(0.5, Math.min(room, F.l - 0.3)));
                 const w = (h.b - h.a) / 2, s = Math.min(Math.max(mid, w + 0.14), F.l - w - 0.14), g = F.ground(s);
                 h.a = s - w; h.b = s + w;
                 h.floor = floor ? y + 0.15 : g + 0.3;

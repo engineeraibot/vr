@@ -4,28 +4,31 @@
 import * as THREE from 'three';
 import { Mesher, rgb } from './build.js';
 import { rng, toPoints } from './world.js';
-import { tileRect } from './textures.js';
+import { AVERAGE, tileRect } from './textures.js';
 import { Facade, PAINT, opening } from './openings.js';
 import { FacadePlans } from './plans.js';
 
+// Usual colours of each kind of wall in the photos of the village
 export const WALLS = {
-    'Sandstone': { mat: 'stone', color: '#eedfc2' },
-    'Golden stone': { mat: 'stone', color: '#e6cda2' },
-    'Old brown stone': { mat: 'stone', color: '#ccb796' },
-    'Rubble stone': { mat: 'rubble', color: '#ecdfc4' },
-    'Cream plaster': { mat: 'plaster', color: '#f7ecd2' },
-    'White plaster': { mat: 'plaster', color: '#f4efe2' },
-    'Yellow plaster': { mat: 'plaster', color: '#ebd8aa' },
-    'Ochre plaster': { mat: 'plaster', color: '#e6c48e' },
-    'Tan plaster': { mat: 'plaster', color: '#d2b48e' },
-    'Pink plaster': { mat: 'plaster', color: '#e4b99c' },
-    'Grey cement': { mat: 'plaster', color: '#c9c4b8' },
+    'Sandstone': { mat: 'stone', color: '#d8be9e' },
+    'Golden stone': { mat: 'stone', color: '#dcbd92' },
+    'Old brown stone': { mat: 'stone', color: '#c2a98c' },
+    'Rubble stone': { mat: 'rubble', color: '#d9bea1' },
+    'Cream plaster': { mat: 'plaster', color: '#eedfca' },
+    'White plaster': { mat: 'plaster', color: '#eee8de' },
+    'Yellow plaster': { mat: 'plaster', color: '#e2c8a0' },
+    'Ochre plaster': { mat: 'plaster', color: '#e3b988' },
+    'Tan plaster': { mat: 'plaster', color: '#d9bfa6' },
+    'Pink plaster': { mat: 'plaster', color: '#e8c5ae' },
+    'Grey cement': { mat: 'plaster', color: '#cfc5b9' },
 };
 export const DOORS = ['door', 'persiana', 'portal', 'portalWood', 'garage', 'shop', 'glassDoor', 'shopArch'];
 export const SHUTTERS = Object.keys(PAINT);
+// The colour to paint with, so that a wall ends up with the colour asked for
+const even = c => c.map(v => v / AVERAGE);
 // Lower part of the wall in another material
 const BASES = {
-    stone: { mat: 'stone', color: '#e6d2a8' }, rubble: { mat: 'rubble', color: '#e8d6b0' },
+    stone: { mat: 'stone', color: '#d6bd9c' }, rubble: { mat: 'rubble', color: '#d3b797' },
     grey: { mat: 'plaster', color: '#b7b3a9' }, dark: { mat: 'plaster', color: '#7c7b79' },
     tan: { mat: 'plaster', color: '#a98a68' }, cream: { mat: 'plaster', color: '#eadcbb' }, white: { mat: 'plaster', color: '#efece2' },
 };
@@ -154,6 +157,7 @@ export class Houses {
         for (const m of c.group.children) m.geometry.dispose();
         c.group.clear();
         c.fine = [];                               // small parts, left out from far away
+        const ground = (x, z) => this.world.height(x, z);
         const out = { stone: new Mesher(), rubble: new Mesher(), plaster: new Mesher(), tiles: new Mesher(), openings: new Mesher(), eaves: new Mesher(), sills: new Mesher(), leaves: new Mesher() };
         out.taken = [];                            // places along the walls where there is a door or window
         for (const b of c.list) { out.taken.length = 0; this.house(b, this.style(b), out); }
@@ -162,6 +166,7 @@ export class Houses {
             if (out[k].empty) continue;
             const m = out[k].mesh(this.materials[{ eaves: 'tiles', sills: 'plaster', leaves: 'openings' }[k] || k]);
             m.userData.houses = true;
+            if (k === 'stone' || k === 'rubble' || k === 'plaster') m.geometry.setAttribute('wear', out[k].wearAbove(ground));
             if (k === 'leaves' || k === 'eaves' || k === 'sills') c.fine.push(m);
             c.group.add(m);
         }
@@ -180,8 +185,13 @@ export class Houses {
         st = { ...st, ...this.plans.style(b.id, b.v.indexOf(v)), ...own };
         const wall = v.s && !this.world.overrides[b.id] ? WALLS[r() < 0.5 ? 'Grey cement' : 'Rubble stone'] : WALLS[st.wall] || WALLS.Sandstone;
         const shade = 0.9 + rng(b.id + 'x')() * 0.2;
-        const col = rgb(wall.color, shade);
+        // the colour measured in the photo, unless the wall was changed in the editor or seen on the street
+        const tone = !v.s && !own.wall && st.tone, paint = tone ? rgb(tone) : rgb(wall.color, shade);
+        const col = even(paint);
         const base = out[wall.mat];
+        // Old houses are more worn than new or whitewashed ones; see weathered() in textures.js
+        const worn = Math.max(0.02, (b.y >= 1975 ? 0.25 : b.y >= 1945 ? 0.55 : 0.8) * (0.35 + 0.8 * rng(b.id + 'worn')()) * (own.wall ? 0.6 : 1) * (wall === WALLS['White plaster'] ? 0.6 : 1));
+        for (const k of ['stone', 'rubble', 'plaster']) out[k].worn = worn;
         const open = i => v.e[i] === 's' || v.e[i] === 'b';
 
         // The front is the longest wall on a street; the roof ridge runs along it.
@@ -219,10 +229,11 @@ export class Houses {
 
         const [doorPart, doorWall] = this.doorEdge(b, st.face), door = doorPart === v ? doorWall : -1;
         const foot = st.base ? 1.05 : 0.55;
-        const size = { plaster: 3, rubble: 2.6, stone: 4 }, s = size[wall.mat];
+        const size = { plaster: 3, rubble: 3.4, stone: 4 }, s = size[wall.mat];
         const foundation = st.base && (BASES[st.base] || { mat: 'plaster', color: st.base });
         // frames: sandstone on stone walls, sandstone, cement or whitewash on plastered ones
-        const frame = rgb(wall.mat !== 'plaster' || shade > 1.03 ? '#e6d2a8' : shade > 0.965 ? '#dcd6c8' : '#f1ece0', 0.95);
+        const frame = even(rgb(wall.mat !== 'plaster' || shade > 1.03 ? '#e4d3b8' : shade > 0.965 ? '#d8d2c6' : '#eee8dc'));
+        const toothed = wall.mat !== 'plaster' && !(b.y >= 1960);
         const ridge = [];                            // where the walls cross the ridge of the roof
         const detailed = b.c && !v.s;
         for (let i = 0; i < n; i++) {
@@ -237,11 +248,11 @@ export class Houses {
             // A darker band at the foot of the others: rising damp and dust.
             const band = detailed && v.e[i] !== 'p';
             F.wall(base, foundation ? out[foundation.mat] : base, low, s, foundation ? size[foundation.mat] : s, col,
-                band ? foundation ? rgb(foundation.color, shade) : col.map(k => k * 0.8) : null, holes);
+                band ? foundation ? even(rgb(foundation.color, shade)) : col : null, holes);
             for (const h of holes) {
                 if (h.y0 < g0 + 1.4) out.taken.push({ wall: p, x0: h.a, x1: h.b });
                 F.back(out.openings, h, col);
-                F.detail(out.sills, out.leaves, h, col, r, frame);
+                F.detail(out.sills, out.leaves, h, col, r, frame, toothed);
             }
         }
 
@@ -275,7 +286,8 @@ export class Houses {
             }
         }
         if (ridge.length === 2) this.ridge(out, ridge, roofY, shade);
-        // Eaves and cables
+        // Eaves and cables. Most street fronts have a gutter: zinc, painted or copper brown
+        const pipe = rng(b.id + 'pipe'), gutter = pipe() < 0.7 && [[0.4, 0.4, 0.39], [0.3, 0.31, 0.31], [0.36, 0.22, 0.15]][Math.floor(pipe() * 3)];
         for (let i = 0; i < n; i++) {
             if (!open(i)) continue;
             const p = P[i], q = P[(i + 1) % n];
@@ -285,7 +297,7 @@ export class Houses {
             const parallel = Math.abs(ux * dx + uz * dz) > 0.94;
             if (!flat && parallel) {
                 const y0 = roofY(p), y1 = roofY(q);
-                if (Math.max(y0, y1) < H + 0.5) this.eave(out, p, q, nx, nz, y0, y1, slope, l, col, shade);
+                if (Math.max(y0, y1) < H + 0.5) this.eave(out, p, q, nx, nz, y0, y1, slope, l, col, shade, gutter);
             }
             if (v.e[i] === 's' && l > 3) this.meter(out, P, i, l, ux, uz, r);
             if (v.e[i] === 's' && l > 3 && H - g0 > 4.4) this.cable(out, p, l, ux, uz, nx, nz, roofY(p), r);
@@ -320,7 +332,7 @@ export class Houses {
         strip(0.08, -0.08, -0.08, -0.17);
     }
 
-    eave(out, p, q, nx, nz, y0, y1, slope, l, col, shade) {
+    eave(out, p, q, nx, nz, y0, y1, slope, l, col, shade, gutter) {
         const o = EAVE, drop = slope * o, t = 0.09;
         const a = [p[0] + nx * o, y0 - drop, p[1] + nz * o], b = [q[0] + nx * o, y1 - drop, q[1] + nz * o];
         const A = [p[0], y0, p[1]], B = [q[0], y1, q[1]];
@@ -334,6 +346,13 @@ export class Houses {
         const [u0, u1, v0, v1] = tileRect('eave', 0, 0, 256, 256), E = out.leaves, n = Math.max(1, Math.round(l / 1.8));
         const at = (k, y) => [a[0] + (b[0] - a[0]) * k + nx * 0.012, a[1] + (b[1] - a[1]) * k + y, a[2] + (b[2] - a[2]) * k + nz * 0.012];
         for (let i = 0; i < n; i++) E.quad(at(i / n, -0.1), at((i + 1) / n, -0.1), at((i + 1) / n, 0.05), at(i / n, 0.05), [u0, v0], [u1, v0], [u1, v1], [u0, v1], c);
+        if (gutter) {                                 // zinc gutter hung under the ends of the tiles
+            const G = out.sills, g = gutter, w = 0.11, P = (k, y, d) => [k[0] + nx * d, k[1] + y, k[2] + nz * d], t2 = [0, 0];
+            const strip = (y2, d2, y3, d3, k) => G.quad(P(a, y2, d2), P(b, y2, d2), P(b, y3, d3), P(a, y3, d3), t2, [u, 0], [u, 0.1], [0, 0.1], g.map(v => v * k));
+            strip(-0.2, w * 0.7, -0.09, w, 1);
+            strip(-0.2, 0, -0.2, w * 0.7, 0.7);
+            strip(-0.09, w, -0.09, 0, 0.35);
+        }
         T.tri(dn(a), a, A, [0, 0], [0, 0.05], [0.2, 0.05], dark);
         T.tri(dn(b), B, b, [0, 0], [0.2, 0.05], [0, 0.05], dark);
     }

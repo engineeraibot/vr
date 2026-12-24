@@ -18,6 +18,11 @@ function texture(c, repeat = true) {
     return t;
 }
 
+// Walls of every texture get the same average brightness: the colour laid on top decides what they look like.
+export const AVERAGE = 0.83;
+const MEAN = { stone: [0.706, 0.62, 0.55], rubble: [0.58, 0.455, 0.385], plaster: [0.869, 0.861, 0.845] };
+export const evenly = name => new THREE.Color(...MEAN[name].map(v => AVERAGE / v));
+
 const grey = (v, a = 1) => `rgba(${v},${v},${v},${a})`;
 
 function speckle(g, w, h, r, n, size, dark, light, alpha) {
@@ -43,30 +48,41 @@ function blotches(g, w, h, r, n, size, color) {
     }
 }
 
-// Mares sandstone blocks (4 m x 4 m). Nearly white: the wall colour is multiplied on top.
+// Mares sandstone blocks (4 m x 4 m): soft stone with worn edges, small holes and blocks of many shades.
 function stone(g, w, h, r) {
-    g.fillStyle = grey(214);
-    g.fillRect(0, 0, w, h);
-    const rows = 14, rh = h / rows;
+    const rows = 16, rh = h / rows, blocks = [];
     for (let j = 0; j < rows; j++) {
-        let x = (j % 2) * -w / 12;
-        const first = x;
-        while (x < w + first) {
-            const bw = Math.min(w / 6 * (0.75 + r() * 0.5), w + first - x);
-            const v = 222 + r() * 30;
-            for (const o of [0, w]) {
-                g.fillStyle = `rgb(${v},${v - 3 - r() * 8},${v - 8 - r() * 16})`;
-                g.fillRect(x + o + 1, j * rh + 1, bw - 2, rh - 2);
-                g.fillStyle = grey(130, 0.28);
-                g.fillRect(x + o + 1, (j + 1) * rh - 2, bw - 1, 1.5);
-                g.fillStyle = grey(255, 0.35);
-                g.fillRect(x + o + 1, j * rh + 1, bw - 2, 1.5);
-            }
-            x += bw;
+        const row = [];
+        for (let x = 0; x < w - w / 16;) {
+            const bw = Math.min(w / 8 * (0.75 + r() * 0.65), w - x), v = 0.88 + r() * 0.15, warm = r();
+            const wide = w - x - bw < w / 16 ? w - x : bw;
+            row.push({ x0: x, x1: x + wide, c: [v, v * (0.97 - warm * 0.045), v * (0.925 - warm * 0.1)], worn: r() ** 3, off: r() * w });
+            x += wide;
         }
+        blocks.push(row);
     }
-    speckle(g, w, h, r, 5000, 3, 110, 255, 0.28);
-    blotches(g, w, h, r, 22, 90, 'rgba(90,70,45,0.06)');
+    const wide = noise(16, r), mid = noise(64, r), fine = noise(256, r), holes = noise(128, r);
+    paint(g, w, h, (x, y, out) => {
+        const n1 = wide(x / 64, y / 64), n2 = mid(x / 16, y / 16), n3 = fine(x / 4, y / 4);
+        const Y = y + n2 * 2.2, j = ((Math.floor(Y / rh) % rows) + rows) % rows, row = blocks[j], fy = Y - Math.floor(Y / rh) * rh;
+        const X = (x + n2 * 2 + (j % 2) * w / 16 + w) % w, k = row.find(b => X < b.x1) || row[0];
+        const edge = Math.min(X - k.x0, k.x1 - X, fy, rh - fy) + n3 * 1.2 - k.worn * 5 * (0.5 + n2);
+        const joint = Math.min(1, Math.max(0, (3.4 - edge) / 2.4));
+        const pit = Math.max(0, holes(x / 8 + k.off, y / 8) * 0.8 + n3 * 0.25 - 0.62 + k.worn * 0.2) * 1.1;
+        const lit = 1 + n1 * 0.05 + n2 * 0.045 + n3 * 0.06 - Math.min(0.28, pit) - (fy < 6 && edge < 6 ? 0.07 : 0);
+        for (let i = 0; i < 3; i++) out[i] = 236 * (k.c[i] * lit * (1 - joint) + joint * [0.74, 0.7, 0.63][i] * (1 + n3 * 0.1));
+    });
+    blotches(g, w, h, r, 22, 90, 'rgba(90,75,60,0.06)');
+}
+
+// Calls `colour(x, y, out)` for every pixel.
+function paint(g, w, h, colour) {
+    const img = g.createImageData(w, h), d = img.data, out = [0, 0, 0];
+    for (let y = 0, o = 0; y < h; y++) for (let x = 0; x < w; x++, o += 4) {
+        colour(x, y, out);
+        d[o] = out[0]; d[o + 1] = out[1]; d[o + 2] = out[2]; d[o + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
 }
 
 // Smooth random values that repeat after `n` cells.
@@ -79,45 +95,53 @@ function noise(n, r) {
     };
 }
 
-// Rough stones of many shapes set in pale mortar (4 m x 4 m), as on the oldest houses. Every stone is the
+// Rough stones of many shapes set in pale mortar (3.4 m x 3.4 m), as on the oldest houses. Every stone is the
 // area nearest to one of a set of scattered points; where the two nearest are as far away there is mortar.
 function rubble(g, w, h, r) {
-    const nx = 12, ny = 27, seeds = [];
+    const nx = 15, ny = 26, seeds = [];
     for (let i = 0; i < nx * ny; i++) {
-        const v = 178 + r() * 62, warm = 6 + r() * 30;
-        seeds.push({ x: 0.05 + r() * 0.9, y: 0.1 + r() * 0.8, k: r() * 0.4, r: v, g: v - warm * 0.45, b: v - warm * 1.1 - 6 });
+        const v = 172 + r() * 56, warm = r() ** 1.3 * 0.85;
+        seeds.push({ x: 0.08 + r() * 0.84, y: 0.12 + r() * 0.76, k: r() ** 2 * 0.5, tilt: r() - 0.5, r: v, g: v * (0.94 - warm * 0.13), b: v * (0.87 - warm * 0.27) });
     }
-    const wide = noise(24, r), fine = noise(128, r), grit = noise(256, r);
-    const img = g.createImageData(w, h), d = img.data;
-    for (let y = 0, o = 0; y < h; y++) for (let x = 0; x < w; x++, o += 4) {
-        const n1 = fine(x / 8, y / 8), n2 = grit(x / 4, y / 4);
-        const px = x / w * nx + wide(x / w * 24, y / h * 24) * 0.16 + n1 * 0.07, py = y / h * ny + wide(y / h * 24, x / w * 24) * 0.2 + n1 * 0.13;
+    const wide = noise(24, r), fine = noise(128, r), grit = noise(256, r), smear = noise(7, r);
+    paint(g, w, h, (x, y, out) => {
+        const n1 = fine(x / 8, y / 8), n2 = grit(x / 4, y / 4), n0 = wide(x / w * 24, y / h * 24);
+        const px = x / w * nx + n0 * 0.1 + n1 * 0.025, py = y / h * ny + wide(y / h * 24, x / w * 24) * 0.1 + n1 * 0.03;
         const cx = Math.floor(px), cy = Math.floor(py);
-        let f1 = 9, f2 = 9, s = null, below = 0;
+        let f1 = 9, f2 = 9, s = null, dx1 = 0, dy1 = 0;
         for (let j = cy - 1; j <= cy + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) {
             const k = seeds[((j + ny) % ny) * nx + (i + nx) % nx], dx = px - i - k.x, dy = py - j - k.y;
-            const q = Math.max(Math.abs(dx) * 0.9, Math.sqrt(dx * dx + dy * dy) * 0.92, Math.abs(dy) * 0.95) - k.k * 0.6;
-            if (q < f1) { f2 = f1; f1 = q; s = k; below = dy; } else if (q < f2) f2 = q;
+            const q = Math.sqrt(dx * dx * 0.8 + dy * dy * 1.15) * 0.75 + Math.max(Math.abs(dx + dy * k.tilt) * 0.8, Math.abs(dy)) * 0.3 - k.k * 0.6;
+            if (q < f1) { f2 = f1; f1 = q; s = k; dx1 = dx; dy1 = dy; } else if (q < f2) f2 = q;
         }
-        const e = f2 - f1 + n2 * 0.03, m = Math.min(1, Math.max(0, (0.12 - e) / 0.05)), grain = 1 + n1 * 0.05 + n2 * 0.06;
-        // the upper edge of a stone catches the light, the joint below it is in shadow
-        const lit = grain * (e < 0.22 ? 1 - Math.sign(below) * 0.07 : 1), joint = grain * (below < 0 ? 0.8 : 0.95);
-        d[o] = s.r * lit * (1 - m) + 206 * m * joint;
-        d[o + 1] = s.g * lit * (1 - m) + 196 * m * joint;
-        d[o + 2] = s.b * lit * (1 - m) + 174 * m * joint;
-        d[o + 3] = 255;
-    }
-    g.putImageData(img, 0, 0);
-    speckle(g, w, h, r, 5000, 3, 90, 255, 0.22);
-    blotches(g, w, h, r, 20, 90, 'rgba(80,60,35,0.07)');
+        // mortar of uneven width: here and there it covers most of the stones
+        const e = f2 - f1 + n2 * 0.05 + n1 * 0.05, cover = 0.1 + Math.max(0, smear(x / w * 7, y / h * 7) + n0 * 0.35) * 0.3;
+        const m = Math.min(1, Math.max(0, (cover - e) / 0.07 + 0.5)) * 0.92;
+        const round = Math.min(1, e / 0.3), light = 1 - dy1 * 0.22 - dx1 * 0.06;
+        const lit = (0.8 + 0.24 * round) * light * (1 + n1 * 0.08 + n2 * 0.07), joint = (0.92 + Math.max(-0.12, Math.min(0.06, dy1 * 0.4))) * (1 + n2 * 0.08 + n1 * 0.08);
+        out[0] = s.r * lit * (1 - m) + 208 * m * joint;
+        out[1] = s.g * lit * (1 - m) + 198 * m * joint;
+        out[2] = s.b * lit * (1 - m) + 182 * m * joint;
+    });
+    blotches(g, w, h, r, 20, 90, 'rgba(80,65,45,0.07)');
 }
 
+// Lime plaster (3 m x 3 m): marks of the trowel, fine grain and a few hair cracks.
 function plaster(g, w, h, r) {
-    g.fillStyle = grey(236);
-    g.fillRect(0, 0, w, h);
-    blotches(g, w, h, r, 40, 80, 'rgba(255,255,255,0.10)');
-    blotches(g, w, h, r, 20, 60, 'rgba(120,95,60,0.035)');
-    speckle(g, w, h, r, 7000, 2.4, 120, 255, 0.18);
+    const wide = noise(12, r), mid = noise(48, r), fine = noise(256, r), k = 1024 / w;
+    paint(g, w, h, (x, y, out) => {
+        const X = x * k, Y = y * k, m = mid(X / 1024 * 48, Y / 1024 * 48 + wide(X / 1024 * 12, Y / 1024 * 12) * 0.7);
+        const v = 238 + wide(X / 1024 * 12, Y / 1024 * 12) * 6 + m * 5 + Math.abs(m) * 4 + fine(X / 4, Y / 4) * 5;
+        out[0] = v; out[1] = v - 1 - m; out[2] = v - 3 - m * 2;
+    });
+    g.lineWidth = 1;
+    for (let i = 0; i < 7; i++) {
+        let x = r() * w, y = r() * h, a = r() * 6.3;
+        g.strokeStyle = `rgba(90,80,70,${0.12 + r() * 0.16})`;
+        g.beginPath(); g.moveTo(x, y);
+        for (let j = 0; j < 12; j++) { a += (r() - 0.5) * 1.3; x += Math.cos(a) * w / 70; y += Math.sin(a) * w / 70; g.lineTo(x, y); }
+        g.stroke();
+    }
 }
 
 // Damp, dust and rain streaks, from dark to light. Laid over walls and roofs in metres of
@@ -144,18 +168,29 @@ function weather(g, w, h, r) {
     for (let i = 0; i < 260; i++) spot(r() * w, r() * h, 3 + r() * 12, 3 + r() * 12, r() < 0.6 ? 20 : 250, 0.3);
 }
 
-// Adds the stains to a material. One small picture read per pixel, so a phone can afford it.
-export function weathered(material, picture, dark) {
+// Adds the stains to a material: two small picture reads per pixel, so a phone can afford it.
+// House walls also carry `wear` (height above the street, and how worn the house is): damp climbs from the
+// ground with a ragged edge, dirt gathers there, and on plaster (`peel`) pieces have come off.
+export function weathered(material, picture, dark, peel = 0) {
     material.onBeforeCompile = s => {
         s.uniforms.stains = { value: picture };
         s.uniforms.stainColor = { value: new THREE.Color(dark) };
-        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vStain;')
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 wear;\nvarying vec2 vStain;\nvarying vec2 vWear;')
             .replace('#include <begin_vertex>', `#include <begin_vertex>
                 vec3 sp = (modelMatrix * vec4(position, 1.0)).xyz;
+                vWear = vec2(wear.x, wear.y * step(abs(normal.y), 0.5));
                 vStain = vec2(sp.x * 0.06 - sp.z * 0.07, sp.y * 0.09 + (sp.x * 0.07 + sp.z * 0.06) * abs(normal.y));`);
-        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vStain;\nuniform sampler2D stains;\nuniform vec3 stainColor;')
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vStain;\nvarying vec2 vWear;\nuniform sampler2D stains;\nuniform vec3 stainColor;')
             .replace('#include <map_fragment>', `#include <map_fragment>
-                diffuseColor.rgb *= mix(stainColor, vec3(1.07), smoothstep(-0.12, 0.6, texture2D(stains, vStain).r));`);
+                float n1 = texture2D(stains, vStain).r, n2 = texture2D(stains, vStain * vec2(5.3, 4.1) + 0.37).r, old = vWear.y;
+                diffuseColor.rgb *= mix(stainColor, vec3(1.07), smoothstep(-0.12, 0.6, n1 * 0.7 + n2 * 0.3));
+                float climb = (0.2 + 1.5 * n1) * (0.45 + 0.7 * n2);
+                float damp = 1.0 - smoothstep(climb * 0.55, climb + 0.22, vWear.x);
+                diffuseColor.rgb *= mix(vec3(1.0), vec3(0.70, 0.69, 0.68), damp * min(1.0, old * 1.3));
+                diffuseColor.rgb *= 1.0 - 0.2 * step(0.001, old) * exp(-max(vWear.x, 0.0) * 6.0);
+                ${peel ? `float off = smoothstep(0.0, 0.035, old * 0.42 - 0.06 * vWear.x - (n1 * 0.55 + n2 * 0.45) + 0.12);
+                float rim = smoothstep(-0.03, 0.0, old * 0.42 - 0.06 * vWear.x - (n1 * 0.55 + n2 * 0.45) + 0.12) - off;
+                diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.72, 0.63, 0.53) * (0.7 + 0.6 * n2), off) * (1.0 - 0.12 * rim);` : ''}`);
     };
     return material;
 }
@@ -282,14 +317,25 @@ function surround(g, x, y, w, h, arch) {
 function louvres(g, x, y, w, h, color) {
     g.fillStyle = color;
     g.fillRect(x, y, w, h);
-    g.fillStyle = 'rgba(0,0,0,0.38)';
-    for (let j = y + 9; j < y + h - 8; j += 7) g.fillRect(x + 7, j, w - 14, 3);
-    g.fillStyle = 'rgba(255,255,255,0.13)';
-    for (let j = y + 12; j < y + h - 8; j += 7) g.fillRect(x + 7, j, w - 14, 1.5);
-    g.strokeStyle = 'rgba(0,0,0,0.45)';
+    // slats between a frame of solid wood, each lit from above
+    const rail = Math.min(11, w * 0.14), step = 6.5;
+    for (let j = y + rail; j < y + h - rail - 2; j += step) {
+        const s = g.createLinearGradient(0, j, 0, j + step);
+        s.addColorStop(0, 'rgba(0,0,0,0.62)');
+        s.addColorStop(0.35, 'rgba(0,0,0,0.12)');
+        s.addColorStop(0.6, 'rgba(255,255,255,0.22)');
+        s.addColorStop(1, 'rgba(0,0,0,0.25)');
+        g.fillStyle = s;
+        g.fillRect(x + rail, j, w - 2 * rail, step);
+    }
+    g.fillStyle = color;
+    g.fillRect(x, y + h * 0.52 - rail * 0.6, w, rail * 1.2);
+    g.fillStyle = 'rgba(0,0,0,0.35)';
+    g.fillRect(x + rail, y + h * 0.52 + rail * 0.6, w - 2 * rail, 1.5);
+    g.fillRect(x + rail - 1, y + rail, 1, h - 2 * rail);
+    g.strokeStyle = 'rgba(0,0,0,0.6)';
     g.lineWidth = 2;
-    g.strokeRect(x + 1, y + 1, w - 2, h - 2);
-    g.fillRect(x, y + h / 2 - 4, w, 8);
+    g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
 }
 
 function planks(g, x, y, w, h, color, r) {
@@ -303,6 +349,25 @@ function planks(g, x, y, w, h, color, r) {
     }
     g.fillStyle = '#1a1512';
     for (let j = y + 26; j < y + h; j += 62) for (let i = x + 9; i < x + w; i += 15) g.fillRect(i, j, 4, 4);
+}
+
+// Old wooden door: grain, and three panels on each leaf
+function panels(g, x, y, w, h, color, r) {
+    g.fillStyle = color;
+    g.fillRect(x, y, w, h);
+    for (let i = 0; i < w; i += 1.5) {
+        g.fillStyle = r() < 0.5 ? `rgba(20,8,0,${r() * 0.22})` : `rgba(255,215,165,${r() * 0.12})`;
+        g.fillRect(x + i, y, 1.5, h);
+    }
+    for (const c of [0, 1]) for (const [t, b] of [[0.05, 0.36], [0.41, 0.6], [0.65, 0.94]]) {
+        const X = x + w * (0.07 + c * 0.5), Y = y + h * t, W = w * 0.36, H = h * (b - t);
+        g.fillStyle = 'rgba(0,0,0,0.5)';
+        g.fillRect(X, Y, W, 3); g.fillRect(X, Y, 3, H);
+        g.fillStyle = 'rgba(255,225,185,0.25)';
+        g.fillRect(X, Y + H - 2.5, W, 2.5); g.fillRect(X + W - 2.5, Y, 2.5, H);
+        g.fillStyle = 'rgba(0,0,0,0.1)';
+        g.fillRect(X + 9, Y + 9, W - 18, H - 18);
+    }
 }
 
 function openings(g, W, H, r) {
@@ -367,7 +432,7 @@ function openings(g, W, H, r) {
     });
     at(TILE.door, () => {
         surround(g, 50, 26, 156, 240);
-        planks(g, 50, 26, 156, 240, '#7a4d2a', r);
+        panels(g, 50, 26, 156, 240, '#74492b', r);
         g.fillStyle = '#20180f';
         g.fillRect(127, 26, 3, 240);
         g.fillStyle = '#c9a24a';
@@ -517,14 +582,14 @@ function frond(g, w, h, r) {
 export function makeTextures() {
     return {
         stone: texture(canvas(1024, 1024, stone, 'stone')),
-        plaster: texture(canvas(512, 512, plaster, 'plaster')),
+        plaster: texture(canvas(1024, 1024, plaster, 'plaster')),
         rubble: texture(canvas(1024, 1024, rubble, 'rubble')),
         weather: texture(canvas(256, 256, weather, 'weather')),
         tiles: texture(canvas(512, 512, tiles, 'tiles')),
         asphalt: texture(canvas(512, 512, asphalt, 'asphalt')),
         paving: texture(canvas(512, 512, paving, 'paving')),
         soil: texture(canvas(512, 512, soil, 'soil')),
-        openings: texture(canvas(1024, 256 * ATLAS_ROWS, openings, 'openings'), false),
+        openings: texture(canvas(2048, 512 * ATLAS_ROWS, (g, w, h, r) => { g.scale(2, 2); openings(g, w / 2, h / 2, r); }, 'openings'), false),
         leaves: texture(canvas(256, 256, leaves, 'leaves')),
         foliage: texture(canvas(256, 256, foliage, 'foliage'), false),
         frond: texture(canvas(256, 128, frond, 'frond'), false),

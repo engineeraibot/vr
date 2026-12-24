@@ -55,7 +55,7 @@ export function buildProps(world, materials, tex) {
         for (let i = 0; i + 1 < p.length; i++) {
             // high around the yards of the village, low dry-stone walls in the fields
             const town = world.ground(...p[i]).built > -3.9 || world.ground(...p[i]).street > -3;
-            gardenWall(world, R, p[i], p[i + 1], town ? 1.9 + (w.length % 5) * 0.12 : 1.1, town ? 0.3 : 0.45, rgb('#e2cca2'));
+            gardenWall(world, R, p[i], p[i + 1], town ? 1.9 + (w.length % 5) * 0.12 : 1.1, town ? 0.3 : 0.45, rgb('#c8b395'));
         }
     }
     // ---- low wall with pillars in front of the church, open towards the square

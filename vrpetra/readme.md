@@ -8,7 +8,7 @@ Doors and windows are cut into the walls, with frames, sills and solid shutters.
 pavements stand above the street behind a kerb.
 
 Fronts are modelled from photographs: which doors, windows, balconies and garages stand on each floor, and the wall
-and shutter colours. Most come from the photo the Catastro publishes of each property. About 60% of the length of the
+and shutter colours, measured in the photo of each house. Older houses are more worn, with damp at the foot of the wall. Most come from the photo the Catastro publishes of each property. About 60% of the length of the
 street fronts follows such a photo. The rest copies a similar house nearby, because there is no photo, the photo
 shows another side, or it does not fit the house. The houses around the main square, the church, the convent and the
 monument were modelled one by one.
@@ -68,6 +68,12 @@ Then run `python tools/facades.py`, which writes `data/facades.json`.
 Some houses are missing from the plots of the map. `tools/numbers.json` gives the reference of 80 of them, worked out
 from the numbers of the houses on both sides (between 07 and 09 stands 08). If one of them looks wrong, delete its line.
 `tools/plots.json` holds the outline and reference of 98 more plots, traced from the town plan and numbered in the same way.
+
+`tools/colours.json` holds the colour of the wall and the shutters of each property, measured in its photo by
+`tools/colours.py`. Photos differ in light, so each colour is drawn towards what is usual for that kind of wall.
+
+`tools/added.json` holds the houses built since the 2004 survey, traced from the 2024 aerial photo. Their heights are
+estimates. After changing it, run `build_data.py` and `facades.py`.
 
 **Shops and bars.** `data/fronts.json` lists the awnings and signs: which house, which side of it (N, E, S, W),
 the text and the colours. The photographs are from November 2018, so some businesses may have changed.

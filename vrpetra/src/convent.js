@@ -32,7 +32,7 @@ export function buildConvent(world, materials) {
     group.rotation.y = angle;
 
     const S = new Mesher(), R = new Mesher(), T = new Mesher(), O = new Mesher(), D = new Mesher();
-    const stone = rgb('#ecd5a6'), pale = rgb('#f3e3c0'), rough = rgb('#d9bd90'), tile = [1, 0.96, 0.93], dark = [0.02, 0.022, 0.026];
+    const stone = rgb('#ecd5a6'), pale = rgb('#f3e3c0'), rough = rgb('#ccb491'), tile = [1, 0.96, 0.93], dark = [0.02, 0.022, 0.026];
 
     // --- chapels and sacristy: the whole outline, lower than the nave
     const low = pts.map(local);

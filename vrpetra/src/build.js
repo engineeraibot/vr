@@ -7,6 +7,8 @@ export class Mesher {
         this.nor = [];
         this.uv = [];
         this.col = [];
+        this.worn = 0;                 // how worn the walls are that come next, see weathered() in textures.js
+        this.wear = [];
     }
 
     // Points go counter-clockwise when seen from outside. p = [x, y, z], t = [u, v], c = [r, g, b]
@@ -21,6 +23,7 @@ export class Mesher {
         this.nor.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
         this.uv.push(...ta, ...tb, ...tc);
         this.col.push(...ca, ...cb, ...cc);
+        this.wear.push(this.worn, this.worn, this.worn);
     }
 
     quad(a, b, c, d, ta, tb, tc, td, col, top = col) {
@@ -86,6 +89,13 @@ export class Mesher {
         g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
         g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
         return g;
+    }
+
+    // Height above the ground and wear of every point, for the damp at the foot of the walls.
+    wearAbove(ground) {
+        const a = new Float32Array(this.wear.length * 2);
+        this.wear.forEach((w, i) => { a[i * 2] = this.pos[i * 3 + 1] - ground(this.pos[i * 3], this.pos[i * 3 + 2]); a[i * 2 + 1] = w; });
+        return new THREE.Float32BufferAttribute(a, 2);
     }
 
     mesh(material, cast = true) {

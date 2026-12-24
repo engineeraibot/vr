@@ -134,6 +134,15 @@ def main():
                 vols.append({'poly': solid if i in special else p, 'top': official.height(c.x, c.y)[0] + (16 if i in special else 6.4), 'flat': False,
                              'outline': True, 'id': i})
                 owner.append(i)
+    # Houses built since the survey, traced from the aerial photo of 2024; their heights are estimates.
+    with open(os.path.join(HERE, 'added.json')) as f:
+        for a in json.load(f):
+            p = Polygon(a['at'])
+            p = max(polygons(p.difference(unary_union([v['poly'].buffer(0.05) for v in vols if v['poly'].intersects(p)]))), key=lambda q: q.area).simplify(0.1)
+            c = p.representative_point()
+            vols.append({'poly': p, 'top': official.height(c.x, c.y)[0] + a['tall'], 'flat': a['flat'], 'colour': official.colour(p)[0],
+                         'floors': round(a['tall'] / 3), 'shed': False, 'id': a['id']})
+            owner.append(None)
     built = unary_union([v['poly'].buffer(0.02) for v in vols])
 
     plazas = []

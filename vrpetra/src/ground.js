@@ -190,9 +190,9 @@ function distance(world) {
 }
 
 export const HOURS = [
-    { name: 'Morning', sun: [70, 34], light: '#ffe6bd', power: 2.7, sky: '#4f8fd0', haze: '#dfe6e2', fill: 1.7 },
-    { name: 'Midday', sun: [165, 62], light: '#fff6e2', power: 3.0, sky: '#3f86d2', haze: '#d5e4ee', fill: 1.7 },
-    { name: 'Late afternoon', sun: [262, 24], light: '#ffc987', power: 2.9, sky: '#5b8fc4', haze: '#f0d9b4', fill: 1.55 },
+    { name: 'Morning', sun: [70, 34], light: '#fff0d8', power: 2.7, sky: '#4f8fd0', haze: '#dfe6e2', fill: 2.1 },
+    { name: 'Midday', sun: [165, 62], light: '#fff6e2', power: 3.0, sky: '#3f86d2', haze: '#d5e4ee', fill: 2.1 },
+    { name: 'Late afternoon', sun: [262, 24], light: '#ffc987', power: 2.9, sky: '#5b8fc4', haze: '#f0d9b4', fill: 1.85 },
 ];
 
 export class Sky {
@@ -219,7 +219,7 @@ export class Sky {
         this.dome.renderOrder = -1;
         this.dome.frustumCulled = false;
         scene.add(this.dome);
-        this.hemi = new THREE.HemisphereLight(0xffffff, 0xb39a72, 1);
+        this.hemi = new THREE.HemisphereLight(0xffffff, 0xb8aa95, 1);
         this.sun = new THREE.DirectionalLight(0xffffff, 1);
         this.sun.castShadow = true;
         const s = this.sun.shadow;
