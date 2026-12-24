@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Rhythm Path - VR</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --ink: #0c0922; --sand: #ffe3b8; --mint: #58e6d2; --rose: #ff86ac; --lilac: #b9b3dc; }
+        * { box-sizing: border-box; }
+        body { margin: 0; overflow: hidden; background: var(--ink); color: #fff; font-family: Outfit, system-ui, sans-serif; }
+        canvas { display: block; touch-action: none; }
+        .hidden { display: none !important; }
+
+        #title {
+            position: fixed; inset: 0; z-index: 10; overflow-y: auto; display: flex;
+            padding: max(24px, 5vh) max(20px, 6vw);
+            background: linear-gradient(90deg, rgba(12,9,34,.88), rgba(12,9,34,.55) 55%, rgba(12,9,34,.1));
+        }
+        main { width: min(500px, 100%); margin: auto 0; }
+        h1 { margin: 0; font-size: clamp(46px, 10vw, 84px); font-weight: 800; line-height: .95; letter-spacing: -.02em; }
+        .lead { margin: 16px 0 26px; font-size: 19px; line-height: 1.45; color: var(--sand); max-width: 34ch; }
+        .buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+        button { font: 700 18px Outfit, system-ui, sans-serif; color: var(--ink); background: var(--mint); border: 0; border-radius: 14px; padding: 16px 26px; cursor: pointer; }
+        button.second { background: transparent; color: #fff; box-shadow: inset 0 0 0 2px rgba(255,255,255,.5); }
+        button:disabled { opacity: .4; cursor: default; }
+        button:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid var(--sand); outline-offset: 3px; }
+        #vrStatus { min-height: 1.4em; margin: 12px 0 0; font-size: 15px; line-height: 1.4; color: var(--sand); }
+
+        section { margin-top: 22px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.18); font-size: 16px; line-height: 1.5; }
+        h2 { margin: 0 0 8px; font-size: 18px; }
+        section p { margin: 6px 0; color: var(--lilac); }
+        .meter { height: 10px; margin: 12px 0; border-radius: 5px; background: rgba(255,255,255,.15); overflow: hidden; }
+        #meterBar { height: 100%; width: 0; background: var(--rose); }
+        .settings { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; margin-top: 12px; }
+        select { font: 500 15px Outfit, system-ui, sans-serif; color: #fff; background: #241d4a; border: 1px solid rgba(255,255,255,.3); border-radius: 8px; padding: 6px 8px; }
+        #enableMotion { margin-top: 12px; }
+        summary { cursor: pointer; font-weight: 700; font-size: 18px; }
+        dl { margin: 12px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; }
+        dt { font-weight: 700; }
+        dd { margin: 0; color: var(--lilac); }
+        #pause { position: fixed; top: 14px; right: 14px; z-index: 5; padding: 10px 18px; font-size: 16px; background: rgba(12,9,34,.7); color: #fff; }
+    </style>
+</head>
+<body>
+
+<div id="title">
+    <main>
+        <h1>Rhythm Path</h1>
+        <p class="lead">The bridge is only as solid as your steps. Walk on the beat, and the music and the path build up around you.</p>
+        <div class="buttons">
+            <button id="enterVR">Enter VR</button>
+            <button id="play" class="second">Play on screen</button>
+        </div>
+        <p id="vrStatus" role="status"></p>
+
+        <section>
+            <h2>Test your steps</h2>
+            <p id="motionStatus"></p>
+            <div class="meter"><div id="meterBar"></div></div>
+            <span id="stepCount">Steps: 0   Hops: 0</span>
+            <button id="enableMotion" class="second" hidden>Allow motion sensors</button>
+            <div class="settings">
+                <label>Step sensitivity
+                    <select id="sens">
+                        <option value="0.7">Low</option>
+                        <option value="1">Normal</option>
+                        <option value="1.4">High</option>
+                    </select>
+                </label>
+                <label>Headset lenses
+                    <select id="viewer">
+                        <option value="v2">Cardboard v2 (most headsets)</option>
+                        <option value="v1">Cardboard v1</option>
+                        <option value="none">No correction</option>
+                    </select>
+                </label>
+            </div>
+        </section>
+
+        <section>
+            <details>
+                <summary>How to play</summary>
+                <dl>
+                    <dt>Footprints</dt><dd>Step on the spot as each one reaches the frame in front of you. Either foot counts.</dd>
+                    <dt>Gold bars</dt><dd>Hop, with both feet.</dd>
+                    <dt>Green orbs</dt><dd>Look at them. Three light the aurora: double points and an unbreakable bridge.</dd>
+                    <dt>Streaks</dt><dd>Every 8 good steps in a row raise your points and add a layer to the music, up to ×4.</dd>
+                    <dt>Misses</dt><dd>A tile falls and the melody stops. Miss too many and the whole bridge goes.</dd>
+                    <dt>Menus in VR</dt><dd>Look at a button for a moment, or press the headset button.</dd>
+                    <dt>Pause in VR</dt><dd>Hold the headset button for a second.</dd>
+                    <dt>No room to walk?</dt><dd>Press the headset button, or tap the screen, on the beat.</dd>
+                    <dt>Keyboard</dt><dd>Left and right arrows step, Space or up hops, P pauses. Point at orbs with the mouse.</dd>
+                </dl>
+            </details>
+        </section>
+    </main>
+</div>
+<button id="pause" class="hidden">Pause</button>
+
+<script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160/build/three.module.js",
+      "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.160/examples/jsm/"
+    }
+  }
+</script>
+<script type="module" src="./src/main.js"></script>
+
+</body>
+</html>
