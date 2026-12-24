@@ -57,6 +57,7 @@ class Village:
         self.half, self.cell, self.height = data['half'], data['cell'], data['height']
         self.buildings = {b['id']: b for b in data['buildings'] if not b.get('k')}
         self.seen = load('data', 'overrides.json')
+        self.found = load('tools', 'numbers.json')         # houses that are missing from the plots of the map
         self.plots = []
         for f in load('tools', 'cache', 'plots.json'):
             ring = [TO_VILLAGE(*c[:2]) for c in f['geometry']['rings'][0]]
@@ -87,7 +88,7 @@ class Village:
                     # a point 1.2 m inside the wall
                     x = (a[0] + q[0]) / 2 - (q[1] - a[1]) / length * 1.2
                     y = (a[1] + q[1]) / 2 + (q[0] - a[0]) / length * 1.2
-                    out[self.plot_at(x, y) or b['id']].append((b['id'], vi, i, a, q))
+                    out[self.plot_at(x, y) or self.found.get(b['id'], b['id'])].append((b['id'], vi, i, a, q))
         return out
 
     def floors(self, walls):

@@ -65,6 +65,9 @@ wall, and the floors from the ground up, each from left to right. `/` separates 
 
 Then run `python tools/facades.py`, which writes `data/facades.json`.
 
+Some houses are missing from the plots of the map. `tools/numbers.json` gives the reference of 80 of them, worked out
+from the numbers of the houses on both sides (between 07 and 09 stands 08). If one of them looks wrong, delete its line.
+
 **Shops and bars.** `data/fronts.json` lists the awnings and signs: which house, which side of it (N, E, S, W),
 the text and the colours. The photographs are from November 2018, so some businesses may have changed.
 `data/overrides.json` also takes a few things the editor does not show: `base` (colour of the painted band at the
