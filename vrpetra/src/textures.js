@@ -69,44 +69,47 @@ function stone(g, w, h, r) {
     blotches(g, w, h, r, 22, 90, 'rgba(90,70,45,0.06)');
 }
 
-// Rough stones of many sizes set in earth mortar (4 m x 4 m), as on the oldest houses.
+// Smooth random values that repeat after `n` cells.
+function noise(n, r) {
+    const v = Float32Array.from({ length: n * n }, () => r() * 2 - 1);
+    return (x, y) => {
+        const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), t = b * b * (3 - 2 * b);
+        const at = (p, q) => v[(q % n + n) % n * n + (p % n + n) % n];
+        return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - t) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * t;
+    };
+}
+
+// Rough stones of many shapes set in pale mortar (4 m x 4 m), as on the oldest houses. Every stone is the
+// area nearest to one of a set of scattered points; where the two nearest are as far away there is mortar.
 function rubble(g, w, h, r) {
-    g.fillStyle = '#c2b69c';
-    g.fillRect(0, 0, w, h);
-    speckle(g, w, h, r, 6000, 4, 90, 200, 0.4);
-    let y = 0, j = 0;
-    while (y < h) {
-        let rh = 30 + r() * 34;
-        if (h - y - rh < 26) rh = h - y;
-        let x = -20 * (j++ % 2);
-        const first = x;
-        while (x < w + first) {
-            let bw = 28 + r() * r() * 110;
-            if (w + first - x - bw < 24) bw = w + first - x;
-            const v = 168 + r() * 80, warm = r() * 34, cut = [0, 1, 2, 3, 4, 5, 6, 7].map(() => r() * 9);
-            for (const o of [0, w]) {
-                const a = x + o + 2, b = x + o + bw - 2, t = y + 2, u = y + rh - 2;
-                const path = d => {
-                    g.beginPath();
-                    g.moveTo(a + 8 + cut[0], t + cut[1] * 0.6 + d); g.lineTo(b - 8 - cut[2], t + cut[3] * 0.6 + d);
-                    g.lineTo(b - cut[4] * 0.6, t + 9 + d); g.lineTo(b - cut[5] * 0.5, u - 8 + d);
-                    g.lineTo(b - 8 - cut[6], u + d); g.lineTo(a + 6 + cut[7], u - cut[2] * 0.5 + d);
-                    g.lineTo(a + cut[3] * 0.5, u - 9 + d); g.lineTo(a + cut[1] * 0.5, t + 8 + d);
-                    g.closePath();
-                };
-                path(3);
-                g.fillStyle = 'rgba(60,48,32,0.28)';
-                g.fill();
-                path(0);
-                g.fillStyle = `rgb(${v},${v - warm * 0.45},${v - warm - 8})`;
-                g.fill();
-            }
-            x += bw;
-        }
-        y += rh;
+    const nx = 12, ny = 27, seeds = [];
+    for (let i = 0; i < nx * ny; i++) {
+        const v = 178 + r() * 62, warm = 6 + r() * 30;
+        seeds.push({ x: 0.05 + r() * 0.9, y: 0.1 + r() * 0.8, k: r() * 0.4, r: v, g: v - warm * 0.45, b: v - warm * 1.1 - 6 });
     }
-    speckle(g, w, h, r, 7000, 3, 90, 255, 0.3);
-    blotches(g, w, h, r, 20, 90, 'rgba(80,60,35,0.10)');
+    const wide = noise(24, r), fine = noise(128, r), grit = noise(256, r);
+    const img = g.createImageData(w, h), d = img.data;
+    for (let y = 0, o = 0; y < h; y++) for (let x = 0; x < w; x++, o += 4) {
+        const n1 = fine(x / 8, y / 8), n2 = grit(x / 4, y / 4);
+        const px = x / w * nx + wide(x / w * 24, y / h * 24) * 0.16 + n1 * 0.07, py = y / h * ny + wide(y / h * 24, x / w * 24) * 0.2 + n1 * 0.13;
+        const cx = Math.floor(px), cy = Math.floor(py);
+        let f1 = 9, f2 = 9, s = null, below = 0;
+        for (let j = cy - 1; j <= cy + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) {
+            const k = seeds[((j + ny) % ny) * nx + (i + nx) % nx], dx = px - i - k.x, dy = py - j - k.y;
+            const q = Math.max(Math.abs(dx) * 0.9, Math.sqrt(dx * dx + dy * dy) * 0.92, Math.abs(dy) * 0.95) - k.k * 0.6;
+            if (q < f1) { f2 = f1; f1 = q; s = k; below = dy; } else if (q < f2) f2 = q;
+        }
+        const e = f2 - f1 + n2 * 0.03, m = Math.min(1, Math.max(0, (0.12 - e) / 0.05)), grain = 1 + n1 * 0.05 + n2 * 0.06;
+        // the upper edge of a stone catches the light, the joint below it is in shadow
+        const lit = grain * (e < 0.22 ? 1 - Math.sign(below) * 0.07 : 1), joint = grain * (below < 0 ? 0.8 : 0.95);
+        d[o] = s.r * lit * (1 - m) + 206 * m * joint;
+        d[o + 1] = s.g * lit * (1 - m) + 196 * m * joint;
+        d[o + 2] = s.b * lit * (1 - m) + 174 * m * joint;
+        d[o + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    speckle(g, w, h, r, 5000, 3, 90, 255, 0.22);
+    blotches(g, w, h, r, 20, 90, 'rgba(80,60,35,0.07)');
 }
 
 function plaster(g, w, h, r) {
@@ -137,7 +140,7 @@ function weather(g, w, h, r) {
         }
     };
     for (let i = 0; i < 90; i++) spot(r() * w, r() * h, 20 + r() * 60, 20 + r() * 60, r() < 0.5 ? 30 : 250, 0.35);
-    for (let i = 0; i < 160; i++) spot(r() * w, r() * h, 2 + r() * 5, 20 + r() * 50, r() < 0.65 ? 30 : 250, 0.3);
+    for (let i = 0; i < 160; i++) spot(r() * w, r() * h, 2 + r() * 4, 16 + r() * 40, r() < 0.6 ? 40 : 250, 0.2);
     for (let i = 0; i < 260; i++) spot(r() * w, r() * h, 3 + r() * 12, 3 + r() * 12, r() < 0.6 ? 20 : 250, 0.3);
 }
 
@@ -152,7 +155,7 @@ export function weathered(material, picture, dark) {
                 vStain = vec2(sp.x * 0.06 - sp.z * 0.07, sp.y * 0.09 + (sp.x * 0.07 + sp.z * 0.06) * abs(normal.y));`);
         s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vStain;\nuniform sampler2D stains;\nuniform vec3 stainColor;')
             .replace('#include <map_fragment>', `#include <map_fragment>
-                diffuseColor.rgb *= mix(stainColor, vec3(1.07), smoothstep(0.05, 0.62, texture2D(stains, vStain).r));`);
+                diffuseColor.rgb *= mix(stainColor, vec3(1.07), smoothstep(-0.12, 0.6, texture2D(stains, vStain).r));`);
     };
     return material;
 }
@@ -218,13 +221,12 @@ function soil(g, w, h, r) {
 
 // ------------------------------------------------------------ doors and windows
 // Tiles of the openings atlas: [column, row] in a grid of 4 columns and ATLAS_ROWS rows.
-const ATLAS_ROWS = 5;
+const ATLAS_ROWS = 4;
 export const TILE = {
-    window: [0, 0], windowOpen: [1, 0], windowBrown: [2, 0], windowOpenBrown: [3, 0],
-    door: [0, 1], persiana: [1, 1], portal: [2, 1], garage: [3, 1],
-    attic: [0, 2], shop: [1, 2], persianaBrown: [2, 2], blank: [3, 2],
+    window: [0, 0], windowOpen: [1, 0], roller: [2, 0], grille: [3, 0],
+    door: [0, 1], persiana: [1, 1], planks: [2, 1], blank: [3, 1],
+    attic: [0, 2], shop: [1, 2], glassDoor: [2, 2], shopArch: [3, 2],
     railing: [0, 3], portalWood: [1, 3], eave: [2, 3],
-    windowBlue: [0, 4], windowOpenBlue: [1, 4], glassDoor: [2, 4], shopArch: [3, 4],
 };
 
 // Corners of an atlas tile, slightly inside its edges: [u0, u1, v0, v1]
@@ -239,7 +241,8 @@ export function tileRect(name, x0, y0, x1, y1) {
     return [(c * 256 + x0) / 1024, (c * 256 + x1) / 1024, 1 - (k * 256 + y1) / (256 * ATLAS_ROWS), 1 - (k * 256 + y0) / (256 * ATLAS_ROWS)];
 }
 
-const GREEN = '#2c6b48', BROWN = '#6a4426', BLUE = '#8fa3bd';
+// Shutters, garage doors and roller blinds are painted almost white; the colour of each house is laid on top.
+const PALE = '#ececec';
 
 function surround(g, x, y, w, h, arch) {
     const path = o => {
@@ -333,14 +336,35 @@ function openings(g, W, H, r) {
         louvres(g, 128, 26, 84, 240, color);
         g.restore();
     };
-    at(TILE.window, shut(GREEN));
-    at(TILE.windowBrown, shut(BROWN));
-    at(TILE.windowBlue, shut(BLUE));
-    at(TILE.windowOpenBlue, open(BLUE));
-    at(TILE.windowOpen, open(GREEN));
-    at(TILE.windowOpenBrown, open(BROWN));
-    at(TILE.persiana, persiana(GREEN));
-    at(TILE.persianaBrown, persiana(BROWN));
+    at(TILE.window, shut(PALE));
+    at(TILE.windowOpen, open(PALE));
+    at(TILE.persiana, persiana(PALE));
+    at(TILE.planks, () => {
+        planks(g, 0, 0, S, S, PALE, r);
+        g.fillStyle = 'rgba(0,0,0,0.5)';
+        g.fillRect(126, 0, 4, S);
+    });
+    at(TILE.roller, () => {
+        g.fillStyle = PALE;
+        g.fillRect(0, 0, S, S);
+        for (let y = 0; y < S; y += 11) {
+            g.fillStyle = 'rgba(0,0,0,0.32)';
+            g.fillRect(0, y, S, 2.5);
+            g.fillStyle = 'rgba(255,255,255,0.4)';
+            g.fillRect(0, y + 3, S, 2);
+        }
+        g.fillStyle = 'rgba(0,0,0,0.45)';
+        g.fillRect(0, S - 9, S, 9);
+    });
+    // Iron bars in front of a dark passage
+    at(TILE.grille, () => {
+        g.fillStyle = '#1b1a18';
+        g.fillRect(0, 0, S, S);
+        g.fillStyle = '#5b5e61';
+        for (let x = 0; x < S; x += 23) g.fillRect(x, 0, 6, S);
+        for (const y of [60, 150, 236]) g.fillRect(0, y, S, 8);
+        g.fillRect(124, 0, 8, S);
+    });
     at(TILE.door, () => {
         surround(g, 50, 26, 156, 240);
         planks(g, 50, 26, 156, 240, '#7a4d2a', r);
@@ -358,15 +382,7 @@ function openings(g, W, H, r) {
         g.fillRect(38, 128, 180, 4);
         g.restore();
     };
-    at(TILE.portal, portal('#35684a'));
     at(TILE.portalWood, portal('#744a2a'));
-    at(TILE.garage, () => {
-        surround(g, 24, 30, 208, 240);
-        planks(g, 24, 30, 208, 240, GREEN, r);
-        g.fillStyle = 'rgba(0,0,0,0.5)';
-        g.fillRect(126, 30, 4, 240);
-        g.restore();
-    });
     at(TILE.attic, () => {
         surround(g, 70, 70, 116, 116);
         const gl = g.createLinearGradient(0, 70, 0, 186);

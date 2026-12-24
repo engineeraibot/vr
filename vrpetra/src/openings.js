@@ -3,10 +3,17 @@
 import { rgb } from './build.js';
 import { tileRect } from './textures.js';
 
-const STONE = rgb('#e6d2a8', 0.95);
+const SANDSTONE = rgb('#e6d2a8', 0.95), STONE = SANDSTONE;
 const WHITE = [1, 1, 1];
 const PLAIN = tileRect('blank', 100, 100, 110, 110);
-const SUFFIX = { brown: 'Brown', blue: 'Blue' };
+const METAL = rgb('#8d9297'), IRON = rgb('#c9ccd0');
+
+// Paint of the shutters, shuttered doors and garage doors
+export const PAINT = {
+    green: '#2f7a50', brown: '#6b452a', blue: '#8fa3bd', black: '#2e2d2b', white: '#eeebe2', natural: '#b0713c',
+    turquoise: '#5fa890', red: '#742c2b', grey: '#8d8b86', cream: '#d9c9a0',
+};
+const paint = Object.fromEntries(Object.entries(PAINT).map(([k, v]) => [k, rgb(v)]));
 
 // What stands in each opening: width, height, depth in the wall, picture on the atlas, rise of the arch
 const KIND = {
@@ -17,10 +24,14 @@ const KIND = {
     persiana: { w: 1.25, h: 2.3, d: 0.1 },
     door: { w: 1.2, h: 2.3, d: 0.25, rect: tileRect('door', 50, 26, 206, 256) },
     glassDoor: { w: 1.25, h: 2.3, d: 0.22, rect: tileRect('glassDoor', 50, 26, 206, 256) },
-    portal: { w: 2.2, h: 2.75, d: 0.34, rect: tileRect('garage', 24, 30, 232, 256), rise: 1.1 },
-    portalWood: { w: 2.2, h: 2.75, d: 0.34, rect: tileRect('door', 50, 26, 206, 256), rise: 1.1 },
-    garage: { w: 2.6, h: 2.5, d: 0.16, rect: tileRect('garage', 24, 30, 232, 256) },
-    garageBrown: { w: 2.6, h: 2.5, d: 0.16, rect: tileRect('door', 50, 26, 206, 256) },
+    portal: { w: 2.3, h: 2.75, d: 0.34, rect: tileRect('planks', 2, 2, 254, 254), rise: 1.1, painted: true },
+    portalWood: { w: 1.6, h: 2.6, d: 0.34, rect: tileRect('door', 50, 26, 206, 256), rise: 0.8 },
+    gate: { w: 1.6, h: 2.6, d: 0.3, rect: tileRect('grille', 2, 2, 254, 254), rise: 0.8, tint: IRON },
+    garage: { w: 2.6, h: 2.5, d: 0.16, rect: tileRect('planks', 2, 2, 254, 254), painted: true },
+    roller: { w: 2.6, h: 2.5, d: 0.16, rect: tileRect('roller', 2, 2, 254, 254), tint: METAL },
+    glass: { w: 0.95, h: 1.15, d: 0.18, rect: tileRect('windowOpen', 76, 34, 180, 224) },
+    open: { w: 2.3, h: 1.5, d: 0.9, rect: PLAIN, shaded: true },
+    porch: { w: 2.4, h: 2.45, d: 1.2, rect: PLAIN, shaded: true },
     shop: { w: 2.7, h: 2.4, d: 0.2, rect: tileRect('shop', 22, 30, 234, 256) },
     shopArch: { w: 2.7, h: 2.6, d: 0.3, rect: tileRect('shop', 22, 30, 234, 256), rise: 0.65 },
 };
@@ -30,10 +41,12 @@ const ARC = 12;
 export function opening(kind, s, y, shutters, room) {
     const k = KIND[kind], w = Math.min(k.w, room);
     let rect = k.rect;
-    if (kind === 'window') rect = tileRect('window' + (SUFFIX[shutters] || ''), 36, 34, 220, 224);
+    if (kind === 'window') rect = tileRect('window', 36, 34, 220, 224);
     if (kind === 'pane') rect = tileRect('windowOpen', 76, 34, 180, 224);
-    if (kind === 'persiana') rect = tileRect(shutters === 'brown' ? 'persianaBrown' : 'persiana', 44, 26, 212, 256);
-    return { kind, a: s - w / 2, b: s + w / 2, y0: y, y1: y + k.h, d: k.d, rect, rise: Math.min(k.rise || 0, w / 2), shutters };
+    if (kind === 'persiana') rect = tileRect('persiana', 44, 26, 212, 256);
+    const colour = paint[shutters] || paint.green;
+    const tint = k.tint || (k.painted || kind === 'window' || kind === 'persiana' ? colour : WHITE);
+    return { kind, a: s - w / 2, b: s + w / 2, y0: y, y1: y + k.h, d: k.d, rect, rise: Math.min(k.rise || 0, w / 2), colour, tint };
 }
 
 // One outside wall seen as a plane: s metres along it, y up, o metres outwards.
@@ -58,7 +71,10 @@ export class Facade {
         for (const h of list) {
             const top = Math.min(this.top(h.a), this.top(h.b)) - 0.14;
             if (h.y1 > top) {
-                if (h.y0 + 1.85 > top || h.kind === 'window' || h.kind === 'pane') continue;
+                // from a photo: the window is there, so it is moved down or cut shorter
+                const low = h.floor === undefined ? h.y0 : Math.max(h.floor, Math.min(h.y0, top - (h.y1 - h.y0)));
+                if (h.floor === undefined ? h.y0 + 1.85 > top || h.kind === 'window' || h.kind === 'pane' : top - low < 0.45) continue;
+                h.y0 = low;
                 h.y1 = top;
                 h.rise = Math.min(h.rise, 0.6);
             }
@@ -106,14 +122,14 @@ export class Facade {
     }
 
     // The door or pane at the back of the opening: always drawn, it closes the hole.
-    back(M, h) {
-        const [u0, u1, v0, v1] = h.rect;
+    back(M, h, col) {
+        const [u0, u1, v0, v1] = h.rect, tint = KIND[h.kind].shaded ? col.map(k => k * 0.55) : h.tint;
         M.quad(this.at(h.a, h.y0, -h.d), this.at(h.b, h.y0, -h.d), this.at(h.b, h.y1, -h.d), this.at(h.a, h.y1, -h.d),
-            [u0, v0], [u1, v0], [u1, v1], [u0, v1], WHITE);
+            [u0, v0], [u1, v0], [u1, v1], [u0, v1], tint);
     }
 
     // Everything that is only worth drawing from nearby. S = plastered or stone parts, M = the atlas.
-    detail(S, M, h, col, r) {
+    detail(S, M, h, col, r, STONE = SANDSTONE) {
         const { a, b, y0, y1, d } = h, at = this.at, O = [0, 0], q = (p, o) => [p / 3, o / 3];
         const inner = col.map(v => v * 0.94), arched = h.rise > 0, spring = y1 - h.rise;
         const face = (A, B, C, D, w, t, c = inner) => S.quad(A, B, C, D, O, q(w, 0), q(w, t), q(0, t), c);
@@ -124,7 +140,7 @@ export class Facade {
         else face(at(a, y1, -d), at(b, y1, -d), at(b, y1, 0), at(a, y1, 0), b - a, d);
 
         // Frame of cut stone, slightly proud of the wall
-        const f = arched ? 0.24 : h.kind === 'attic' || h.kind === 'loggia' ? 0.08 : 0.13, o = 0.022;
+        const f = arched ? 0.24 : h.y1 - h.y0 < 1 || h.kind === 'open' ? 0.08 : 0.13, o = 0.022;
         const strip = (s0, s1, z0, z1) => {
             face(at(s0, z0, o), at(s1, z0, o), at(s1, z1, o), at(s0, z1, o), s1 - s0, z1 - z0, STONE);
         };
@@ -140,14 +156,14 @@ export class Facade {
             });
         }
 
-        const window = h.kind === 'window' || h.kind === 'pane';
+        const window = ['window', 'pane', 'glass'].includes(h.kind);
         if (window) this.block(S, a - 0.14, b + 0.14, y0 - 0.09, y0, 0.13, STONE);
         if (h.kind === 'pane') {
-            const w = (b - a) / 2 - 0.01, tile = 'window' + (SUFFIX[h.shutters] || '');
+            const w = (b - a) / 2 - 0.01;
             // folded back against the wall, or left half open
             const ajar = () => r() < 0.7 ? 0.04 : 0.5 + r() * 1.1;
-            this.leaf(M, a, 0.035, w, Math.PI - ajar(), y0 + 0.02, y1 - 0.02, tileRect(tile, 36, 34, 128, 224), 1);
-            this.leaf(M, b, 0.035, w, ajar(), y0 + 0.02, y1 - 0.02, tileRect(tile, 128, 34, 220, 224), -1);
+            this.leaf(M, a, 0.035, w, Math.PI - ajar(), y0 + 0.02, y1 - 0.02, tileRect('window', 36, 34, 128, 224), 1, h.colour);
+            this.leaf(M, b, 0.035, w, ajar(), y0 + 0.02, y1 - 0.02, tileRect('window', 128, 34, 220, 224), -1, h.colour);
         }
     }
 
@@ -163,7 +179,7 @@ export class Facade {
     }
 
     // A shutter hinged at s, turned by `angle` from the direction of the wall.
-    leaf(M, s, o, w, angle, y0, y1, rect, side) {
+    leaf(M, s, o, w, angle, y0, y1, rect, side, colour) {
         const c = Math.cos(angle), n = Math.sin(angle), t = 0.035 * side;
         const P = (d, e) => [s + c * d - n * e, o + n * d + c * e];
         const ring = [P(0, t), P(w, t), P(w, 0), P(0, 0)];
@@ -172,17 +188,21 @@ export class Facade {
         for (let i = 0; i < 4; i++) {
             const [a, b] = [ring[i], ring[(i + 1) % 4]], [u0, u1, v0, v1] = i % 2 ? edge : rect;
             M.quad(this.at(a[0], y0, a[1]), this.at(b[0], y0, b[1]), this.at(b[0], y1, b[1]), this.at(a[0], y1, a[1]),
-                [u0, v0], [u1, v0], [u1, v1], [u0, v1], WHITE);
+                [u0, v0], [u1, v0], [u1, v1], [u0, v1], colour);
         }
         const [u0, u1, v0, v1] = edge, T = ring.map(k => this.at(k[0], y1, k[1]));
-        M.quad(T[0], T[1], T[2], T[3], [u0, v0], [u1, v0], [u1, v1], [u0, v1], WHITE);
+        M.quad(T[0], T[1], T[2], T[3], [u0, v0], [u1, v0], [u1, v1], [u0, v1], colour);
     }
 
     // Balcony: stone floor, iron bars and a hand rail.
     balcony(S, M, s, y, w, d) {
         const at = this.at, h = 0.98;
         this.block(S, s - w / 2 - 0.06, s + w / 2 + 0.06, y - 0.15, y, d + 0.06, STONE);
-        for (const k of [-1, 1]) this.block(S, s + k * w * 0.36 - 0.07, s + k * w * 0.36 + 0.07, y - 0.42, y - 0.15, d * 0.55, STONE);
+        const corbels = Math.max(1, Math.round(w * 0.72 / 1.6));
+        for (let i = 0; i <= corbels; i++) {
+            const k = s + (i / corbels - 0.5) * w * 0.72;
+            this.block(S, k - 0.07, k + 0.07, y - 0.42, y - 0.15, d * 0.55, STONE);
+        }
         const [u0, u1, v0, v1] = tileRect('railing', 1, 1, 255, 255);
         const side = (A, B, f) => {
             const up = v => [v[0], v[1] + h, v[2]], U = u0 + (u1 - u0) * f;
@@ -190,8 +210,8 @@ export class Facade {
             M.quad(B, A, up(A), up(B), [U, v0], [u0, v0], [u0, v1], [U, v1], WHITE);
         };
         const a = s - w / 2, b = s + w / 2;
-        side(at(a, y, d), at(s, y, d), 0.6);
-        side(at(s, y, d), at(b, y, d), 0.6);
+        const n = Math.max(2, Math.round(w / 1.05));
+        for (let i = 0; i < n; i++) side(at(a + w * i / n, y, d), at(a + w * (i + 1) / n, y, d), 0.6);
         side(at(a, y, 0), at(a, y, d), 0.4);
         side(at(b, y, d), at(b, y, 0), 0.4);
         const iron = [0.08, 0.08, 0.085];

@@ -7,9 +7,11 @@ garden walls, trees, palms, pools, lamp posts and fields come from the same offi
 Doors and windows are cut into the walls, with frames, sills and solid shutters. Roofs have tiled eaves and ridges, and
 pavements stand above the street behind a kerb.
 
-Fronts are different: no map records doors, windows and wall colours. 76 houses around the squares, Carrer Major
-and Carrer de Ciutat, plus the church, the convent and the monument, follow photographs. The other fronts are
-invented, in the styles of the village and to suit the year each house was built.
+Fronts are modelled from photographs: which doors, windows, balconies and garages stand on each floor, and the wall
+and shutter colours. Most come from the photo the Catastro publishes of each property. About 60% of the length of the
+street fronts follows such a photo. The rest copies a similar house nearby, because there is no photo, the photo
+shows another side, or it does not fit the house. The houses around the main square, the church, the convent and the
+monument were modelled one by one.
 
 ## Run
 
@@ -45,6 +47,24 @@ VR controllers: left stick moves, right stick turns, A or X jumps to the next pl
 **Correct a house.** Press E, click the house, and set its floors, wall, shutters, door and roof. Changes stay in
 your browser. **Download changes** saves `overrides.json`; put it in `vrpetra/data/` to make them part of the project.
 
+**Check the doubtful photos.** Some photos of the Catastro show another house. A photo is left out when its floors
+do not fit the measured height, its doors and windows do not fit the length of the wall, or its shutters have another
+colour than on Mapillary. In the editor, **Next doubtful house** walks you from one to the next. The panel also says where
+the look of any house comes from. The list is in `tools/doubtful.json`.
+
+**Correct a front.** `tools/readings.txt` has one line per property: cadastral reference, wall, shutters, base of the
+wall, and the floors from the ground up, each from left to right. `/` separates floors and `|` the two sides of a corner:
+
+- Openings: `W` window with shutters, `w` glazed window, `n` small opening, `D` wooden door, `R` shuttered door,
+  `P` arched door, `A` arched garage, `a` iron gate, `G` painted garage, `M` metal garage, `S` shop, `B` balcony,
+  `L` doors on a long balcony, `O` open porch, `.` plain wall
+- Walls: `s` sandstone, `r` rubble, `c` cream, `w` white, `y` yellow, `o` ochre, `t` tan, `p` pink, `g` grey cement
+- Shutters: `g` green, `b` brown, `u` blue, `d` black, `w` white, `y` natural wood, `l` turquoise, `r` red, `e` grey
+- Base: `-` none, `a` or `g` grey, `d` dark, `s` or `S` stone, `r` or `R` rubble, `t` tan, `c` cream, `w` white,
+  `y` yellow, `p` pink
+
+Then run `python tools/facades.py`, which writes `data/facades.json`.
+
 **Shops and bars.** `data/fronts.json` lists the awnings and signs: which house, which side of it (N, E, S, W),
 the text and the colours. The photographs are from November 2018, so some businesses may have changed.
 `data/overrides.json` also takes a few things the editor does not show: `base` (colour of the painted band at the
@@ -58,12 +78,14 @@ cd vrpetra/tools
 python fetch_data.py       (streets and names, to tools/cache)
 python fetch_official.py   (building heights, aerial photo, terrain, walls, trees, building years)
 python build_data.py       (writes petra.json, ground.png, kerb.png and fields.jpg in data/)
+python facades.py          (writes facades.json from readings.txt)
 ```
 
 **Code**
 
 - `src/world.js` map data, terrain height, collisions, street names, places to jump to
 - `src/houses.js` houses from their measured parts: walls, roofs, doors, windows, cables
+- `src/plans.js` fronts read from photos: what stands where on each wall
 - `src/openings.js` walls cut around doors and windows, shutters, balconies
 - `src/church.js` Sant Pere church
 - `src/convent.js` convent church of Sant Bernadí
@@ -84,6 +106,7 @@ python build_data.py       (writes petra.json, ground.png, kerb.png and fields.j
 - Terrain: MDT05, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) scne.es
 - Streets, names and the remaining buildings: © OpenStreetMap contributors (ODbL), through Overture Maps Foundation,
   with some buildings from © Instituto Geográfico Nacional de España and Microsoft
-- Photographs were used only as a visual reference; none are included. Houses and squares: Mapillary, photos by
+- Photographs were used only as a visual reference; none are included. House fronts: facade photos of the Dirección
+  General del Catastro (Sede Electrónica del Catastro). Colours: videos of Televisió de Petra (TVPetra). Square and squares: Mapillary, photos by
   elgaard, 30 November 2018 ([CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/)). Church and monument:
   Wikimedia Commons

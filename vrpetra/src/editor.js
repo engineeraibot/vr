@@ -1,11 +1,11 @@
 // Change a house while standing in front of it: floors, wall, shutters, door and roof.
 // Changes are kept in this browser; "Download" gives the file to put in data/overrides.json.
 import * as THREE from 'three';
-import { DOORS, SHUTTERS, WALLS, defaults } from './houses.js';
+import { DOORS, SHUTTERS, WALLS } from './houses.js';
 
 const KEY = 'petra.overrides';
 const LABELS = {
-    door: 'Wooden door', persiana: 'Shuttered door', portal: 'Green arched doorway', portalWood: 'Wooden arched doorway', garage: 'Garage', shop: 'Shop window',
+    door: 'Wooden door', persiana: 'Shuttered door', portal: 'Painted arched doorway', portalWood: 'Wooden arched doorway', garage: 'Garage', shop: 'Shop window',
     glassDoor: 'Glazed door', shopArch: 'Shop in a stone arch',
 };
 
@@ -44,6 +44,16 @@ export class Editor {
             if (this.saved[id]) all[id] = this.saved[id]; else delete all[id];
             this.apply();
         };
+        // Houses whose published photo does not fit: walk from one to the next to check them
+        const doubtful = app.world.facades.doubtful;
+        let next = 0;
+        const doubt = document.getElementById('ed-doubt');
+        doubt.hidden = !doubtful.length;
+        doubt.onclick = () => {
+            const [id, x, north, heading] = doubtful[next++ % doubtful.length];
+            location.hash = `${x},${north},${heading},0,6`;
+            this.select(app.houses.byId.get(id));
+        };
         document.getElementById('ed-close').onclick = () => this.toggle(false);
         document.getElementById('ed-save').onclick = () => this.download();
     }
@@ -79,7 +89,7 @@ export class Editor {
         for (const f of ['floors', 'wall', 'shutters', 'door', 'roof']) document.getElementById('ed-' + f).value = st[f];
         const street = this.app.world.streetAt((b.front.a[0] + b.front.b[0]) / 2, (b.front.a[1] + b.front.b[1]) / 2);
         document.getElementById('ed-name').textContent = b.n || street || 'House';
-        document.getElementById('ed-info').textContent = `${Math.round(b.area)} m² on the ground · ${b.y ? 'built ' + b.y : 'year unknown'} · ${b.main.t === undefined ? 'height estimated' : 'height measured'}`;
+        document.getElementById('ed-info').textContent = `${Math.round(b.area)} m² on the ground · ${b.y ? 'built ' + b.y : 'year unknown'} · ${b.main.t === undefined ? 'height estimated' : 'height measured'} · ${this.app.houses.plans.origin(b.id)}`;
         document.getElementById('ed-id').textContent = b.id;
     }
 
@@ -87,7 +97,7 @@ export class Editor {
         const b = this.house, all = this.app.world.overrides;
         if (!b) return;
         const o = { ...(all[b.id] || {}), [field]: value };
-        if (defaults(b)[field] === value) delete o[field];
+        if (this.app.houses.defaults(b)[field] === value) delete o[field];
         if (Object.keys(o).length) all[b.id] = o; else delete all[b.id];
         this.apply();
     }
