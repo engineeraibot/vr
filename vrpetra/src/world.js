@@ -1,0 +1,191 @@
+// The map data: terrain heights, streets, ground types and collision lines.
+// World axes: x = east, y = up, z = south, in metres from the Juniper Serra monument.
+
+// height of the kerbs above the roadway
+export const KERB = 0.12;
+
+function pixels(img) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 1024;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0, 1024, 1024);
+    return g.getImageData(0, 0, 1024, 1024).data;
+}
+
+export class World {
+    static async load() {
+        const image = src => new Promise((ok, fail) => {
+            const i = new Image();
+            i.onload = () => ok(i);
+            i.onerror = () => fail(new Error(src + ' could not be loaded'));
+            i.src = src;
+        });
+        const [data, overrides, fronts, img, kerb, fields] = await Promise.all([
+            fetch('./data/petra.json').then(r => r.json()),
+            fetch('./data/overrides.json').then(r => r.json()).catch(() => ({})),
+            fetch('./data/fronts.json').then(r => r.json()).catch(() => []),
+            image('./data/ground.png'), image('./data/kerb.png'), image('./data/fields.jpg'),
+        ]);
+        const world = new World(data, overrides, fronts, img);
+        world.kerbImage = kerb;
+        world.kerb = pixels(kerb);
+        world.fieldImage = fields;
+        return world;
+    }
+
+    constructor(data, overrides, fronts, img) {
+        this.fronts = fronts;
+        this.data = data;
+        this.overrides = overrides;
+        this.half = data.half;
+        this.cell = data.cell;
+        this.n = Math.round(2 * data.half / data.cell) + 1;
+        this.h = Float32Array.from(data.height, v => v / 100);
+        this.groundImage = img;
+
+        this.mask = pixels(img);
+
+        this.streets = data.streets.map(s => ({ pts: toPoints(s.p), name: s.n || '', kind: s.k }));
+        this.grid = new Map();
+        for (const w of data.walls) {
+            const p = toPoints(w);
+            for (let i = 0; i + 1 < p.length; i++) this.addLine(p[i][0], p[i][1], p[i + 1][0], p[i + 1][1]);
+        }
+        for (const b of data.buildings) {
+            if (b.k) b.p = b.v[0].p;                // one outline for the church and the convent
+            for (const v of b.v) v.pts = toPoints(v.p);
+            if (b.k === 'church') continue;         // the church adds its own outline
+            for (const { pts: p, e } of b.v) for (let i = 0; i < p.length; i++) {
+                if (e[i] === 'x' || e[i] === 'p') continue;      // against another part of the house or a neighbour
+                const q = p[(i + 1) % p.length];
+                this.addLine(p[i][0], p[i][1], q[0], q[1]);
+            }
+        }
+    }
+
+    // Terrain height; the same triangles as the ground mesh, so feet and walls meet it exactly.
+    height(x, z) {
+        const n = this.n;
+        const fx = Math.min(Math.max((x + this.half) / this.cell, 0), n - 1.001);
+        const fy = Math.min(Math.max((this.half - z) / this.cell, 0), n - 1.001);
+        const i = Math.floor(fx), j = Math.floor(fy);
+        const u = fx - i, v = fy - j;
+        const a = this.h[j * n + i], b = this.h[j * n + i + 1], c = this.h[(j + 1) * n + i], d = this.h[(j + 1) * n + i + 1];
+        return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
+    }
+
+    // Where feet stand: the terrain, or a pavement raised above it.
+    floor(x, z) {
+        const g = this.ground(x, z);
+        if (g.street < -0.3 || g.paved > 0) return this.height(x, z);
+        const i = Math.floor((x + this.half) / (2 * this.half) * 1024), j = Math.floor((z + this.half) / (2 * this.half) * 1024);
+        const d = (this.kerb[(j * 1024 + i) * 4] ?? 0) / 255 * 8 - 4;
+        return this.height(x, z) + KERB * Math.min(1, Math.max(0, d * 2 + 0.5));
+    }
+
+    // Signed distances (metres, positive inside, clamped to +-4) to street, paving and houses.
+    ground(x, z) {
+        const i = Math.floor((x + this.half) / (2 * this.half) * 1024), j = Math.floor((z + this.half) / (2 * this.half) * 1024);
+        if (i < 0 || j < 0 || i > 1023 || j > 1023) return { street: -4, paved: -4, built: -4 };
+        const k = (j * 1024 + i) * 4, m = this.mask;
+        return { street: m[k] / 255 * 8 - 4, paved: m[k + 1] / 255 * 8 - 4, built: m[k + 2] / 255 * 8 - 4 };
+    }
+
+    addLine(x0, z0, x1, z1) {
+        const line = [x0, z0, x1, z1];
+        const S = 8, R = 0.6;
+        for (let i = Math.floor((Math.min(x0, x1) - R) / S); i <= Math.floor((Math.max(x0, x1) + R) / S); i++) {
+            for (let j = Math.floor((Math.min(z0, z1) - R) / S); j <= Math.floor((Math.max(z0, z1) + R) / S); j++) {
+                const k = i * 10007 + j;
+                if (!this.grid.has(k)) this.grid.set(k, []);
+                this.grid.get(k).push(line);
+            }
+        }
+    }
+
+    addCircle(x, z, r) {
+        for (let i = 0; i < 8; i++) {
+            const a = i * Math.PI / 4, b = a + Math.PI / 4;
+            this.addLine(x + Math.cos(a) * r, z + Math.sin(a) * r, x + Math.cos(b) * r, z + Math.sin(b) * r);
+        }
+    }
+
+    // Push a circle out of the walls around it.
+    collide(p, r) {
+        const near = this.grid.get(Math.floor(p.x / 8) * 10007 + Math.floor(p.z / 8));
+        if (!near) return;
+        for (let pass = 0; pass < 3; pass++) {
+            let hit = false;
+            for (const [x0, z0, x1, z1] of near) {
+                const dx = x1 - x0, dz = z1 - z0;
+                const t = Math.min(1, Math.max(0, ((p.x - x0) * dx + (p.z - z0) * dz) / (dx * dx + dz * dz || 1)));
+                const ex = p.x - x0 - dx * t, ez = p.z - z0 - dz * t;
+                const d = Math.hypot(ex, ez);
+                if (d >= r) continue;
+                hit = true;
+                if (d > 1e-4) { p.x += ex / d * (r - d); p.z += ez / d * (r - d); }
+            }
+            if (!hit) break;
+        }
+    }
+
+    streetAt(x, z) {
+        let best = 9, name = '';
+        for (const s of this.streets) {
+            if (!s.name) continue;
+            for (let i = 0; i + 1 < s.pts.length; i++) {
+                const [x0, z0] = s.pts[i], dx = s.pts[i + 1][0] - x0, dz = s.pts[i + 1][1] - z0;
+                const t = Math.min(1, Math.max(0, ((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz || 1)));
+                const d = Math.hypot(x - x0 - dx * t, z - z0 - dz * t);
+                if (d < best) { best = d; name = s.name; }
+            }
+        }
+        for (const p of PLAZAS) if (Math.hypot(x - p.x, z - p.z) < p.r) name = p.name;
+        return name;
+    }
+
+    // Nearest free spot on a street or square, used after jumping to a place on the map.
+    freeSpot(x, z) {
+        for (let r = 0; r < 40; r += 1) {
+            for (let a = 0; a < 12; a++) {
+                const px = x + Math.cos(a * Math.PI / 6) * r, pz = z + Math.sin(a * Math.PI / 6) * r;
+                const g = this.ground(px, pz);
+                if (g.built < -0.8 && (r > 25 || g.street > 0.6 || g.paved > 0.6)) return [px, pz];
+            }
+        }
+        return [x, z];
+    }
+}
+
+const PLAZAS = [
+    { name: 'Plaça de Fra Juníper Serra', x: 1, z: 0, r: 19 },
+    { name: 'Plaça de Ramon Llull', x: 42, z: 21, r: 18.5 },
+];
+
+// Places to jump to. `look` is the point to face on arrival.
+export const PLACES = [
+    { name: 'Plaça de Fra Juníper Serra', x: -7.5, z: 15, look: [0, 0] },
+    { name: 'Plaça de Ramon Llull', x: 58, z: 28, look: [34, 18] },
+    { name: 'Església de Sant Pere', x: -157, z: -97, look: [-128, -78] },
+    { name: 'Plaça de sa Rectoria', x: -133, z: -52, look: [-96, -84] },
+    { name: 'Carrer Major', x: -93.5, z: -38, look: [-52, 118] },
+    { name: 'Carrer Ample', x: 24, z: -149, look: [110, -178] },
+    { name: 'Convent de Sant Bernadí', x: -72, z: 312, look: [-52, 308] },
+];
+
+export function toPoints(flat) {
+    const p = [];
+    for (let i = 0; i < flat.length; i += 2) p.push([flat[i] / 100, -flat[i + 1] / 100]);
+    return p;
+}
+
+// Small repeatable random numbers, so the village looks the same on every visit.
+export function rng(seed) {
+    let s = 2166136261;
+    for (const ch of String(seed)) s = Math.imul(s ^ ch.charCodeAt(0), 16777619);
+    return () => {
+        s = Math.imul(s ^ (s >>> 15), 2246822507) + 0x6d2b79f5 | 0;
+        const t = Math.imul(s ^ (s >>> 13), 3266489909);
+        return ((t ^ (t >>> 16)) >>> 0) / 4294967296;
+    };
+}

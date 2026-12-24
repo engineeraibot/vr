@@ -1,0 +1,518 @@
+import * as THREE from 'three';
+import { World, PLACES } from './world.js';
+import { makeTextures, weathered } from './textures.js';
+import { buildGround, Sky, drawMap } from './ground.js';
+import { Houses } from './houses.js';
+import { buildChurch } from './church.js';
+import { buildConvent } from './convent.js';
+import { buildFronts } from './fronts.js';
+import { buildProps } from './props.js';
+import { Editor } from './editor.js';
+import { Input } from './input.js';
+import { BodyMotion } from './motion.js';
+import { PhoneHead, StereoView } from './cardboard.js';
+
+const EYE = 1.65, WALK = 3.0, RUN = 7.5, FLY = 14, RADIUS = 0.35;
+const UP = new THREE.Vector3(0, 1, 0);
+const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
+const $ = id => document.getElementById(id);
+const clamp = THREE.MathUtils.clamp;
+
+class App {
+    constructor(world) {
+        this.world = world;
+        this.started = false;
+        this.isTouch = matchMedia('(pointer: coarse)').matches;
+        this.isPhone = this.isTouch && !/OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent);
+
+        const r = this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        r.setPixelRatio(Math.min(devicePixelRatio, this.isPhone ? 1.5 : 2));
+        r.setSize(innerWidth, innerHeight);
+        r.xr.enabled = true;
+        r.shadowMap.enabled = true;
+        r.shadowMap.type = THREE.PCFShadowMap;
+        r.shadowMap.autoUpdate = false;            // nothing moves: drawn once, and again after an edit
+        document.body.prepend(r.domElement);
+
+        this.scene = new THREE.Scene();
+        this.camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.08, 9000);
+        this.rig = new THREE.Group();
+        this.rig.add(this.camera);
+        this.scene.add(this.rig);
+
+        const tex = makeTextures();
+        const lam = o => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
+        this.materials = {
+            stone: weathered(lam({ map: tex.stone }), tex.weather, '#d3c9b8'),
+            plaster: weathered(lam({ map: tex.plaster }), tex.weather, '#c9c1b2'),
+            rubble: weathered(lam({ map: tex.rubble }), tex.weather, '#cfc7b8'),
+            tiles: weathered(lam({ map: tex.tiles }), tex.weather, '#c6bfae'),
+            openings: lam({ map: tex.openings, alphaTest: 0.5 }),
+            plain: lam({}),
+            dark: new THREE.MeshBasicMaterial({ vertexColors: true }),
+            leaves: lam({ map: tex.leaves }),
+            foliage: lam({ map: tex.foliage, alphaTest: 0.45, side: THREE.DoubleSide }),
+            frond: lam({ map: tex.frond, alphaTest: 0.4, side: THREE.DoubleSide }),
+        };
+        this.sky = new Sky(this.scene, r);
+        this.editor = new Editor(this);            // loads saved changes before the houses are built
+        this.houses = new Houses(world, this.materials);
+        this.scene.add(buildGround(world, tex), this.houses.group, buildChurch(world, this.materials), buildConvent(world, this.materials),
+            buildFronts(world, this.houses, this.materials), buildProps(world, this.materials, tex));
+
+        this.trees = this.scene.getObjectsByProperty('name', 'trees');
+        this.motion = new BodyMotion();
+        this.phoneHead = new PhoneHead();
+        this.stereo = new StereoView(r);
+        this.input = new Input(r.domElement, this.motion);
+
+        this.pos = new THREE.Vector3();
+        this.feet = 0;
+        this.yaw = this.pitch = 0;
+        this.fly = false;
+        this.flySpeed = 1;
+        this.vel = new THREE.Vector3();
+        this.place = 0;
+        this.rigYaw = 0;
+        this.headPos = new THREE.Vector3();
+        this.headBase = new THREE.Vector3();
+        this.headQuat = new THREE.Quaternion();
+        this.hasHead = false;
+        this.needRecenter = true;
+        this.street = '';
+        this.clock = new THREE.Clock();
+
+        this.label = this.makeLabel();
+        this.map = drawMap(world, 1400);
+        this.setupUI();
+        if (!this.fromHash()) this.goTo(0);
+        this.onResize();
+        r.setAnimationLoop((t, frame) => this.frame(frame));
+    }
+
+    get inVR() { return this.renderer.xr.isPresenting || this.stereo.active; }
+
+    // ------------------------------------------------------------ page
+    setupUI() {
+        const enter = $('enterVR'), status = $('status'), xr = $('webxr');
+        const startXR = () => this.enterXR().catch(e => { status.textContent = 'VR could not start: ' + e.message; });
+        const check = navigator.xr?.isSessionSupported ? navigator.xr.isSessionSupported('immersive-vr').catch(() => false) : Promise.resolve(false);
+        if (this.isPhone) {
+            enter.onclick = () => this.enterPhoneVR();
+            xr.onclick = startXR;
+            check.then(ok => { xr.hidden = !ok; });
+            if (!isSecureContext) status.textContent = 'Looking around needs the https address (ngrok).';
+        } else {
+            enter.onclick = startXR;
+            check.then(ok => {
+                enter.disabled = !ok;
+                if (!ok) status.textContent = 'To try it in VR, open this page on your phone or headset.';
+            });
+        }
+        $('walk').onclick = () => this.start();
+        $('viewer').value = this.stereo.viewerId;
+        $('viewer').onchange = e => this.stereo.setViewer(e.target.value);
+        $('sens').value = String(this.motion.sensitivity);
+        $('sens').onchange = e => this.motion.setSensitivity(parseFloat(e.target.value));
+        $('credits').textContent = this.world.data.attribution;
+
+        $('places').innerHTML = PLACES.map((p, i) => `<button data-i="${i}"><kbd>${i + 1}</kbd> ${p.name}</button>`).join('');
+        $('places').onclick = e => { const b = e.target.closest('button'); if (b) { this.goTo(+b.dataset.i); this.lock(); } };
+        const small = $('minimap');
+        small.onclick = e => {
+            if (!this.bigMap) { this.toggleMap(true); return; }
+            const b = small.getBoundingClientRect(), H = this.world.half;
+            const [x, z] = this.world.freeSpot((e.clientX - b.left) / b.width * 2 * H - H, (e.clientY - b.top) / b.height * 2 * H - H);
+            this.moveTo(x, z, this.yaw);
+            this.toggleMap(false);
+        };
+        for (const [id, f] of [['b-map', () => this.toggleMap()], ['b-fly', () => this.toggleFly()], ['b-light', () => this.nextLight()], ['b-edit', () => this.editor.toggle()], ['b-help', () => this.showTitle(true)]]) {
+            $(id).onclick = f;
+        }
+
+        const canvas = this.renderer.domElement;
+        canvas.addEventListener('click', e => {
+            if (!this.started || this.inVR) return;
+            if (this.editor.active) this.editor.pick(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2);
+            else if (!this.isTouch) this.lock();
+        });
+        // While editing the pointer is free: drag to look around.
+        canvas.addEventListener('pointermove', e => {
+            if (this.editor.active && e.pointerType === 'mouse' && e.buttons & 3) {
+                this.input.lookX -= e.movementX * 0.004;
+                this.input.lookY -= e.movementY * 0.004;
+            }
+        });
+        canvas.addEventListener('contextmenu', e => e.preventDefault());
+        this.input.onKey = code => this.key(code);
+        addEventListener('resize', () => this.onResize());
+        addEventListener('hashchange', () => { if (location.hash !== this.hash) this.fromHash(); });
+        document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && this.stereo.active) this.exitPhoneVR(); });
+        document.addEventListener('visibilitychange', () => { if (!document.hidden && this.stereo.active) this.keepAwake(); });
+        $('title').addEventListener('pointerdown', () => { if (this.isTouch) this.enableSensors(); });
+        this.motion.onStep = () => { $('steps').textContent = `Steps felt: ${this.motion.stepCount}`; };
+        $('phoneBox').hidden = !this.isTouch;
+        document.body.classList.toggle('touch', this.isTouch);
+    }
+
+    key(code) {
+        if (code === 'Escape') {
+            if (this.bigMap) this.toggleMap(false);
+            else if (this.editor.active) this.editor.toggle(false);
+            return;
+        }
+        if (!this.started) { if (code === 'Enter') this.start(); return; }
+        if (/^Digit[1-9]$/.test(code) && PLACES[+code[5] - 1]) this.goTo(+code[5] - 1);
+        else if (code === 'KeyF') this.toggleFly();
+        else if (code === 'KeyM') this.toggleMap();
+        else if (code === 'KeyT') this.nextLight();
+        else if (code === 'KeyE') this.editor.toggle();
+        else if (code === 'KeyH') this.showTitle(true);
+        else if (code === 'KeyR') this.needRecenter = true;
+    }
+
+    start() {
+        this.started = true;
+        this.showTitle(false);
+        if (!this.isTouch) this.lock();
+    }
+
+    showTitle(on) {
+        $('title').hidden = !on;
+        $('hud').hidden = on;
+        if (on) { this.started = false; document.exitPointerLock?.(); }
+    }
+
+    lock() {
+        if (this.isTouch || this.editor.active || this.inVR) return;
+        const p = this.renderer.domElement.requestPointerLock?.();
+        if (p?.catch) p.catch(() => {});
+    }
+
+    toggleFly() {
+        this.fly = !this.fly;
+        this.flySpeed = 1;
+        if (this.fly) this.feet += 0.5;
+        $('b-fly').classList.toggle('on', this.fly);
+    }
+
+    toggleMap(on = !this.bigMap) {
+        this.bigMap = on;
+        $('minimap').classList.toggle('big', on);
+        if (on) document.exitPointerLock?.();
+        this.mapDirty = true;
+    }
+
+    nextLight() { this.toast(this.sky.set(this.sky.index + 1)); }
+
+    toast(text) {
+        $('toast').textContent = text;
+        $('toast').classList.add('on');
+        clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => $('toast').classList.remove('on'), 1600);
+    }
+
+    // ------------------------------------------------------------ places
+    goTo(i) {
+        this.place = i;
+        const p = PLACES[i];
+        const [x, z] = this.world.freeSpot(p.x, p.z);
+        this.moveTo(x, z, Math.atan2(-(p.look[0] - x), -(p.look[1] - z)));
+    }
+
+    moveTo(x, z, yaw) {
+        this.pos.set(x, 0, z);
+        this.feet = this.world.floor(x, z);
+        this.fly = false;
+        $('b-fly').classList.remove('on');
+        this.vel.set(0, 0, 0);
+        this.yaw = yaw;
+        this.pitch = 0.08;
+        this.needRecenter = true;
+    }
+
+    // The address keeps your position, so reloading after a code change brings you back.
+    fromHash() {
+        const m = location.hash.slice(1).split(',').map(Number);
+        if (m.length < 3 || m.some(v => !Number.isFinite(v))) return false;
+        const H = this.world.half;
+        this.moveTo(clamp(m[0], -H, H), clamp(-m[1], -H, H), -m[2] * Math.PI / 180);
+        if (m[3] > 0.5) { this.fly = true; this.feet += m[3]; $('b-fly').classList.add('on'); }
+        if (Number.isFinite(m[4])) this.pitch = m[4] * Math.PI / 180;
+        return true;
+    }
+
+    saveHash() {
+        const deg = Math.round((-this.yaw * 180 / Math.PI % 360 + 360) % 360);
+        const up = this.fly ? this.feet - this.world.height(this.pos.x, this.pos.z) : 0;
+        this.hash = '#' + [this.pos.x.toFixed(1), (-this.pos.z).toFixed(1), deg, up.toFixed(1), Math.round(this.pitch * 180 / Math.PI)].join(',');
+        if (location.hash !== this.hash) history.replaceState(null, '', this.hash);
+    }
+
+    // ------------------------------------------------------------ VR
+    enableSensors() { return Promise.all([this.motion.enable(), this.phoneHead.enable()]); }
+
+    enterPhoneVR() {
+        this.enableSensors();
+        const el = document.documentElement;
+        Promise.resolve(el.requestFullscreen?.({ navigationUI: 'hide' })).catch(() => {}).then(() => screen.orientation?.lock?.('landscape').catch(() => {}));
+        this.keepAwake();
+        if (this.editor.active) this.editor.toggle(false);
+        this.stereo.active = true;
+        this.started = true;
+        this.showTitle(false);
+        document.body.classList.add('vr');
+        this.needRecenter = true;
+        history.pushState({ vr: true }, '');
+        addEventListener('popstate', () => this.exitPhoneVR(), { once: true });
+    }
+
+    exitPhoneVR() {
+        if (!this.stereo.active) return;
+        this.stereo.active = false;
+        this.wakeLock?.release().catch(() => {});
+        this.wakeLock = null;
+        this.leftVR();
+    }
+
+    leftVR() {
+        this.hasHead = false;
+        this.camera.position.set(0, 0, 0);
+        document.body.classList.remove('vr');
+        this.label.visible = false;
+        this.onResize();
+        this.showTitle(true);
+    }
+
+    keepAwake() {
+        if (!navigator.wakeLock || (this.wakeLock && !this.wakeLock.released)) return;
+        navigator.wakeLock.request('screen').then(l => { this.wakeLock = l; }).catch(() => {});
+    }
+
+    async enterXR() {
+        this.enableSensors();
+        this.motion.startSensorApi();
+        const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor'] });
+        let type = 'local-floor';
+        try { await session.requestReferenceSpace('local-floor'); } catch { type = 'local'; }
+        this.renderer.xr.setReferenceSpaceType(type);
+        await this.renderer.xr.setSession(session);
+        session.addEventListener('selectstart', () => this.input.selectStart());
+        session.addEventListener('selectend', () => this.input.selectEnd());
+        session.addEventListener('end', () => this.leftVR());
+        if (this.editor.active) this.editor.toggle(false);
+        this.started = true;
+        this.showTitle(false);
+        this.needRecenter = true;
+    }
+
+    // Street name shown in front of you in VR for a few seconds.
+    makeLabel() {
+        const c = document.createElement('canvas');
+        c.width = 1024;
+        c.height = 160;
+        const t = new THREE.CanvasTexture(c);
+        t.colorSpace = THREE.SRGBColorSpace;
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.156), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, fog: false }));
+        m.position.set(0, -0.34, -1.6);
+        m.renderOrder = 20;
+        m.visible = false;
+        this.camera.add(m);
+        return m;
+    }
+
+    showLabel(text) {
+        const t = this.label.material.map, g = t.image.getContext('2d');
+        g.clearRect(0, 0, 1024, 160);
+        g.fillStyle = 'rgba(35,30,24,0.72)';
+        g.beginPath(); g.roundRect(8, 20, 1008, 120, 40); g.fill();
+        g.fillStyle = '#fff6e0';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        let s = 66;
+        do { g.font = `600 ${s}px Georgia, serif`; s -= 3; } while (g.measureText(text).width > 920);
+        g.fillText(text, 512, 82);
+        t.needsUpdate = true;
+        this.labelTime = 3.5;
+    }
+
+    onResize() {
+        if (this.renderer.xr.isPresenting) return;
+        this.camera.aspect = innerWidth / innerHeight;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(innerWidth, innerHeight);
+    }
+
+    // ------------------------------------------------------------ every frame
+    frame(xrFrame) {
+        const dt = Math.min(this.clock.getDelta(), 0.05);
+        const xr = this.renderer.xr.isPresenting, phone = this.stereo.active && !xr, vr = xr || phone;
+        const now = performance.now() / 1000;
+
+        if (xr && xrFrame) {
+            const ref = this.renderer.xr.getReferenceSpace(), pose = ref && xrFrame.getViewerPose(ref);
+            if (pose) {
+                const { position: p, orientation: o } = pose.transform;
+                this.headPos.set(p.x, p.y, p.z);
+                this.headQuat.set(o.x, o.y, o.z, o.w);
+                this.hasHead = true;
+                if (!pose.emulatedPosition) this.motion.feedHead(p.y, now, dt);
+            }
+        } else if (phone && this.phoneHead.update()) {
+            this.headQuat.copy(this.phoneHead.quat);
+            this.headPos.set(0, 0, 0);
+            this.hasHead = true;
+        }
+        this.motion.update(now, dt);
+        const inp = this.input.poll(dt, xr ? this.renderer.xr.getSession() : null);
+        if (this.started) this.step(inp, dt, vr);
+        this.placeCamera(dt, vr, phone);
+        this.updateHud(dt, vr);
+        const reach = this.isPhone && !this.fly ? 180 : Infinity;      // from the street the houses hide the rest
+        this.houses.showNear(_v.set(this.pos.x, this.feet + EYE, this.pos.z), this.isPhone ? 40 : 130, reach);
+        for (const t of this.trees) t.visible = Math.hypot(t.userData.x - this.pos.x, t.userData.z - this.pos.z) < reach + 110;
+        this.sky.follow(this.rig.position.lengthSq() ? this.rig.position : this.camera.position);
+
+        if (phone) this.stereo.render(this.scene, this.camera);
+        else this.renderer.render(this.scene, this.camera);
+    }
+
+    step(inp, dt, vr) {
+        let fx, fz, fy = 0;
+        if (vr) {
+            if (inp.snap) this.rigYaw -= inp.snap * Math.PI / 6;
+            if (inp.next) this.goTo((this.place + 1) % PLACES.length);
+            if (this.needRecenter && this.hasHead) {     // face the way the place wants
+                this.needRecenter = false;
+                _v.set(0, 0, -1).applyQuaternion(this.headQuat);
+                this.rigYaw = this.yaw - Math.atan2(-_v.x, -_v.z);
+                this.headBase.copy(this.headPos);
+            }
+            _v.set(0, 0, -1).applyQuaternion(this.headQuat).applyAxisAngle(UP, this.rigYaw);
+            this.yaw = Math.hypot(_v.x, _v.z) > 0.05 ? Math.atan2(-_v.x, -_v.z) : this.yaw;
+        } else {
+            this.yaw -= inp.lookX + inp.turn * 1.9 * dt;
+            this.pitch = clamp(this.pitch - inp.lookY, -1.5, 1.5);
+        }
+        fx = -Math.sin(this.yaw);
+        fz = -Math.cos(this.yaw);
+        let rx = -fz, rz = fx;
+        if (this.fly && !vr) {
+            if (inp.wheel) this.flySpeed = clamp(this.flySpeed * Math.exp(-inp.wheel * 0.0012), 0.15, 8);
+            fy = Math.sin(this.pitch);
+            fx *= Math.cos(this.pitch);
+            fz *= Math.cos(this.pitch);
+        }
+        const speed = this.fly ? FLY * this.flySpeed * (1 + 2 * inp.run) : WALK + (RUN - WALK) * inp.run;
+        const k = 1 - Math.exp(-dt * (this.fly ? 6 : 11));
+        this.vel.x += ((fx * inp.f + rx * inp.s) * speed - this.vel.x) * k;
+        this.vel.z += ((fz * inp.f + rz * inp.s) * speed - this.vel.z) * k;
+        this.vel.y += ((this.fly ? fy * inp.f + inp.up : 0) * speed - this.vel.y) * k;
+
+        const steps = Math.max(1, Math.ceil(Math.hypot(this.vel.x, this.vel.z) * dt / 0.2));
+        for (let i = 0; i < steps; i++) {
+            this.pos.x += this.vel.x * dt / steps;
+            this.pos.z += this.vel.z * dt / steps;
+            if (!this.fly) this.world.collide(this.pos, RADIUS);
+        }
+        const H = this.world.half - 5;
+        this.pos.x = clamp(this.pos.x, -H, H);
+        this.pos.z = clamp(this.pos.z, -H, H);
+        const g = this.world.floor(this.pos.x, this.pos.z);
+        if (this.fly) this.feet = Math.max(this.feet + this.vel.y * dt, g);
+        else this.feet += (g - this.feet) * (1 - Math.exp(-dt * 14));
+    }
+
+    placeCamera(dt, vr, phone) {
+        const y = this.feet + EYE;
+        if (vr) {
+            if (phone) {
+                this.camera.position.set(0, 0, 0);
+                this.camera.quaternion.copy(this.headQuat);
+            }
+            this.headBase.lerp(this.headPos, 1 - Math.exp(-dt / 8));
+            _v.copy(this.headBase).applyAxisAngle(UP, this.rigYaw);
+            this.rig.position.set(this.pos.x - _v.x, y - _v.y, this.pos.z - _v.z);
+            this.rig.rotation.set(0, this.rigYaw, 0);
+        } else {
+            this.rig.position.set(0, 0, 0);
+            this.rig.rotation.set(0, 0, 0);
+            this.camera.position.set(this.pos.x, y, this.pos.z);
+            this.camera.quaternion.copy(_q.setFromEuler(_e.set(this.pitch, this.yaw, 0, 'YXZ')));
+        }
+    }
+
+    updateHud(dt, vr) {
+        this.hudTime = (this.hudTime || 0) + dt;
+        if (this.labelTime > 0) {
+            this.labelTime -= dt;
+            this.label.visible = vr && this.labelTime > 0;
+            this.label.material.opacity = Math.min(1, this.labelTime / 0.6);
+        }
+        if (this.hudTime < 0.12) return;
+        this.saveTime = (this.saveTime || 0) + this.hudTime;
+        this.hudTime = 0;
+        const name = this.world.streetAt(this.pos.x, this.pos.z);
+        if (name && name !== this.street) {
+            this.street = name;
+            $('street').textContent = name;
+            if (this.started) this.showLabel(name);
+        }
+        if (vr) return;
+        if (this.saveTime > 0.6 && this.started) { this.saveTime = 0; this.saveHash(); }
+        this.drawMinimap();
+    }
+
+    drawMinimap() {
+        const c = $('minimap'), g = c.getContext('2d'), M = this.map, H = this.world.half;
+        const size = Math.round(c.clientWidth * Math.min(devicePixelRatio, 2));
+        if (!size) return;
+        if (c.width !== size) c.width = c.height = size;
+        const k = M.width / (2 * H);
+        const view = this.bigMap ? 2 * H : 190;            // metres across
+        const cx = this.bigMap ? 0 : this.pos.x, cz = this.bigMap ? 0 : this.pos.z;
+        g.fillStyle = '#c9cfa0';
+        g.fillRect(0, 0, size, size);
+        const S = size / view;
+        g.drawImage(M, (cx - view / 2 + H) * k, (cz - view / 2 + H) * k, view * k, view * k, 0, 0, size, size);
+        const X = (this.pos.x - cx) * S + size / 2, Y = (this.pos.z - cz) * S + size / 2;
+        if (this.bigMap) {
+            g.font = `700 ${size / 48}px system-ui, sans-serif`;
+            g.textAlign = 'center';
+            g.textBaseline = 'middle';
+            PLACES.forEach((p, i) => {
+                const x = (p.look[0] + H) * S, y = (p.look[1] + H) * S;
+                g.beginPath();
+                g.arc(x, y, size / 62, 0, 7);
+                g.fillStyle = '#2c6b48';
+                g.fill();
+                g.fillStyle = '#fff';
+                g.fillText(i + 1, x, y);
+            });
+        }
+        g.save();
+        g.translate(X, Y);
+        g.rotate(-this.yaw);
+        const s = size * (this.bigMap ? 0.016 : 0.055);
+        g.beginPath();
+        g.moveTo(0, -s); g.lineTo(s * 0.7, s * 0.8); g.lineTo(0, s * 0.45); g.lineTo(-s * 0.7, s * 0.8);
+        g.closePath();
+        g.fillStyle = '#d6331c';
+        g.strokeStyle = '#fff';
+        g.lineWidth = s * 0.2;
+        g.fill();
+        g.stroke();
+        g.restore();
+    }
+}
+
+World.load().then(async world => {
+    $('loading').textContent = 'Building the village…';
+    await new Promise(r => setTimeout(r, 30));
+    window.petra = new App(world);
+    $('loading').hidden = true;
+    $('buttons').hidden = false;
+}).catch(e => {
+    console.error(e);
+    $('loading').textContent = `Petra could not be loaded: ${e.message}`;
+});
