@@ -1,1 +1,25 @@
-{}
+{
+ "78fb95aa-e148": {"floors": 2, "wall": "Ochre plaster", "shutters": "blue", "door": "glassDoor", "base": "#8c929c", "face": "N", "roof": "tiled"},
+ "b4d41057-8d52": {"floors": 2, "wall": "Sandstone", "shutters": "brown", "door": "portalWood", "face": "N", "balcony": true},
+ "605bffca-bad7": {"floors": 3, "wall": "Cream plaster", "shutters": "green", "door": "persiana", "face": "W", "attic": true},
+ "79010847-4ee8": {"floors": 2, "wall": "Cream plaster", "shutters": "green", "door": "shopArch", "base": "#a3a7a8", "face": "E", "balcony": true},
+ "f903c574-3eaf": {"floors": 2, "wall": "Cream plaster", "shutters": "green", "door": "shopArch", "face": "N"},
+ "be6e3316-324b": {"floors": 2, "wall": "Ochre plaster", "shutters": "green", "door": "glassDoor", "base": "#2f5a44", "face": "N"},
+ "22df5236-b81b": {"floors": 2, "wall": "Pink plaster", "shutters": "brown", "door": "glassDoor", "base": "#6b3a38", "face": "N", "balcony": true},
+ "55100e17-d203": {"floors": 2, "wall": "White plaster", "shutters": "green", "door": "glassDoor", "base": "#b0403a", "face": "S"},
+ "b585b9cb-8b70": {"floors": 2, "wall": "Sandstone", "shutters": "green", "door": "door", "face": "S", "balcony": true},
+ "1f0857fb-82c0": {"floors": 2, "wall": "Rubble stone", "shutters": "green", "door": "persiana"},
+ "9de85282-7702": {"floors": 2, "wall": "Tan plaster", "shutters": "brown", "door": "garage"},
+ "451e4952-139b": {"floors": 2, "wall": "Tan plaster", "shutters": "brown", "door": "persiana"},
+ "77225dd6-9d07": {"floors": 2, "wall": "Tan plaster", "shutters": "brown"},
+ "17496616-7bfe": {"floors": 2, "wall": "Rubble stone", "shutters": "green"},
+ "caad4deb-6eb9": {"floors": 2, "wall": "Rubble stone", "shutters": "green", "door": "portalWood"},
+ "deac3046-cac5": {"floors": 2, "wall": "Cream plaster", "shutters": "green", "door": "garage", "base": "#a3a7a8"},
+ "7e244701-7a56": {"floors": 2, "wall": "Tan plaster", "shutters": "brown"},
+ "15a64ffa-4c4e": {"floors": 2, "wall": "Rubble stone", "shutters": "green", "door": "shopArch", "face": "W"},
+ "288bdd50-22a9": {"floors": 2, "wall": "Cream plaster", "shutters": "brown"},
+ "f8f249fd-c08a": {"floors": 2, "wall": "Grey cement", "shutters": "brown", "base": "#d9c9a6"},
+ "20874c62-1dc4": {"floors": 2, "wall": "White plaster", "shutters": "brown"},
+ "259ef276-d29b": {"floors": 2, "wall": "Tan plaster", "shutters": "green", "door": "persiana"},
+ "2012a5a7-d03e": {"floors": 2, "wall": "Tan plaster", "shutters": "green", "door": "persiana"}
+}

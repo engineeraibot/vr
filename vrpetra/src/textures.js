@@ -69,6 +69,46 @@ function stone(g, w, h, r) {
     blotches(g, w, h, r, 22, 90, 'rgba(90,70,45,0.06)');
 }
 
+// Rough stones of many sizes set in earth mortar (4 m x 4 m), as on the oldest houses.
+function rubble(g, w, h, r) {
+    g.fillStyle = '#a3967f';
+    g.fillRect(0, 0, w, h);
+    speckle(g, w, h, r, 6000, 4, 90, 200, 0.3);
+    let y = 0, j = 0;
+    while (y < h) {
+        let rh = 30 + r() * 34;
+        if (h - y - rh < 26) rh = h - y;
+        let x = -20 * (j++ % 2);
+        const first = x;
+        while (x < w + first) {
+            let bw = 28 + r() * r() * 110;
+            if (w + first - x - bw < 24) bw = w + first - x;
+            const v = 168 + r() * 80, warm = r() * 34, cut = [0, 1, 2, 3, 4, 5, 6, 7].map(() => r() * 9);
+            for (const o of [0, w]) {
+                const a = x + o + 2, b = x + o + bw - 2, t = y + 2, u = y + rh - 2;
+                const path = d => {
+                    g.beginPath();
+                    g.moveTo(a + 8 + cut[0], t + cut[1] * 0.6 + d); g.lineTo(b - 8 - cut[2], t + cut[3] * 0.6 + d);
+                    g.lineTo(b - cut[4] * 0.6, t + 9 + d); g.lineTo(b - cut[5] * 0.5, u - 8 + d);
+                    g.lineTo(b - 8 - cut[6], u + d); g.lineTo(a + 6 + cut[7], u - cut[2] * 0.5 + d);
+                    g.lineTo(a + cut[3] * 0.5, u - 9 + d); g.lineTo(a + cut[1] * 0.5, t + 8 + d);
+                    g.closePath();
+                };
+                path(3);
+                g.fillStyle = 'rgba(60,48,32,0.45)';
+                g.fill();
+                path(0);
+                g.fillStyle = `rgb(${v},${v - warm * 0.45},${v - warm - 8})`;
+                g.fill();
+            }
+            x += bw;
+        }
+        y += rh;
+    }
+    speckle(g, w, h, r, 7000, 3, 90, 255, 0.3);
+    blotches(g, w, h, r, 20, 90, 'rgba(80,60,35,0.10)');
+}
+
 function plaster(g, w, h, r) {
     g.fillStyle = grey(236);
     g.fillRect(0, 0, w, h);
@@ -137,14 +177,23 @@ function soil(g, w, h, r) {
 }
 
 // ------------------------------------------------------------ doors and windows
-// Tiles of the openings atlas: [column, row] in a 4 x 4 grid.
+// Tiles of the openings atlas: [column, row] in a grid of 4 columns and ATLAS_ROWS rows.
+const ATLAS_ROWS = 5;
 export const TILE = {
     window: [0, 0], windowOpen: [1, 0], windowBrown: [2, 0], windowOpenBrown: [3, 0],
     door: [0, 1], persiana: [1, 1], portal: [2, 1], garage: [3, 1],
     attic: [0, 2], shop: [1, 2], persianaBrown: [2, 2], blank: [3, 2],
     railing: [0, 3], portalWood: [1, 3], sign: [2, 3],
+    windowBlue: [0, 4], windowOpenBlue: [1, 4], glassDoor: [2, 4], shopArch: [3, 4],
 };
-const GREEN = '#2c6b48', BROWN = '#6a4426';
+
+// Corners of an atlas tile, slightly inside its edges: [u0, u1, v0, v1]
+export function tileUV(name) {
+    const [c, k] = TILE[name], e = 0.004;
+    return [c / 4 + e, (c + 1) / 4 - e, 1 - (k + 1) / ATLAS_ROWS + e, 1 - k / ATLAS_ROWS - e];
+}
+
+const GREEN = '#2c6b48', BROWN = '#6a4426', BLUE = '#8fa3bd';
 
 function surround(g, x, y, w, h, arch) {
     const path = o => {
@@ -209,7 +258,7 @@ function planks(g, x, y, w, h, color, r) {
 
 function openings(g, W, H, r) {
     const S = W / 4;
-    const at = ([c, j], draw) => { g.save(); g.translate(c * S, j * S); draw(); g.restore(); };
+    const at = ([c, j], draw) => { g.save(); g.translate(c * S, j * S); g.beginPath(); g.rect(0, 0, S, S); g.clip(); draw(); g.restore(); };
     const shut = color => () => {
         surround(g, 36, 34, 184, 190);
         louvres(g, 36, 34, 92, 190, color);
@@ -240,6 +289,8 @@ function openings(g, W, H, r) {
     };
     at(TILE.window, shut(GREEN));
     at(TILE.windowBrown, shut(BROWN));
+    at(TILE.windowBlue, shut(BLUE));
+    at(TILE.windowOpenBlue, open(BLUE));
     at(TILE.windowOpen, open(GREEN));
     at(TILE.windowOpenBrown, open(BROWN));
     at(TILE.persiana, persiana(GREEN));
@@ -293,6 +344,48 @@ function openings(g, W, H, r) {
         g.fillRect(22, 76, 212, 6);
         g.restore();
     });
+    // Bar door: two glazed wooden leaves
+    at(TILE.glassDoor, () => {
+        surround(g, 50, 26, 156, 240);
+        for (const x of [50, 130]) {
+            g.fillStyle = '#9a6a3a';
+            g.fillRect(x, 26, 76, 240);
+            const gl = g.createLinearGradient(x, 40, x + 76, 200);
+            gl.addColorStop(0, '#2b3338');
+            gl.addColorStop(0.5, '#66757a');
+            gl.addColorStop(1, '#23282a');
+            g.fillStyle = gl;
+            g.fillRect(x + 12, 40, 52, 150);
+        }
+        g.restore();
+    });
+    // Bank or shop behind a wide low arch of cut stone
+    at(TILE.shopArch, () => {
+        const arch = o => {
+            g.beginPath();
+            g.moveTo(22 - o, S);
+            g.lineTo(22 - o, 96);
+            g.quadraticCurveTo(128, 20 - o * 1.6, 234 + o, 96);
+            g.lineTo(234 + o, S);
+            g.closePath();
+        };
+        arch(18);
+        g.fillStyle = '#e2cfa6';
+        g.fill();
+        arch(0);
+        g.save();
+        g.clip();
+        const gl = g.createLinearGradient(0, 60, 180, 256);
+        gl.addColorStop(0, '#20272a');
+        gl.addColorStop(0.5, '#5e6d70');
+        gl.addColorStop(1, '#262a29');
+        g.fillStyle = gl;
+        g.fillRect(0, 0, S, S);
+        g.fillStyle = '#5a3a22';
+        for (const x of [22, 88, 124, 160, 226]) g.fillRect(x, 0, 8, S);
+        g.fillRect(0, 104, S, 7);
+        g.restore();
+    });
     at(TILE.blank, () => { g.fillStyle = '#d8bf8e'; g.fillRect(0, 0, S, S); });
     at(TILE.railing, () => {
         g.fillStyle = '#17191a';
@@ -336,14 +429,29 @@ export function makeTextures() {
     return {
         stone: texture(canvas(1024, 1024, stone, 'stone')),
         plaster: texture(canvas(512, 512, plaster, 'plaster')),
+        rubble: texture(canvas(1024, 1024, rubble, 'rubble')),
         tiles: texture(canvas(512, 512, tiles, 'tiles')),
         asphalt: texture(canvas(512, 512, asphalt, 'asphalt')),
         paving: texture(canvas(512, 512, paving, 'paving')),
         soil: texture(canvas(512, 512, soil, 'soil')),
-        openings: texture(canvas(1024, 1024, openings, 'openings'), false),
+        openings: texture(canvas(1024, 256 * ATLAS_ROWS, openings, 'openings'), false),
         leaves: texture(canvas(256, 256, leaves, 'leaves')),
         frond: texture(canvas(256, 128, frond, 'frond'), false),
     };
+}
+
+// One line of lettering per entry: { text, color, ink }. Used for awnings and shop signs.
+export function textAtlas(list) {
+    const w = 1024, h = 96, n = list.length;
+    const c = canvas(w, h * n, g => list.forEach(({ text, color, ink = '#f6f2e6' }, i) => {
+        g.fillStyle = color;
+        g.fillRect(0, i * h, w, h);
+        g.fillStyle = ink;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        fit(g, text, w / 2, (i + 0.52) * h, w - 60, 66);
+    }));
+    return { texture: texture(c, false), v: i => [1 - (i + 1) / n, 1 - i / n] };
 }
 
 // White street plates with the green zigzag border used in the village.

@@ -21,12 +21,13 @@ from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import linemerge, polygonize, unary_union
 
 LAT0, LON0 = 39.6143884, 3.1121998
-CORE = (-265, -215, 215, 255)     # houses here get windows, doors, eaves...
+CORE = (-330, -620, 320, 400)     # houses here get windows, doors, eaves...
 HALF = 640                        # the whole model is 2 * HALF metres wide
 CELL = 10                         # terrain grid step
 MASK = 2048                       # ground.png size
 ROAD_HALF = {'primary': 4.0, 'secondary': 4.0, 'tertiary': 3.8, 'track': 1.8, 'path': 1.0, 'footway': 1.2, 'steps': 1.2,
              'service': 2.4}
+CONVENT_DOOR = Point(-59, -312)
 SKIP_ROADS = {'standard_gauge'}
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -168,12 +169,15 @@ def main():
             h['c'] = 1
         if i == church_i:
             h['k'] = 'church'
+        if row['names'] and row['names']['primary'] == 'Sant Bernadí':
+            h['k'] = 'convent'
         out.append(h)
 
     # ------------------------------------------------ garden walls where a street meets an empty plot
     detail = box(CORE[0] - 60, CORE[1] - 60, CORE[2] + 60, CORE[3] + 60)
     border = unary_union([LineString(r.coords) for p in polygons(street) for r in [p.exterior, *p.interiors]])
     border = border.difference(built.buffer(0.3)).difference(churchyard.buffer(1.5)).intersection(detail)
+    border = border.difference(CONVENT_DOOR.buffer(14))        # an open forecourt
     town = built.buffer(14).buffer(-6)
     walls = []
     merged = linemerge(border) if border.geom_type != 'LineString' else border
@@ -288,7 +292,7 @@ def main():
 
     paved_lines = unary_union([ln.buffer(4.5) for ln, c, _ in roads if c == 'pedestrian'])
     car_lanes = unary_union([ln.buffer(ROAD_HALF.get(c, 3.6)) for ln, c, _ in roads if c not in ('footway', 'steps', 'path', 'pedestrian')])
-    paved = unary_union([*plazas, churchyard.difference(car_lanes), paved_lines.intersection(street)]).difference(built)
+    paved = unary_union([*plazas, churchyard.difference(car_lanes), CONVENT_DOOR.buffer(13).difference(car_lanes), paved_lines.intersection(street)]).difference(built)
     rgb = np.stack([field(street, 4), field(paved, 4), field(built, 4)], -1)
     Image.fromarray((rgb * 255).round().astype('uint8')).save(os.path.join(OUT, 'ground.png'))
 

@@ -42,6 +42,8 @@ export function buildGround(world, tex) {
             // the streets are laid out about 17 degrees off north, and so is the paving
             vec2 q = vec2(vW.x * 0.954 - vW.z * 0.301, vW.x * 0.301 + vW.z * 0.954);
             vec3 paving = texture2D(tPaving, q / 4.0).rgb;
+            // the two squares have dark grey slabs, the churchyard pale sandstone
+            vec3 slabs = vW.x > -60.0 && vW.z < 100.0 ? vec3(dot(paving, vec3(0.3, 0.5, 0.2))) * vec3(0.70, 0.69, 0.67) : paving;
             float w = clamp(fwidth(m.r) * 0.7, 0.05, 2.0);
             // back yards of the houses are bare earth and concrete
             vec3 yard = mix(soil, vec3(0.56, 0.50, 0.40) * (0.6 + 1.0 * texture2D(tAsphalt, vW.xz / 3.0).g), smoothstep(-3.9, -2.5, m.b) * 0.8);
@@ -52,7 +54,7 @@ export function buildGround(world, tex) {
             float kerb = smoothstep(-1.2 - w, -1.2 + w, m.b) * smoothstep(-0.6, 0.0, m.r);
             col = mix(col, asphalt * 0.62, kerb * (1.0 - side));
             col = mix(col, paving * 0.94, side);
-            col = mix(col, paving, smoothstep(-w, w, m.g));
+            col = mix(col, slabs, smoothstep(-w, w, m.g));
             diffuseColor.rgb *= col;`);
     };
     const mesh = new THREE.Mesh(g, mat);

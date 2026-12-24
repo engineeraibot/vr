@@ -4,6 +4,8 @@ import { makeTextures } from './textures.js';
 import { buildGround, Sky, drawMap } from './ground.js';
 import { Houses } from './houses.js';
 import { buildChurch } from './church.js';
+import { buildConvent } from './convent.js';
+import { buildFronts } from './fronts.js';
 import { buildProps } from './props.js';
 import { Editor } from './editor.js';
 import { Input } from './input.js';
@@ -43,6 +45,7 @@ class App {
         this.materials = {
             stone: lam({ map: tex.stone }),
             plaster: lam({ map: tex.plaster }),
+            rubble: lam({ map: tex.rubble }),
             tiles: lam({ map: tex.tiles }),
             openings: lam({ map: tex.openings, alphaTest: 0.5 }),
             plain: lam({}),
@@ -53,7 +56,8 @@ class App {
         this.sky = new Sky(this.scene, r);
         this.editor = new Editor(this);            // loads saved changes before the houses are built
         this.houses = new Houses(world, this.materials);
-        this.scene.add(buildGround(world, tex), this.houses.group, buildChurch(world, this.materials), buildProps(world, this.materials, tex));
+        this.scene.add(buildGround(world, tex), this.houses.group, buildChurch(world, this.materials), buildConvent(world, this.materials),
+            buildFronts(world, this.houses, this.materials), buildProps(world, this.materials, tex));
 
         this.motion = new BodyMotion();
         this.phoneHead = new PhoneHead();
@@ -362,6 +366,7 @@ class App {
         if (this.started) this.step(inp, dt, vr);
         this.placeCamera(dt, vr, phone);
         this.updateHud(dt, vr);
+        this.houses.showNear(_v.set(this.pos.x, this.feet + EYE, this.pos.z), this.isPhone ? 90 : 170);
         this.sky.follow(this.rig.position.lengthSq() ? this.rig.position : this.camera.position);
 
         if (phone) this.stereo.render(this.scene, this.camera);

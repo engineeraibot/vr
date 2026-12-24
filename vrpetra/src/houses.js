@@ -3,19 +3,22 @@
 import * as THREE from 'three';
 import { Mesher, rgb } from './build.js';
 import { rng, toPoints } from './world.js';
-import { TILE } from './textures.js';
+import { tileUV } from './textures.js';
 
 export const WALLS = {
     'Sandstone': { mat: 'stone', color: '#f0dcb4' },
     'Golden stone': { mat: 'stone', color: '#e8c893' },
     'Old brown stone': { mat: 'stone', color: '#cdb48c' },
+    'Rubble stone': { mat: 'rubble', color: '#e2cba2' },
     'Cream plaster': { mat: 'plaster', color: '#f7ecd2' },
     'White plaster': { mat: 'plaster', color: '#f4efe2' },
     'Ochre plaster': { mat: 'plaster', color: '#ecca90' },
+    'Tan plaster': { mat: 'plaster', color: '#d2b48e' },
     'Pink plaster': { mat: 'plaster', color: '#e4b99c' },
     'Grey cement': { mat: 'plaster', color: '#c9c4b8' },
 };
-export const DOORS = ['door', 'persiana', 'portal', 'portalWood', 'garage', 'shop'];
+export const DOORS = ['door', 'persiana', 'portal', 'portalWood', 'garage', 'shop', 'glassDoor', 'shopArch'];
+export const SHUTTERS = ['green', 'brown', 'blue'];
 export const FLOOR_H = 3.15;
 const CHUNK = 110;
 const FAR_CHUNK = 320;
@@ -48,12 +51,12 @@ export function defaults(b) {
         else floors = pick(r, [[1, 55], [2, 45]]);
         if (area > 700) floors = Math.min(floors, 2);
     }
-    const wall = pick(r, [['Sandstone', 34], ['Golden stone', 16], ['Old brown stone', 10], ['Cream plaster', 18],
-        ['White plaster', 9], ['Ochre plaster', 7], ['Pink plaster', 3], ['Grey cement', 3]]);
+    const wall = pick(r, [['Sandstone', 20], ['Golden stone', 10], ['Old brown stone', 7], ['Rubble stone', 17], ['Cream plaster', 18],
+        ['White plaster', 7], ['Ochre plaster', 6], ['Tan plaster', 9], ['Pink plaster', 2], ['Grey cement', 4]]);
     return {
         floors,
         wall,
-        shutters: r() < 0.84 ? 'green' : 'brown',
+        shutters: r() < 0.7 ? 'green' : 'brown',
         door: pick(r, [['door', 26], ['persiana', 34], ['portal', 13], ['portalWood', 13], ['garage', 14]]),
         roof: b.h || area > 650 ? 'flat' : r() < 0.93 ? 'tiled' : 'flat',
     };
@@ -67,7 +70,7 @@ export class Houses {
         this.chunks = new Map();
         this.byId = new Map();
         for (const b of world.data.buildings) {
-            if (b.k === 'church') continue;
+            if (b.k) continue;                     // modelled by hand
             b.pts = b.pts || toPoints(b.p);
             b.area = polygonArea(b.pts);
             const m = b.pts.reduce((s, p) => [s[0] + p[0], s[1] + p[1]], [0, 0]).map(v => v / b.pts.length);
@@ -89,18 +92,42 @@ export class Houses {
         return { ...defaults(b), ...(this.world.overrides[b.id] || {}) };
     }
 
+    // Doors and windows far away cost a lot and can hardly be seen: switch them off.
+    showNear(p, distance) {
+        for (const c of this.chunks.values()) {
+            if (!c.openings) continue;
+            const s = c.openings.geometry.boundingSphere || (c.openings.geometry.computeBoundingSphere(), c.openings.geometry.boundingSphere);
+            c.openings.visible = s.center.distanceTo(p) - s.radius < distance;
+        }
+    }
+
+    // The wall with the main door: the longest one on a street, or the one facing `st.face` (N, E, S, W).
+    doorEdge(b, st, front) {
+        const dir = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] }[st.face];
+        if (!dir) return front;
+        let best = -1, edge = front;
+        b.pts.forEach((p, i) => {
+            const q = b.pts[(i + 1) % b.pts.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+            if (b.e[i] === 'p' || l < 2) return;
+            const facing = (-(q[1] - p[1]) * dir[0] + (q[0] - p[0]) * dir[1]) / l;
+            if (facing > 0.7 && l > best) { best = l; edge = i; }
+        });
+        return edge;
+    }
+
     rebuild(b) { this.buildChunk(b.chunk); }
 
     buildChunk(key) {
         const c = this.chunks.get(key);
         for (const m of c.group.children) m.geometry.dispose();
         c.group.clear();
-        const out = { stone: new Mesher(), plaster: new Mesher(), tiles: new Mesher(), openings: new Mesher() };
+        const out = { stone: new Mesher(), rubble: new Mesher(), plaster: new Mesher(), tiles: new Mesher(), openings: new Mesher() };
         for (const b of c.list) this.house(b, this.style(b), out);
         for (const k in out) {
             if (out[k].empty) continue;
             const m = out[k].mesh(this.materials[k], k !== 'openings');
             m.userData.houses = true;
+            if (k === 'openings') c.openings = m;
             c.group.add(m);
         }
     }
@@ -152,14 +179,15 @@ export class Houses {
                 ring.push({ p: [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], edge: i });
             }
         }
+        const foot = st.base ? 1.05 : 0.55;
         for (let i = 0; i < ring.length; i++) {
             const p = ring[i].p, q = ring[(i + 1) % ring.length].p;
             const y0 = roofY(p) + parapet, y1 = roofY(q) + parapet;
             // A darker band at the foot of the wall: rising damp and dust.
-            const f0 = W.height(p[0], p[1]) + 0.55, f1 = W.height(q[0], q[1]) + 0.55;
-            const s = wall.mat === 'stone' ? 4 : 3;
+            const f0 = W.height(p[0], p[1]) + foot, f1 = W.height(q[0], q[1]) + foot;
+            const s = wall.mat === 'plaster' ? 3 : 4;
             if (b.c && ring[i].edge !== undefined && b.e[ring[i].edge] !== 'p') {
-                base.wall(p[0], p[1], q[0], q[1], low, f0, s, col.map(v => v * 0.8), f1);
+                (st.base ? out.plaster : base).wall(p[0], p[1], q[0], q[1], low, f0, st.base ? 3 : s, st.base ? rgb(st.base, shade) : col.map(v => v * 0.8), f1);
                 base.wall(p[0], p[1], q[0], q[1], f0, y0, s, col, y1, f1);
             } else {
                 base.wall(p[0], p[1], q[0], q[1], low, y0, s, col, y1);
@@ -186,6 +214,7 @@ export class Houses {
         }
         if (!b.c) return;
 
+        const door = b.door = this.doorEdge(b, st, front);
         // Eaves, doors and windows
         for (let i = 0; i < n; i++) {
             if (b.e[i] === 'p') continue;
@@ -198,7 +227,7 @@ export class Houses {
                 const y0 = roofY(p), y1 = roofY(q);
                 if (Math.max(y0, y1) < H + 0.5) this.eave(out, p, q, nx, nz, y0, y1, slope, l, col, shade);
             }
-            if (b.e[i] === 's' ? l > 1.9 : l > 3.2) this.openings(b, st, i, p, l, ux, uz, nx, nz, H, g0, i === front, out);
+            if (b.e[i] === 's' ? l > 1.9 : l > 3.2) this.openings(b, st, i, p, l, ux, uz, nx, nz, H, g0, i === door, out);
         }
     }
 
@@ -220,12 +249,12 @@ export class Houses {
         const W = this.world, r = rng(b.id + 'e' + i);
         const street = b.e[i] === 's';
         const brown = st.shutters === 'brown';
+        const suffix = { brown: 'Brown', blue: 'Blue' }[st.shutters] || '';
         const M = out.openings;
         const at = (s, y, o) => [p[0] + ux * s + nx * o, y, p[1] + uz * s + nz * o];
         // A picture on the wall. Its 4 cm of thickness gives the depth you notice in VR.
         const panel = (tile, s, y, w, h, o = 0.04, tint = 1) => {
-            const [c, k] = TILE[tile];
-            const e = 0.004, u0 = c / 4 + e, u1 = (c + 1) / 4 - e, v1 = 1 - k / 4 - e, v0 = 1 - (k + 1) / 4 + e;
+            const [u0, u1, v0, v1] = tileUV(tile);
             const t = [tint, tint, tint];
             M.quad(at(s - w / 2, y, o), at(s + w / 2, y, o), at(s + w / 2, y + h, o), at(s - w / 2, y + h, o), [u0, v0], [u1, v0], [u1, v1], [u0, v1], t);
         };
@@ -236,9 +265,9 @@ export class Houses {
         const stone = rgb('#eedcb6', 0.95);
         const cols = Math.max(1, Math.round((l - 0.6) / 3.3));
         const gap = l / cols;
-        const doorCol = isFront ? Math.floor(r() * cols) : -1;
-        const upper = st.floors > 2 && r() < 0.7;   // small attic windows under the roof ("porxo")
-        const balcony = isFront && street && st.floors > 1 && l > 5.5 && r() < 0.24 ? Math.floor(r() * cols) : -1;
+        const doorCol = isFront ? st.balcony ? cols >> 1 : Math.floor(r() * cols) : -1;
+        const upper = st.attic ?? (st.floors > 2 && r() < 0.7);   // small attic windows under the roof ("porxo")
+        const balcony = st.balcony && isFront ? cols >> 1 : isFront && street && st.floors > 1 && l > 5.5 && r() < 0.24 ? Math.floor(r() * cols) : -1;
 
         for (let c = 0; c < cols; c++) {
             const s = gap * (c + 0.5);
@@ -247,7 +276,7 @@ export class Houses {
                 const y = g0 + f * FLOOR_H + 0.12;
                 if (f === 0 && c === doorCol) {
                     const type = st.door;
-                    const wide = type === 'garage' || type === 'shop';
+                    const wide = type === 'garage' || type.startsWith('shop');
                     const w = Math.min(gap * 0.98, wide ? 3.2 : type.startsWith('portal') ? 3.1 : type === 'door' ? 2.1 : 2.0);
                     const h = wide ? 2.95 : type.startsWith('portal') ? Math.min(3.1, w + 0.15) : 2.7;
                     panel(type === 'persiana' && brown ? 'persianaBrown' : type, s, gy, w, h, 0.035);
@@ -270,15 +299,14 @@ export class Houses {
                 }
                 const open = r() < 0.3;
                 const w = Math.min(gap * 0.96, open ? 2.05 : 1.55);
-                panel((open ? 'windowOpen' : 'window') + (brown ? 'Brown' : ''), s, wy, w, 1.75);
+                panel((open ? 'windowOpen' : 'window') + suffix, s, wy, w, 1.75);
                 slab(s, wy + 0.08, 1.35, 0.09, 0.15, stone);
             }
         }
     }
 
     railing(M, at, s, y, w, d) {
-        const [c, k] = TILE.railing;
-        const e = 0.004, u0 = c / 4 + e, u1 = (c + 1) / 4 - e, v1 = 1 - k / 4 - e, v0 = 1 - (k + 1) / 4 + e, h = 0.95;
+        const [u0, u1, v0, v1] = tileUV('railing'), h = 0.95;
         const side = (a, b, f) => {
             const top = v => [v[0], v[1] + h, v[2]], U = u0 + (u1 - u0) * f;
             M.quad(a, b, top(b), top(a), [u0, v0], [U, v0], [U, v1], [u0, v1], [1, 1, 1]);

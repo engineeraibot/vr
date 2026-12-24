@@ -3,9 +3,10 @@
 
 export class World {
     static async load() {
-        const [data, overrides, img] = await Promise.all([
+        const [data, overrides, fronts, img] = await Promise.all([
             fetch('./data/petra.json').then(r => r.json()),
             fetch('./data/overrides.json').then(r => r.json()).catch(() => ({})),
+            fetch('./data/fronts.json').then(r => r.json()).catch(() => []),
             new Promise((ok, fail) => {
                 const i = new Image();
                 i.onload = () => ok(i);
@@ -13,10 +14,11 @@ export class World {
                 i.src = './data/ground.png';
             }),
         ]);
-        return new World(data, overrides, img);
+        return new World(data, overrides, fronts, img);
     }
 
-    constructor(data, overrides, img) {
+    constructor(data, overrides, fronts, img) {
+        this.fronts = fronts;
         this.data = data;
         this.overrides = overrides;
         this.half = data.half;
@@ -38,8 +40,8 @@ export class World {
             for (let i = 0; i + 1 < p.length; i++) this.addLine(p[i][0], p[i][1], p[i + 1][0], p[i + 1][1]);
         }
         for (const b of data.buildings) {
-            if (b.k === 'church') continue;    // the church adds its own outline
             const p = b.pts = toPoints(b.p);
+            if (b.k === 'church') continue;    // the church adds its own outline
             for (let i = 0; i < p.length; i++) {
                 const q = p[(i + 1) % p.length];
                 this.addLine(p[i][0], p[i][1], q[0], q[1]);
@@ -145,6 +147,7 @@ export const PLACES = [
     { name: 'Plaça de sa Rectoria', x: -133, z: -52, look: [-96, -84] },
     { name: 'Carrer Major', x: -93.5, z: -38, look: [-52, 118] },
     { name: 'Carrer Ample', x: 24, z: -149, look: [110, -178] },
+    { name: 'Convent de Sant Bernadí', x: -72, z: 312, look: [-52, 308] },
 ];
 
 export function toPoints(flat) {

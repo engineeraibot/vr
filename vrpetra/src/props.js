@@ -15,12 +15,13 @@ export function buildProps(world, materials, tex) {
     monument(world, S, P, G);
 
     // ---- palms: around the monument and in front of the church
-    const palms = [[-8, -6, 6.4], [7, -8, 6.8], [9, 5, 6.2], [-6, 7.5, 6.6], [-146, -76, 4.0]];
+    const palms = [[9.5, 6, 6.2], [-146, -76, 4.0]];
     // ---- plane trees, pines and cypresses near the squares and the church
-    const round = [[33, 12, 1.0], [42, 9.5, 1.1], [52, 13, 1.0], [35, 25, 1.0], [45, 32, 1.05], [55, 24, 1.0],
-        [-122, -57, 0.8], [-108, -61.5, 0.75], [-140, -57, 0.7], [-146, -66, 0.55], [-129, -106, 1.1], [-120, -111, 1.0]];
+    const round = [[-13, -7, 0.85], [-10, 9, 0.8], [-3, -13, 0.85], [8, -10, 0.8], [-122, -57, 0.8], [-108, -61.5, 0.75], [-140, -57, 0.7], [-146, -66, 0.55], [-129, -106, 1.1], [-120, -111, 1.0]];
+    // ---- olive trees around the fountain
+    const square = [[34.5, 15.5, 0.85], [45.5, 14.5, 0.8], [47.5, 24, 0.85], [37, 27.5, 0.8], [53, 14, 0.8], [54, 25, 0.85]];
     const cypress = [[-134, -97, 8.5], [-139, -99, 7.5], [-127, -101, 9], [-91, -113, 8]];
-    for (const [x, z] of [...palms, ...round, ...cypress]) world.addCircle(x, z, 0.35);
+    for (const [x, z] of [...palms, ...round, ...square, ...cypress]) world.addCircle(x, z, 0.35);
     group.add(palmTrees(world, palms, materials));
 
     // ---- trees in yards and fields, wherever the ground map says it is free
@@ -32,7 +33,7 @@ export function buildProps(world, materials, tex) {
         const town = g.built > -3.95;
         if (town ? yards.length < 170 : olives.length < 520) (town ? yards : olives).push([x, z, town ? 0.35 + r() * 0.3 : 0.45 + r() * 0.35]);
     }
-    group.add(crowns(world, round, '#6f9440', materials, 3.1), crowns(world, olives, '#8b9a68', materials, 1.2, true), crowns(world, yards, '#557f38', materials, 1.6, true));
+    group.add(crowns(world, round, '#6f9440', materials, 3.1), crowns(world, square, '#93a083', materials, 2.7), crowns(world, olives, '#8b9a68', materials, 1.2, true), crowns(world, yards, '#557f38', materials, 1.6, true));
     for (const [x, z, h] of cypress) {
         G.prism(x, y(x, z) + 0.5, z, 0.9, 1.05, h * 0.35, 9, 1.5, rgb('#3f5c30'));
         G.prism(x, y(x, z) + 0.5 + h * 0.35, z, 1.05, 0.05, h * 0.65, 9, 1.5, rgb('#46653a'), 0, false);
@@ -75,13 +76,23 @@ export function buildProps(world, materials, tex) {
     terrace(49, 29, 3, 1, T, '#b5432f');
 
     // ---- fountain, post box, benches
-    const fx = 40.3, fz = 20.9;
-    S.prism(fx, y(fx, fz) - 0.3, fz, 1.5, 1.5, 0.8, 8, 4, STONE);
-    S.prism(fx, y(fx, fz) + 0.5, fz, 1.62, 1.62, 0.12, 8, 4, PALE);
-    P.prism(fx, y(fx, fz) + 0.56, fz, 1.25, 1.25, 0.08, 8, 1, rgb('#4d7f8a'));
-    S.prism(fx, y(fx, fz) + 0.5, fz, 0.35, 0.28, 1.3, 8, 4, PALE);
-    S.prism(fx, y(fx, fz) + 1.8, fz, 0.25, 0.6, 0.2, 8, 4, PALE);
-    world.addCircle(fx, fz, 1.6);
+    const fx = 41.0, fz = 20.6;
+    const fy = y(fx, fz);
+    S.prism(fx, fy - 0.4, fz, 2.75, 2.75, 0.78, 28, 4, STONE);
+    P.prism(fx, fy + 0.31, fz, 2.45, 2.45, 0.08, 28, 1, rgb('#7fa3a8'));
+    for (let i = 0; i < 28; i++) {                  // rim, hedge and low iron fence around the basin
+        const a = (i + 0.5) / 28 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), t = Math.PI / 2 - a;
+        S.box(fx + c * 2.6, fy + 0.36, fz + s * 2.6, 0.62, 0.12, 0.42, 4, PALE, t);
+        if (i % 7 === 0) continue;                  // four gaps in the planting
+        G.box(fx + c * 3.5, fy - 0.2, fz + s * 3.5, 0.86, 0.55, 0.9, 1.5, rgb('#5d7d3c'), t);
+        P.box(fx + c * 4.05, fy + 0.42, fz + s * 4.05, 0.92, 0.03, 0.03, 1, IRON, t);
+        for (const k of [-0.3, 0, 0.3]) P.box(fx + c * 4.05 - s * k, fy - 0.1, fz + s * 4.05 + c * k, 0.025, 0.53, 0.025, 1, IRON, t);
+    }
+    for (let i = 0; i < 5; i++) {                   // small jets
+        const a = i * Math.PI * 2 / 5, d = i ? 0.8 : 0;
+        P.prism(fx + Math.cos(a) * d, fy + 0.38, fz + Math.sin(a) * d, 0.05, 0.015, 0.7, 6, 1, rgb('#e8f1f2'));
+    }
+    world.addCircle(fx, fz, 4.1);
     P.prism(58.1, y(58.1, 30.1), 30.1, 0.28, 0.28, 1.25, 12, 1, rgb('#f2b705'));
     P.prism(58.1, y(58.1, 30.1) + 1.25, 30.1, 0.3, 0.05, 0.16, 12, 1, rgb('#d99f00'));
     world.addCircle(58.1, 30.1, 0.35);
@@ -135,9 +146,25 @@ function monument(world, S, P, G) {
     const T = 0.29;                               // the square is turned like the streets
     const old = rgb('#d2bd96'), light = rgb('#e2cfa6');
     S.box(0, y0 - 0.5, 0, 8.4, 0.72, 8.4, 4, PALE, T);
-    for (const [dx, dz, w, d] of [[0, 3.65, 7.6, 0.8], [0, -3.65, 7.6, 0.8], [3.65, 0, 0.8, 6.6], [-3.65, 0, 0.8, 6.6]]) {
-        const c = Math.cos(T), s = Math.sin(T);
-        G.box(dx * c + dz * s, y0 + 0.2, -dx * s + dz * c, w, 0.75, d, 1.5, rgb('#54733a'), T);
+    // planting inside an iron railing between four stone posts
+    const turnT = (dx, dz) => [dx * Math.cos(T) + dz * Math.sin(T), -dx * Math.sin(T) + dz * Math.cos(T)];
+    for (const [dx, dz, w, d] of [[0, 2.9, 6.6, 1.0], [0, -2.9, 6.6, 1.0], [2.9, 0, 1.0, 4.8], [-2.9, 0, 1.0, 4.8]]) {
+        const [x, z] = turnT(dx, dz);
+        G.box(x, y0 + 0.2, z, w, 0.32, d, 1.5, rgb('#54733a'), T);
+    }
+    for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        const [x, z] = turnT(sx * 3.75, sz * 3.75);
+        S.box(x, y0 + 0.2, z, 0.62, 1.35, 0.62, 4, light, T);
+        S.box(x, y0 + 1.55, z, 0.8, 0.14, 0.8, 4, PALE, T);
+    }
+    for (const [ax, az] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+        const rail = (h, t) => { const [x, z] = turnT(ax * 3.75, az * 3.75); P.box(x, y0 + h, z, ax ? t : 6.9, t, ax ? 6.9 : t, 1, IRON, T); };
+        rail(0.32, 0.05);
+        rail(1.18, 0.05);
+        for (let k = -3.3; k < 3.35; k += 0.22) {
+            const [x, z] = turnT(ax ? ax * 3.75 : k, az ? az * 3.75 : k);
+            P.box(x, y0 + 0.2, z, 0.022, 1.12, 0.022, 1, IRON, T);
+        }
     }
     const b = [[4.2, 0.3], [3.4, 0.3], [2.6, 0.35], [2.0, 1.1], [2.25, 0.18], [1.45, 2.2], [1.8, 0.2], [1.2, 0.7], [1.4, 0.16]];
     let y = y0 + 0.2;

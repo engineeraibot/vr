@@ -1,11 +1,12 @@
 // Change a house while standing in front of it: floors, wall, shutters, door and roof.
 // Changes are kept in this browser; "Download" gives the file to put in data/overrides.json.
 import * as THREE from 'three';
-import { DOORS, WALLS, defaults } from './houses.js';
+import { DOORS, SHUTTERS, WALLS, defaults } from './houses.js';
 
 const KEY = 'petra.overrides';
 const LABELS = {
     door: 'Wooden door', persiana: 'Shuttered door', portal: 'Green arched doorway', portalWood: 'Wooden arched doorway', garage: 'Garage', shop: 'Shop window',
+    glassDoor: 'Glazed door', shopArch: 'Shop in a stone arch',
 };
 
 export class Editor {
@@ -14,7 +15,12 @@ export class Editor {
         this.active = false;
         this.house = null;
         this.saved = { ...app.world.overrides };       // what the file in the project says
-        try { Object.assign(app.world.overrides, JSON.parse(localStorage.getItem(KEY)) || {}); } catch { /* start clean */ }
+        // The browser keeps only the houses that differ from that file.
+        try {
+            for (const [id, o] of Object.entries(JSON.parse(localStorage.getItem(KEY)) || {})) {
+                if (o) app.world.overrides[id] = o; else delete app.world.overrides[id];
+            }
+        } catch { /* start clean */ }
         this.panel = document.getElementById('editor');
         this.outline = new THREE.LineLoop(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xff5a1f, depthTest: false, transparent: true }));
         this.outline.renderOrder = 10;
@@ -26,7 +32,7 @@ export class Editor {
         const opts = (id, list) => { document.getElementById(id).innerHTML = list.map(([v, t]) => `<option value="${v}">${t}</option>`).join(''); };
         opts('ed-floors', [1, 2, 3, 4].map(v => [v, v]));
         opts('ed-wall', Object.keys(WALLS).map(v => [v, v]));
-        opts('ed-shutters', [['green', 'Green'], ['brown', 'Brown']]);
+        opts('ed-shutters', SHUTTERS.map(v => [v, v[0].toUpperCase() + v.slice(1)]));
         opts('ed-door', DOORS.map(v => [v, LABELS[v]]));
         opts('ed-roof', [['tiled', 'Tiled'], ['flat', 'Flat terrace']]);
         for (const f of ['floors', 'wall', 'shutters', 'door', 'roof']) {
@@ -34,7 +40,8 @@ export class Editor {
         }
         document.getElementById('ed-reset').onclick = () => {
             if (!this.house) return;
-            delete this.app.world.overrides[this.house.id];
+            const { id } = this.house, all = this.app.world.overrides;
+            if (this.saved[id]) all[id] = this.saved[id]; else delete all[id];
             this.apply();
         };
         document.getElementById('ed-close').onclick = () => this.toggle(false);
@@ -88,7 +95,11 @@ export class Editor {
     apply() {
         this.app.houses.rebuild(this.house);
         this.app.renderer.shadowMap.needsUpdate = true;
-        try { localStorage.setItem(KEY, JSON.stringify(this.app.world.overrides)); } catch { /* storage is full or blocked */ }
+        const all = this.app.world.overrides, mine = {};
+        for (const id of new Set([...Object.keys(all), ...Object.keys(this.saved)])) {
+            if (JSON.stringify(all[id]) !== JSON.stringify(this.saved[id])) mine[id] = all[id] || null;
+        }
+        try { localStorage.setItem(KEY, JSON.stringify(mine)); } catch { /* storage is full or blocked */ }
         this.select(this.house);
     }
 
