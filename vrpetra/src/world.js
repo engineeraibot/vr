@@ -1,6 +1,17 @@
 // The map data: terrain heights, streets, ground types and collision lines.
 // World axes: x = east, y = up, z = south, in metres from the Juniper Serra monument.
 
+// height of the kerbs above the roadway
+export const KERB = 0.12;
+
+function pixels(img) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 1024;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0, 1024, 1024);
+    return g.getImageData(0, 0, 1024, 1024).data;
+}
+
 export class World {
     static async load() {
         const image = src => new Promise((ok, fail) => {
@@ -17,6 +28,7 @@ export class World {
         ]);
         const world = new World(data, overrides, fronts, img);
         world.kerbImage = kerb;
+        world.kerb = pixels(kerb);
         world.fieldImage = fields;
         return world;
     }
@@ -31,11 +43,7 @@ export class World {
         this.h = Float32Array.from(data.height, v => v / 100);
         this.groundImage = img;
 
-        const c = document.createElement('canvas');
-        c.width = c.height = 1024;
-        const g = c.getContext('2d', { willReadFrequently: true });
-        g.drawImage(img, 0, 0, 1024, 1024);
-        this.mask = g.getImageData(0, 0, 1024, 1024).data;
+        this.mask = pixels(img);
 
         this.streets = data.streets.map(s => ({ pts: toPoints(s.p), name: s.n || '', kind: s.k }));
         this.grid = new Map();
@@ -64,6 +72,15 @@ export class World {
         const u = fx - i, v = fy - j;
         const a = this.h[j * n + i], b = this.h[j * n + i + 1], c = this.h[(j + 1) * n + i], d = this.h[(j + 1) * n + i + 1];
         return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
+    }
+
+    // Where feet stand: the terrain, or a pavement raised above it.
+    floor(x, z) {
+        const g = this.ground(x, z);
+        if (g.street < -0.3 || g.paved > 0) return this.height(x, z);
+        const i = Math.floor((x + this.half) / (2 * this.half) * 1024), j = Math.floor((z + this.half) / (2 * this.half) * 1024);
+        const d = (this.kerb[(j * 1024 + i) * 4] ?? 0) / 255 * 8 - 4;
+        return this.height(x, z) + KERB * Math.min(1, Math.max(0, d * 2 + 0.5));
     }
 
     // Signed distances (metres, positive inside, clamped to +-4) to street, paving and houses.

@@ -223,7 +223,7 @@ export const TILE = {
     window: [0, 0], windowOpen: [1, 0], windowBrown: [2, 0], windowOpenBrown: [3, 0],
     door: [0, 1], persiana: [1, 1], portal: [2, 1], garage: [3, 1],
     attic: [0, 2], shop: [1, 2], persianaBrown: [2, 2], blank: [3, 2],
-    railing: [0, 3], portalWood: [1, 3], sign: [2, 3],
+    railing: [0, 3], portalWood: [1, 3], eave: [2, 3],
     windowBlue: [0, 4], windowOpenBlue: [1, 4], glassDoor: [2, 4], shopArch: [3, 4],
 };
 
@@ -231,6 +231,12 @@ export const TILE = {
 export function tileUV(name) {
     const [c, k] = TILE[name], e = 0.004;
     return [c / 4 + e, (c + 1) / 4 - e, 1 - (k + 1) / ATLAS_ROWS + e, 1 - k / ATLAS_ROWS - e];
+}
+
+// The same for a part of a tile, in pixels from its top left corner (a tile is 256 pixels wide).
+export function tileRect(name, x0, y0, x1, y1) {
+    const [c, k] = TILE[name];
+    return [(c * 256 + x0) / 1024, (c * 256 + x1) / 1024, 1 - (k * 256 + y1) / (256 * ATLAS_ROWS), 1 - (k * 256 + y0) / (256 * ATLAS_ROWS)];
 }
 
 const GREEN = '#2c6b48', BROWN = '#6a4426', BLUE = '#8fa3bd';
@@ -427,6 +433,16 @@ function openings(g, W, H, r) {
         g.restore();
     });
     at(TILE.blank, () => { g.fillStyle = '#d8bf8e'; g.fillRect(0, 0, S, S); });
+    // Ends of the roof tiles along the eaves: 8 across, open below
+    at(TILE.eave, () => {
+        for (let i = 0; i < 8; i++) {
+            const v = 0.85 + r() * 0.3;
+            g.fillStyle = `rgb(${165 * v},${128 * v},${98 * v})`;
+            g.beginPath(); g.ellipse(i * 32 + 16, 200, 16.5, 200, 0, Math.PI, 0); g.fill();
+            g.fillStyle = '#1d1712';
+            g.beginPath(); g.ellipse(i * 32 + 16, 200, 11, 140, 0, Math.PI, 0); g.fill();
+        }
+    });
     at(TILE.railing, () => {
         g.fillStyle = '#17191a';
         g.fillRect(0, 0, S, 16);

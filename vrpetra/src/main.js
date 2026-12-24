@@ -60,6 +60,7 @@ class App {
         this.scene.add(buildGround(world, tex), this.houses.group, buildChurch(world, this.materials), buildConvent(world, this.materials),
             buildFronts(world, this.houses, this.materials), buildProps(world, this.materials, tex));
 
+        this.trees = this.scene.getObjectsByProperty('name', 'trees');
         this.motion = new BodyMotion();
         this.phoneHead = new PhoneHead();
         this.stereo = new StereoView(r);
@@ -221,7 +222,7 @@ class App {
 
     moveTo(x, z, yaw) {
         this.pos.set(x, 0, z);
-        this.feet = this.world.height(x, z);
+        this.feet = this.world.floor(x, z);
         this.fly = false;
         $('b-fly').classList.remove('on');
         this.vel.set(0, 0, 0);
@@ -367,7 +368,9 @@ class App {
         if (this.started) this.step(inp, dt, vr);
         this.placeCamera(dt, vr, phone);
         this.updateHud(dt, vr);
-        this.houses.showNear(_v.set(this.pos.x, this.feet + EYE, this.pos.z), this.isPhone ? 90 : 170);
+        const reach = this.isPhone && !this.fly ? 180 : Infinity;      // from the street the houses hide the rest
+        this.houses.showNear(_v.set(this.pos.x, this.feet + EYE, this.pos.z), this.isPhone ? 40 : 130, reach);
+        for (const t of this.trees) t.visible = Math.hypot(t.userData.x - this.pos.x, t.userData.z - this.pos.z) < reach + 110;
         this.sky.follow(this.rig.position.lengthSq() ? this.rig.position : this.camera.position);
 
         if (phone) this.stereo.render(this.scene, this.camera);
@@ -415,7 +418,7 @@ class App {
         const H = this.world.half - 5;
         this.pos.x = clamp(this.pos.x, -H, H);
         this.pos.z = clamp(this.pos.z, -H, H);
-        const g = this.world.height(this.pos.x, this.pos.z);
+        const g = this.world.floor(this.pos.x, this.pos.z);
         if (this.fly) this.feet = Math.max(this.feet + this.vel.y * dt, g);
         else this.feet += (g - this.feet) * (1 - Math.exp(-dt * 14));
     }

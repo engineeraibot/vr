@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { Mesher, rgb } from './build.js';
 import { rng, toPoints } from './world.js';
-import { tileUV } from './textures.js';
+import { tileRect } from './textures.js';
+import { Facade, opening } from './openings.js';
 
 export const WALLS = {
     'Sandstone': { mat: 'stone', color: '#f0dcb4' },
@@ -20,7 +21,7 @@ export const WALLS = {
 export const DOORS = ['door', 'persiana', 'portal', 'portalWood', 'garage', 'shop', 'glassDoor', 'shopArch'];
 export const SHUTTERS = ['green', 'brown', 'blue'];
 export const FLOOR_H = 3.15;
-const CHUNK = 110;
+const CHUNK = 120;
 const FAR_CHUNK = 320;
 const EAVE = 0.38;
 const ROOF = rgb('#bfb2aa');        // the usual roof colour in the aerial photo
@@ -105,12 +106,15 @@ export class Houses {
         return { ...defaults(b), ...(this.world.overrides[b.id] || {}) };
     }
 
-    // Doors and windows far away cost a lot and can hardly be seen: switch them off.
-    showNear(p, distance) {
+    // Frames, shutters and eaves far away cost a lot and can hardly be seen: switch them off.
+    // `all` is the distance beyond which whole blocks are left out, for phones.
+    showNear(p, distance, all = Infinity) {
         for (const c of this.chunks.values()) {
+            c.box ||= new THREE.Box3().setFromObject(c.group);
+            c.group.visible = c.box.distanceToPoint(p) < all;
             for (const m of c.fine) {
-                const s = m.geometry.boundingSphere || (m.geometry.computeBoundingSphere(), m.geometry.boundingSphere);
-                m.visible = s.center.distanceTo(p) - s.radius < distance;
+                if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+                m.visible = m.geometry.boundingBox.distanceToPoint(p) < distance;
             }
         }
     }
@@ -137,13 +141,13 @@ export class Houses {
         for (const m of c.group.children) m.geometry.dispose();
         c.group.clear();
         c.fine = [];                               // small parts, left out from far away
-        const out = { stone: new Mesher(), rubble: new Mesher(), plaster: new Mesher(), tiles: new Mesher(), openings: new Mesher(), eaves: new Mesher(), sills: new Mesher() };
+        const out = { stone: new Mesher(), rubble: new Mesher(), plaster: new Mesher(), tiles: new Mesher(), openings: new Mesher(), eaves: new Mesher(), sills: new Mesher(), leaves: new Mesher() };
         for (const b of c.list) this.house(b, this.style(b), out);
         for (const k in out) {
             if (out[k].empty) continue;
-            const m = out[k].mesh(this.materials[{ eaves: 'tiles', sills: 'plaster' }[k] || k], k !== 'openings');
+            const m = out[k].mesh(this.materials[{ eaves: 'tiles', sills: 'plaster', leaves: 'openings' }[k] || k]);
             m.userData.houses = true;
-            if (k === 'openings' || k === 'eaves' || k === 'sills') c.fine.push(m);
+            if (k === 'leaves' || k === 'eaves' || k === 'sills') c.fine.push(m);
             c.group.add(m);
         }
     }
@@ -197,32 +201,27 @@ export class Houses {
         }
         const roofY = p => H + slope * Math.max(0, Math.min(depth(p) - d0, D < 5 ? 99 : d1 - depth(p)));
 
-        // Outline with extra points where the walls cross the ridge.
-        const ring = [];
-        for (let i = 0; i < n; i++) {
-            const p = P[i], q = P[(i + 1) % n];
-            ring.push({ p, edge: i });
-            const a = depth(p) - mid, c = depth(q) - mid;
-            if (!flat && a * c < -1e-4) {
-                const t = a / (a - c);
-                ring.push({ p: [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], edge: i });
-            }
-        }
+        const [doorPart, doorWall] = this.doorEdge(b, st.face), door = doorPart === v ? doorWall : -1;
         const foot = st.base ? 1.05 : 0.55;
-        for (let i = 0; i < ring.length; i++) {
-            const p = ring[i].p, q = ring[(i + 1) % ring.length].p;
-            const y0 = roofY(p) + parapet, y1 = roofY(q) + parapet;
-            // A darker band at the foot of the wall: rising damp and dust.
-            const f0 = W.height(p[0], p[1]) + foot, f1 = W.height(q[0], q[1]) + foot;
-            const s = { plaster: 3, rubble: 2.6 }[wall.mat] || 4;
-            const kind = v.e[ring[i].edge];
-            if (kind === 'x') continue;
-            if (b.c && !v.s && kind !== 'p') {
-                (st.base ? out.plaster : base).wall(p[0], p[1], q[0], q[1], low, f0, st.base ? 3 : s, st.base ? rgb(st.base, shade) : col.map(v => v * 0.8), f1);
-                base.wall(p[0], p[1], q[0], q[1], f0, y0, s, col, y1, f1);
-            } else {
-                // Party walls too start at the ground: the map leaves slits between some houses.
-                base.wall(p[0], p[1], q[0], q[1], low, y0, s, col, y1);
+        const s = { plaster: 3, rubble: 2.6 }[wall.mat] || 4;
+        const ridge = [];                            // where the walls cross the ridge of the roof
+        const detailed = b.c && !v.s;
+        for (let i = 0; i < n; i++) {
+            const p = P[i], q = P[(i + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+            const a = depth(p) - mid, c = depth(q) - mid;
+            const cross = !flat && a * c < -1e-4 ? l * a / (a - c) : 0;
+            if (cross) ridge.push([p[0] + (q[0] - p[0]) * cross / l, p[1] + (q[1] - p[1]) * cross / l]);
+            if (v.e[i] === 'x' || l < 0.02) continue;
+            const F = new Facade(p, q, (x, z) => W.height(x, z), foot, k => roofY(k) + parapet, cross);
+            const holes = detailed && open(i) && (v.e[i] === 's' ? l > 1.9 : l > 3.2) ? this.openings(b, v, st, floors, i, F, H, g0, i === door, out) : [];
+            // Party walls too start at the ground: the map leaves slits between some houses.
+            // A darker band at the foot of the others: rising damp and dust.
+            const band = detailed && v.e[i] !== 'p';
+            F.wall(base, st.base ? out.plaster : base, low, s, st.base ? 3 : s, col,
+                band ? st.base ? rgb(st.base, shade) : col.map(k => k * 0.8) : null, holes);
+            for (const h of holes) {
+                F.back(out.openings, h);
+                F.detail(out.sills, out.leaves, h, col, r);
             }
         }
 
@@ -248,7 +247,6 @@ export class Houses {
         }
         if (!b.c || v.s) return;
 
-        const [doorPart, doorWall] = this.doorEdge(b, st.face), door = doorPart === v ? doorWall : -1;
         if (main && !flat && r() < 0.5) {                    // chimney near the ridge
             const p = [v.center[0] + dx * (r() - 0.5) * fl * 0.5, v.center[1] + dz * (r() - 0.5) * fl * 0.5];
             if (inside(P, p[0], p[1])) {
@@ -256,7 +254,8 @@ export class Houses {
                 out.eaves.box(p[0], roofY(p) + 0.95, p[1], 0.75, 0.08, 0.6, 1.8, tileTint, Math.atan2(-dz, dx));
             }
         }
-        // Eaves, doors and windows
+        if (ridge.length === 2) this.ridge(out, ridge, roofY, shade);
+        // Eaves and cables
         for (let i = 0; i < n; i++) {
             if (!open(i)) continue;
             const p = P[i], q = P[(i + 1) % n];
@@ -269,8 +268,35 @@ export class Houses {
                 if (Math.max(y0, y1) < H + 0.5) this.eave(out, p, q, nx, nz, y0, y1, slope, l, col, shade);
             }
             if (v.e[i] === 's' && l > 3 && H - g0 > 4.4) this.cable(out, p, l, ux, uz, nx, nz, roofY(p), r);
-            if (v.e[i] === 's' ? l > 1.9 : l > 3.2) this.openings(b, v, st, floors, i, p, l, ux, uz, nx, nz, H, g0, i === door, out);
+            if (!flat && !parallel) this.verge(out, p, q, nx, nz, roofY, mid, depth, shade);
         }
+    }
+
+    // Row of tiles along the sloping edge of a gable, a little beyond the wall.
+    verge(out, p, q, nx, nz, roofY, mid, depth, shade) {
+        const a = depth(p) - mid, c = depth(q) - mid, t = a * c < 0 ? a / (a - c) : 0;
+        const m = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], col = [shade, shade, shade];
+        for (const [A, B] of t ? [[p, m], [m, q]] : [[p, q]]) {
+            const l = Math.hypot(B[0] - A[0], B[1] - A[1]) / 1.8;
+            const at = (k, y, o) => [k[0] + nx * o, roofY(k) + y, k[1] + nz * o];
+            const f = (a, b, c, d, w) => out.eaves.quad(a, b, c, d, [0, 0], [0, l], [w, l], [w, 0], col);
+            f(at(A, 0.07, 0.13), at(B, 0.07, 0.13), at(B, 0.09, 0), at(A, 0.09, 0), 0.07);
+            f(at(A, -0.05, 0.13), at(B, -0.05, 0.13), at(B, 0.07, 0.13), at(A, 0.07, 0.13), 0.07);
+            f(at(B, 0, -0.14), at(A, 0, -0.14), at(A, 0.09, 0), at(B, 0.09, 0), 0.07);
+            f(at(B, -0.05, 0.13), at(A, -0.05, 0.13), at(A, -0.05, 0), at(B, -0.05, 0), 0.07);
+        }
+    }
+
+    // Half-round tiles along the top of the roof.
+    ridge(out, [A, B], roofY, shade) {
+        const l = Math.hypot(B[0] - A[0], B[1] - A[1]);
+        if (l < 0.5) return;
+        const nx = -(B[1] - A[1]) / l, nz = (B[0] - A[0]) / l, c = [shade, shade, shade], y = Math.max(roofY(A), roofY(B));
+        const at = (k, h, o) => [k[0] + nx * o, y + h, k[1] + nz * o], v = l / 1.8;
+        const strip = (h0, o0, h1, o1) => out.eaves.quad(at(A, h0, o0), at(B, h0, o0), at(B, h1, o1), at(A, h1, o1), [0, 0], [0, v], [0.12, v], [0.12, 0], c);
+        strip(-0.08, 0.17, 0.08, 0.08);
+        strip(0.08, 0.08, 0.08, -0.08);
+        strip(0.08, -0.08, -0.08, -0.17);
     }
 
     eave(out, p, q, nx, nz, y0, y1, slope, l, col, shade) {
@@ -283,6 +309,10 @@ export class Houses {
         T.quad(a, b, B, A, [0, 0], [u, 0], [u, v], [0, v], c);
         T.quad(dn(a), dn(b), b, a, [0, 0], [u, 0], [u, 0.05], [0, 0.05], c);
         T.quad(dn(A), dn(B), dn(b), dn(a), [0, 0.1], [u, 0.1], [u, 0], [0, 0], dark);
+        // ends of the tiles
+        const [u0, u1, v0, v1] = tileRect('eave', 0, 0, 256, 256), E = out.leaves, n = Math.max(1, Math.round(l / 1.8));
+        const at = (k, y) => [a[0] + (b[0] - a[0]) * k + nx * 0.012, a[1] + (b[1] - a[1]) * k + y, a[2] + (b[2] - a[2]) * k + nz * 0.012];
+        for (let i = 0; i < n; i++) E.quad(at(i / n, -0.1), at((i + 1) / n, -0.1), at((i + 1) / n, 0.05), at(i / n, 0.05), [u0, v0], [u1, v0], [u1, v1], [u0, v1], c);
         T.tri(dn(a), a, A, [0, 0], [0, 0.05], [0.2, 0.05], dark);
         T.tri(dn(b), B, b, [0, 0], [0.2, 0.05], [0, 0.05], dark);
     }
@@ -303,43 +333,27 @@ export class Houses {
         }
     }
 
-    openings(b, v, st, floors, i, p, l, ux, uz, nx, nz, H, g0, isFront, out) {
-        const W = this.world, r = rng(b.id + 'e' + i + 'v' + b.v.indexOf(v));
-        const street = v.e[i] === 's';
-        const brown = st.shutters === 'brown';
-        const suffix = { brown: 'Brown', blue: 'Blue' }[st.shutters] || '';
-        const M = out.openings;
-        const at = (s, y, o) => [p[0] + ux * s + nx * o, y, p[1] + uz * s + nz * o];
-        // A picture on the wall. Its 4 cm of thickness gives the depth you notice in VR.
-        const panel = (tile, s, y, w, h, o = 0.04, tint = 1) => {
-            const [u0, u1, v0, v1] = tileUV(tile);
-            const t = [tint, tint, tint];
-            M.quad(at(s - w / 2, y, o), at(s + w / 2, y, o), at(s + w / 2, y + h, o), at(s - w / 2, y + h, o), [u0, v0], [u1, v0], [u1, v1], [u0, v1], t);
-        };
-        const slab = (s, y, w, h, d, color) => {
-            const m = at(s, y, d / 2);
-            out.sills.box(m[0], m[1], m[2], w, h, d, 3, color, Math.atan2(-uz, ux));
-        };
-        const stone = rgb('#eedcb6', 0.95);
+    // Chooses the doors and windows of one wall.
+    openings(b, v, st, floors, i, F, H, g0, isFront, out) {
+        const r = rng(b.id + 'e' + i + 'v' + b.v.indexOf(v));
+        const street = v.e[i] === 's', l = F.l, list = [];
         const cols = Math.max(1, Math.round((l - 0.6) / 3.3));
-        const gap = l / cols;
+        const gap = l / cols, room = gap - 0.5;
         const doorCol = isFront ? st.balcony ? cols >> 1 : Math.floor(r() * cols) : -1;
         const upper = floors > 2 && r() < 0.7;   // small attic windows under the roof ("porxo")
         const balcony = st.balcony && isFront ? cols >> 1 : isFront && street && floors > 1 && l > 5.5 && r() < 0.24 ? Math.floor(r() * cols) : -1;
+        const add = (kind, s, y) => list.push(opening(kind, s, y, st.shutters, room));
 
         for (let c = 0; c < cols; c++) {
-            const s = gap * (c + 0.5);
-            const gy = W.height(p[0] + ux * s, p[1] + uz * s);
-            if (st.attic && isFront) panel('attic', s, Math.min(H - 1.35, g0 + 2 * FLOOR_H + 0.2), 1.3, 1.0);
+            const s = gap * (c + 0.5), gy = F.ground(s);
+            if (st.attic && isFront) add('loggia', s, Math.min(H - 1.2, g0 + 2 * FLOOR_H + 0.35));
             for (let f = 0; f < floors; f++) {
                 const y = g0 + f * FLOOR_H + 0.12;
                 if (f === 0 && c === doorCol) {
-                    const type = st.door;
-                    const wide = type === 'garage' || type.startsWith('shop');
-                    const w = Math.min(gap * 0.98, wide ? 3.2 : type.startsWith('portal') ? 3.1 : type === 'door' ? 2.1 : 2.0);
-                    const h = Math.min(H - gy - 0.1, wide ? 2.95 : type.startsWith('portal') ? Math.min(3.1, w + 0.15) : 2.7);
-                    panel(type === 'persiana' && brown ? 'persianaBrown' : type, s, gy, w, h, 0.035);
-                    if (!wide) slab(s, gy - 0.35, w * 0.62, 0.45, 0.3, stone);
+                    const type = st.door === 'garage' && st.shutters === 'brown' ? 'garageBrown' : st.door;
+                    const h = opening(type, s, gy, st.shutters, room);
+                    h.y0 = Math.max(F.ground(h.a), F.ground(h.b)) + 0.06;
+                    list.push(h);
                     continue;
                 }
                 if (f === 0 && gy + 1.0 > y + 1.9) continue;          // the street climbs over this window
@@ -347,35 +361,20 @@ export class Houses {
                 if (f === 0 && r() < 0.18) continue;
                 const wy = Math.max(y + 0.85, gy + 0.75);
                 if (f > 0 && (f === floors - 1 && upper || wy + 1.75 > H)) {      // low top floor
-                    if (y + 1.0 < H) panel('attic', s, Math.min(y + 0.75, H - 1.3), 1.25, 1.25);
+                    if (y + 1.0 < H) add('attic', s, Math.min(y + 1.05, H - 1.0));
                     continue;
                 }
-                if (wy + 1.75 > H + 0.1) continue;
-                if (f === 1 && c === balcony) {
-                    panel(brown ? 'persianaBrown' : 'persiana', s, y + 0.05, 2.0, 2.65);
-                    slab(s, y - 0.12, 2.3, 0.16, 0.85, stone);
-                    this.railing(M, at, s, y + 0.04, 2.2, 0.8);
-                    continue;
-                }
-                const open = r() < 0.3;
-                const w = Math.min(gap * 0.96, open ? 2.05 : 1.55);
-                panel((open ? 'windowOpen' : 'window') + suffix, s, wy, w, 1.75);
-                slab(s, wy + 0.08, 1.35, 0.09, 0.15, stone);
+                if (f === 1 && c === balcony) add('persiana', s, y + 0.05);
+                else add(r() < 0.36 ? 'pane' : 'window', s, wy + 0.18);
             }
         }
-    }
-
-    railing(M, at, s, y, w, d) {
-        const [u0, u1, v0, v1] = tileUV('railing'), h = 0.95;
-        const side = (a, b, f) => {
-            const top = v => [v[0], v[1] + h, v[2]], U = u0 + (u1 - u0) * f;
-            M.quad(a, b, top(b), top(a), [u0, v0], [U, v0], [U, v1], [u0, v1], [1, 1, 1]);
-            M.quad(b, a, top(a), top(b), [U, v0], [u0, v0], [u0, v1], [U, v1], [1, 1, 1]);
-        };
-        side(at(s - w / 2, y, d), at(s, y, d), 0.6);
-        side(at(s, y, d), at(s + w / 2, y, d), 0.6);
-        side(at(s - w / 2, y, 0), at(s - w / 2, y, d), 0.4);
-        side(at(s + w / 2, y, d), at(s + w / 2, y, 0), 0.4);
+        const holes = F.fit(list);
+        for (const h of holes) {
+            const s = (h.a + h.b) / 2;
+            if (h.kind === 'persiana' && h.y0 > g0 + 2.5) F.balcony(out.sills, out.leaves, s, h.y0, Math.min(2.2, gap * 0.94), 0.8);
+            else if (['door', 'persiana', 'glassDoor'].includes(h.kind)) F.block(out.sills, h.a - 0.08, h.b + 0.08, h.y0 - 0.5, h.y0, 0.28, rgb('#d9c8a2'));
+        }
+        return holes;
     }
 
     roofPart(rings, height, mesher, uv, col) {

@@ -1,0 +1,211 @@
+// Doors and windows with real depth: a wall is cut around its openings, and each opening gets a
+// recessed door or pane, the thickness of the wall, a stone frame, a sill and solid shutters.
+import { rgb } from './build.js';
+import { tileRect } from './textures.js';
+
+const STONE = rgb('#e6d2a8', 0.95);
+const WHITE = [1, 1, 1];
+const PLAIN = tileRect('blank', 100, 100, 110, 110);
+const SUFFIX = { brown: 'Brown', blue: 'Blue' };
+
+// What stands in each opening: width, height, depth in the wall, picture on the atlas, rise of the arch
+const KIND = {
+    window: { w: 1.05, h: 1.4, d: 0.07 },
+    pane: { w: 1.05, h: 1.4, d: 0.22 },
+    attic: { w: 0.6, h: 0.6, d: 0.3, rect: tileRect('attic', 74, 74, 182, 182) },
+    loggia: { w: 1.1, h: 0.95, d: 0.3, rect: tileRect('attic', 74, 74, 182, 182) },
+    persiana: { w: 1.25, h: 2.3, d: 0.1 },
+    door: { w: 1.2, h: 2.3, d: 0.25, rect: tileRect('door', 50, 26, 206, 256) },
+    glassDoor: { w: 1.25, h: 2.3, d: 0.22, rect: tileRect('glassDoor', 50, 26, 206, 256) },
+    portal: { w: 2.2, h: 2.75, d: 0.34, rect: tileRect('garage', 24, 30, 232, 256), rise: 1.1 },
+    portalWood: { w: 2.2, h: 2.75, d: 0.34, rect: tileRect('door', 50, 26, 206, 256), rise: 1.1 },
+    garage: { w: 2.6, h: 2.5, d: 0.16, rect: tileRect('garage', 24, 30, 232, 256) },
+    garageBrown: { w: 2.6, h: 2.5, d: 0.16, rect: tileRect('door', 50, 26, 206, 256) },
+    shop: { w: 2.7, h: 2.4, d: 0.2, rect: tileRect('shop', 22, 30, 234, 256) },
+    shopArch: { w: 2.7, h: 2.6, d: 0.3, rect: tileRect('shop', 22, 30, 234, 256), rise: 0.65 },
+};
+const ARC = 12;
+
+// An opening of `kind` centred `s` metres along the wall with its foot at height `y`.
+export function opening(kind, s, y, shutters, room) {
+    const k = KIND[kind], w = Math.min(k.w, room);
+    let rect = k.rect;
+    if (kind === 'window') rect = tileRect('window' + (SUFFIX[shutters] || ''), 36, 34, 220, 224);
+    if (kind === 'pane') rect = tileRect('windowOpen', 76, 34, 180, 224);
+    if (kind === 'persiana') rect = tileRect(shutters === 'brown' ? 'persianaBrown' : 'persiana', 44, 26, 212, 256);
+    return { kind, a: s - w / 2, b: s + w / 2, y0: y, y1: y + k.h, d: k.d, rect, rise: Math.min(k.rise || 0, w / 2), shutters };
+}
+
+// One outside wall seen as a plane: s metres along it, y up, o metres outwards.
+export class Facade {
+    constructor(p, q, ground, foot, top, ridge) {
+        const l = this.l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+        this.p = p;
+        this.ux = (q[0] - p[0]) / l; this.uz = (q[1] - p[1]) / l;
+        this.nx = -this.uz; this.nz = this.ux;
+        this.angle = Math.atan2(-this.uz, this.ux);
+        const g0 = ground(p[0], p[1]), g1 = ground(q[0], q[1]);
+        this.foot = s => g0 + (g1 - g0) * s / l + foot;
+        this.top = s => top([p[0] + this.ux * s, p[1] + this.uz * s]);
+        this.ground = s => ground(p[0] + this.ux * s, p[1] + this.uz * s);
+        this.ridge = ridge;
+        this.at = (s, y, o) => [p[0] + this.ux * s + this.nx * o, y, p[1] + this.uz * s + this.nz * o];
+    }
+
+    // Keeps the openings that fit under the roof and do not run into each other.
+    fit(list) {
+        const kept = [];
+        for (const h of list) {
+            const top = Math.min(this.top(h.a), this.top(h.b)) - 0.14;
+            if (h.y1 > top) {
+                if (h.y0 + 1.85 > top || h.kind === 'window' || h.kind === 'pane') continue;
+                h.y1 = top;
+                h.rise = Math.min(h.rise, 0.6);
+            }
+            if (h.a < 0.12 || h.b > this.l - 0.12) continue;
+            if (kept.some(k => k.a < h.b + 0.05 && k.b > h.a - 0.05 && k.y0 < h.y1 + 0.1 && k.y1 > h.y0 - 0.1)) continue;
+            kept.push(h);
+        }
+        return kept;
+    }
+
+    // The wall itself, with holes. The lower band up to `foot` has its own colour.
+    wall(body, band, low, scale, bandScale, col, bandCol, holes) {
+        const cuts = [0, this.l, ...holes.flatMap(h => [h.a, h.b])];
+        if (this.ridge > 0.02 && this.ridge < this.l - 0.02) cuts.push(this.ridge);
+        cuts.sort((a, b) => a - b);
+        const part = (m, a, b, y0, z0, y1, z1, k, c) => {
+            if (y1 - y0 < 0.002 && z1 - z0 < 0.002) return;
+            m.quad(this.at(a, y0, 0), this.at(b, z0, 0), this.at(b, z1, 0), this.at(a, y1, 0),
+                [a / k, y0 / k], [b / k, z0 / k], [b / k, z1 / k], [a / k, y1 / k], c);
+        };
+        for (let i = 0; i + 1 < cuts.length; i++) {
+            const a = cuts[i], b = cuts[i + 1], m = (a + b) / 2;
+            if (b - a < 0.001) continue;
+            const stack = holes.filter(h => h.a < m && h.b > m).sort((g, h) => g.y0 - h.y0);
+            let y = low, z = low;
+            for (const h of [...stack, null]) {
+                const y1 = h ? h.y0 : this.top(a), z1 = h ? h.y0 : this.top(b);
+                if (bandCol) {
+                    const f = Math.min(Math.max(this.foot(a), y), y1), g = Math.min(Math.max(this.foot(b), z), z1);
+                    part(band, a, b, y, z, f, g, bandScale, bandCol);
+                    part(body, a, b, f, g, y1, z1, scale, col);
+                } else part(body, a, b, y, z, y1, z1, scale, col);
+                if (h) y = z = h.y1;
+            }
+        }
+        for (const h of holes) if (h.rise) this.arc(h, (a, ya, b, yb) => part(body, a, b, ya, yb, h.y1, h.y1, scale, col));
+    }
+
+    arc(h, draw, grow = 0) {
+        const m = (h.a + h.b) / 2, w = (h.b - h.a) / 2 + grow, r = h.rise + grow, y = h.y1 - h.rise;
+        for (let i = 0; i < ARC; i++) {
+            const t = i / ARC * Math.PI, u = (i + 1) / ARC * Math.PI;
+            draw(m - Math.cos(t) * w, y + Math.sin(t) * r, m - Math.cos(u) * w, y + Math.sin(u) * r, i);
+        }
+    }
+
+    // The door or pane at the back of the opening: always drawn, it closes the hole.
+    back(M, h) {
+        const [u0, u1, v0, v1] = h.rect;
+        M.quad(this.at(h.a, h.y0, -h.d), this.at(h.b, h.y0, -h.d), this.at(h.b, h.y1, -h.d), this.at(h.a, h.y1, -h.d),
+            [u0, v0], [u1, v0], [u1, v1], [u0, v1], WHITE);
+    }
+
+    // Everything that is only worth drawing from nearby. S = plastered or stone parts, M = the atlas.
+    detail(S, M, h, col, r) {
+        const { a, b, y0, y1, d } = h, at = this.at, O = [0, 0], q = (p, o) => [p / 3, o / 3];
+        const inner = col.map(v => v * 0.94), arched = h.rise > 0, spring = y1 - h.rise;
+        const face = (A, B, C, D, w, t, c = inner) => S.quad(A, B, C, D, O, q(w, 0), q(w, t), q(0, t), c);
+        face(at(a, y0, -d), at(a, spring, -d), at(a, spring, 0), at(a, y0, 0), spring - y0, d);
+        face(at(b, y0, -d), at(b, y0, 0), at(b, spring, 0), at(b, spring, -d), d, spring - y0);
+        face(at(a, y0, -d), at(a, y0, 0), at(b, y0, 0), at(b, y0, -d), d, b - a, STONE);
+        if (arched) this.arc(h, (s, y, t, z) => face(at(s, y, -d), at(t, z, -d), at(t, z, 0), at(s, y, 0), 0.4, d));
+        else face(at(a, y1, -d), at(b, y1, -d), at(b, y1, 0), at(a, y1, 0), b - a, d);
+
+        // Frame of cut stone, slightly proud of the wall
+        const f = arched ? 0.24 : h.kind === 'attic' || h.kind === 'loggia' ? 0.08 : 0.13, o = 0.022;
+        const strip = (s0, s1, z0, z1) => {
+            face(at(s0, z0, o), at(s1, z0, o), at(s1, z1, o), at(s0, z1, o), s1 - s0, z1 - z0, STONE);
+        };
+        strip(a - f, a, y0, arched ? spring : y1 + f);
+        strip(b, b + f, y0, arched ? spring : y1 + f);
+        if (!arched) strip(a, b, y1, y1 + f);
+        else {
+            const outer = [];
+            this.arc(h, (...k) => outer.push(k), f);
+            this.arc(h, (s, y, t, z, i) => {
+                const [S0, Y0, S1, Y1] = outer[i], c = STONE.map(v => v * (i % 2 ? 1 : 0.9));
+                face(at(s, y, o), at(t, z, o), at(S1, Y1, o), at(S0, Y0, o), 0.4, f, c);
+            });
+        }
+
+        const window = h.kind === 'window' || h.kind === 'pane';
+        if (window) this.block(S, a - 0.14, b + 0.14, y0 - 0.09, y0, 0.13, STONE);
+        if (h.kind === 'pane') {
+            const w = (b - a) / 2 - 0.01, tile = 'window' + (SUFFIX[h.shutters] || '');
+            // folded back against the wall, or left half open
+            const ajar = () => r() < 0.7 ? 0.04 : 0.5 + r() * 1.1;
+            this.leaf(M, a, 0.035, w, Math.PI - ajar(), y0 + 0.02, y1 - 0.02, tileRect(tile, 36, 34, 128, 224), 1);
+            this.leaf(M, b, 0.035, w, ajar(), y0 + 0.02, y1 - 0.02, tileRect(tile, 128, 34, 220, 224), -1);
+        }
+    }
+
+    // A block of stone standing out of the wall: sill, step, balcony floor.
+    block(S, s0, s1, y0, y1, o, col, back = 0) {
+        const at = this.at, k = v => v / 3, w = s1 - s0, h = y1 - y0, O = [0, 0];
+        const f = (A, B, C, D, u, v) => S.quad(A, B, C, D, O, [k(u), 0], [k(u), k(v)], [0, k(v)], col);
+        f(at(s0, y0, o), at(s1, y0, o), at(s1, y1, o), at(s0, y1, o), w, h);
+        f(at(s0, y1, o), at(s1, y1, o), at(s1, y1, back), at(s0, y1, back), w, o);
+        f(at(s0, y0, back), at(s1, y0, back), at(s1, y0, o), at(s0, y0, o), w, o);
+        f(at(s0, y0, back), at(s0, y0, o), at(s0, y1, o), at(s0, y1, back), o, h);
+        f(at(s1, y0, o), at(s1, y0, back), at(s1, y1, back), at(s1, y1, o), o, h);
+    }
+
+    // A shutter hinged at s, turned by `angle` from the direction of the wall.
+    leaf(M, s, o, w, angle, y0, y1, rect, side) {
+        const c = Math.cos(angle), n = Math.sin(angle), t = 0.035 * side;
+        const P = (d, e) => [s + c * d - n * e, o + n * d + c * e];
+        const ring = [P(0, t), P(w, t), P(w, 0), P(0, 0)];
+        if (side < 0) ring.reverse();
+        const edge = rect.map((v, i) => i === 1 ? rect[0] + 0.004 : i === 3 ? rect[2] + 0.004 : v);
+        for (let i = 0; i < 4; i++) {
+            const [a, b] = [ring[i], ring[(i + 1) % 4]], [u0, u1, v0, v1] = i % 2 ? edge : rect;
+            M.quad(this.at(a[0], y0, a[1]), this.at(b[0], y0, b[1]), this.at(b[0], y1, b[1]), this.at(a[0], y1, a[1]),
+                [u0, v0], [u1, v0], [u1, v1], [u0, v1], WHITE);
+        }
+        const [u0, u1, v0, v1] = edge, T = ring.map(k => this.at(k[0], y1, k[1]));
+        M.quad(T[0], T[1], T[2], T[3], [u0, v0], [u1, v0], [u1, v1], [u0, v1], WHITE);
+    }
+
+    // Balcony: stone floor, iron bars and a hand rail.
+    balcony(S, M, s, y, w, d) {
+        const at = this.at, h = 0.98;
+        this.block(S, s - w / 2 - 0.06, s + w / 2 + 0.06, y - 0.15, y, d + 0.06, STONE);
+        for (const k of [-1, 1]) this.block(S, s + k * w * 0.36 - 0.07, s + k * w * 0.36 + 0.07, y - 0.42, y - 0.15, d * 0.55, STONE);
+        const [u0, u1, v0, v1] = tileRect('railing', 1, 1, 255, 255);
+        const side = (A, B, f) => {
+            const up = v => [v[0], v[1] + h, v[2]], U = u0 + (u1 - u0) * f;
+            M.quad(A, B, up(B), up(A), [u0, v0], [U, v0], [U, v1], [u0, v1], WHITE);
+            M.quad(B, A, up(A), up(B), [U, v0], [u0, v0], [u0, v1], [U, v1], WHITE);
+        };
+        const a = s - w / 2, b = s + w / 2;
+        side(at(a, y, d), at(s, y, d), 0.6);
+        side(at(s, y, d), at(b, y, d), 0.6);
+        side(at(a, y, 0), at(a, y, d), 0.4);
+        side(at(b, y, d), at(b, y, 0), 0.4);
+        const iron = [0.08, 0.08, 0.085];
+        const rail = (s0, s1, o0, o1) => {
+            const y0 = y + h, y1 = y + h + 0.04, p = PLAIN, t = [p[0], p[2]];
+            const f = (A, B, C, D) => M.quad(A, B, C, D, t, t, t, t, iron);
+            f(at(s0, y1, o1), at(s1, y1, o1), at(s1, y1, o0), at(s0, y1, o0));
+            f(at(s0, y0, o1), at(s1, y0, o1), at(s1, y1, o1), at(s0, y1, o1));
+            f(at(s1, y0, o0), at(s0, y0, o0), at(s0, y1, o0), at(s1, y1, o0));
+            f(at(s0, y0, o0), at(s0, y0, o1), at(s0, y1, o1), at(s0, y1, o0));
+            f(at(s1, y0, o1), at(s1, y0, o0), at(s1, y1, o0), at(s1, y1, o1));
+        };
+        rail(a - 0.02, b + 0.02, d - 0.025, d + 0.025);
+        rail(a - 0.025, a + 0.025, 0, d);
+        rail(b - 0.025, b + 0.025, 0, d);
+    }
+}

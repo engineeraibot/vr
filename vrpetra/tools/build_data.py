@@ -4,7 +4,7 @@
     python fetch_data.py && python fetch_official.py && python build_data.py
 
 Coordinates in the output are centimetres east / north of the Junipero Serra monument.
-To detail a bigger part of the village, enlarge CORE (west, south, east, north, in metres).
+CORE is the part of the map (west, south, east, north, in metres) whose houses get doors and windows: now all of it.
 """
 import json
 import math
@@ -18,12 +18,13 @@ from scipy.ndimage import distance_transform_edt
 from shapely import STRtree, contains_xy, linestrings, points, prepare, wkb
 from shapely import transform as shp_transform
 from shapely.geometry import LineString, Point, Polygon, box
+from shapely.geometry.polygon import orient
 from shapely.ops import linemerge, polygonize, unary_union
 
 from official import Official, assign, edges
 
 LAT0, LON0 = 39.6143884, 3.1121998
-CORE = (-330, -620, 320, 400)     # houses here get windows, doors, eaves...
+CORE = (-640, -640, 640, 640)     # houses here get windows, doors, eaves...
 HALF = 640                        # the whole model is 2 * HALF metres wide
 CELL = 10                         # terrain grid step
 MASK = 2048                       # ground.png size
@@ -339,6 +340,15 @@ def main():
     # Kerbs: the surveyed edge of each block, pavement included
     blocks = unary_union(official.polygons_of('Illa', 'Voravia')).buffer(0.3).buffer(-0.3).intersection(AREA)
     Image.fromarray((field(blocks, 4) * 255).round().astype('uint8')).save(os.path.join(OUT, 'kerb.png'))
+    # Raised pavements, and the kerb along the roadway with the pavement on its left
+    pavement = blocks.intersection(street).difference(unary_union([built, paved.buffer(0.15)])).buffer(-0.12, join_style='mitre').buffer(0.12, join_style='mitre')
+    pavement = [p.simplify(0.04) for p in polygons(pavement) if p.area > 0.6]
+    inner = unary_union([street.buffer(-0.25)]).difference(unary_union([built.buffer(0.3), paved.buffer(0.3)]))
+    kerbs = []
+    for p in pavement:
+        p = orient(p)
+        for ring in [p.exterior, *p.interiors]:
+            kerbs += [cm(ln.coords) for ln in lines(LineString(ring.coords).intersection(inner)) if ln.length > 0.3]
     Image.fromarray(official.photo).resize((2048, 2048), Image.LANCZOS).save(os.path.join(OUT, 'fields.jpg'), quality=72)
 
     rect = church.minimum_rotated_rectangle
@@ -352,6 +362,8 @@ def main():
         'height': [round(float(v - zero) * 100) for v in height.ravel()],
         'buildings': out,
         'streets': [{'p': cm(ln.simplify(0.2).coords), **({'n': name} if name else {}), 'k': c} for ln, c, name in roads],
+        'pavement': [[cm(r.coords[:-1]) for r in [p.exterior, *p.interiors]] for p in pavement],
+        'kerbs': kerbs,
         'walls': walls,
         'signs': [[*cm([s[:2]]), round(s[2], 3), round(s[3], 3), s[4]] for s in signs],
         'lamps': [[*cm([s[:2]]), round(s[2], 3), round(s[3], 3)] for s in lamps],
@@ -370,7 +382,7 @@ def main():
     count = [v for h in out for v in h['v']]
     print(len(count), 'volumes,', sum('t' in v for v in count), 'measured,', sum('r' in v for v in count), 'flat;', len(trees), 'trees;', len(palms), 'palms;',
           len(pools), 'pools;', len(posts), 'lamp posts')
-    print(len(out), 'buildings,', sum('c' in h for h in out), 'detailed;', len(walls), 'garden walls;', len(signs), 'signs;',
+    print(len(out), 'buildings,', sum('c' in h for h in out), 'detailed;', len(walls), 'garden walls;', len(pavement), 'pavements;', len(signs), 'signs;',
           len(lamps), 'lanterns; terrain', round(height.min()), '-', round(height.max()), 'm')
 
 

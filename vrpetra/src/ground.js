@@ -1,7 +1,8 @@
 // Terrain, streets and sky. Streets are not separate meshes: data/ground.png stores the distance
 // to the edge of streets, paving and houses, and the shader uses it to mix the surfaces.
 import * as THREE from 'three';
-import { toPoints } from './world.js';
+import { Mesher } from './build.js';
+import { KERB, toPoints } from './world.js';
 
 export function buildGround(world, tex) {
     const { n, cell, half, h } = world;
@@ -55,7 +56,10 @@ export function buildGround(world, tex) {
             float w = clamp(fwidth(m.r) * 0.7, 0.05, 2.0);
             // yards and fields take their colour from the aerial photo and their grain from the soil texture
             vec2 at = vec2(vW.x + uHalf, uHalf - vW.z) / (2.0 * uHalf);
-            vec3 yard = texture2D(tPhoto, at).rgb * (0.45 + 1.9 * dot(texture2D(tSoil, vW.xz / 5.0).rgb, vec3(0.33)));
+            vec3 soil = texture2D(tSoil, vW.xz / 3.7).rgb, photo = texture2D(tPhoto, at).rgb;
+            // the shadows in the photo are lightened: the model casts its own
+            photo = mix(photo, vec3(0.42, 0.36, 0.26), 0.35 + 0.4 * smoothstep(0.12, 0.02, photo.g));
+            vec3 yard = photo * (0.2 + 2.6 * dot(soil, vec3(0.33)));
             vec3 col = yard;
             col = mix(col, asphalt, smoothstep(-w, w, m.r));
             // pavements between the houses and the surveyed kerb line
@@ -65,13 +69,85 @@ export function buildGround(world, tex) {
             col = mix(col, asphalt * 0.62, kerb * (1.0 - side));
             col = mix(col, paving * 0.94, side);
             col = mix(col, slabs, smoothstep(-w, w, m.g));
-            diffuseColor.rgb *= col;`);
+            // less light reaches the foot of the walls
+            diffuseColor.rgb *= col * mix(0.7, 1.0, smoothstep(-0.2, 1.3, -m.b));`);
     };
     const mesh = new THREE.Mesh(g, mat);
     mesh.receiveShadow = true;
     const group = new THREE.Group();
-    group.add(mesh, distance(world));
+    group.add(mesh, distance(world), ...pavements(world, tex));
     return group;
+}
+
+// Cuts a triangle along the edges of the terrain triangles, so that it can follow the ground exactly.
+function drape(world, tri, draw) {
+    const c = world.cell, h = world.half;
+    let parts = [tri];
+    for (const f of [p => (p[0] + h) / c, p => (h - p[1]) / c, p => (p[0] + h) / c + (h - p[1]) / c]) {
+        const next = [];
+        for (let poly of parts) {
+            const v = poly.map(f), last = Math.ceil(Math.max(...v) - 1e-6);
+            for (let k = Math.floor(Math.min(...v) + 1e-6) + 1; k < last; k++) {
+                const low = [], high = [];
+                poly.forEach((p, i) => {
+                    const q = poly[(i + 1) % poly.length], a = f(p) - k, b = f(q) - k;
+                    if (a <= 0) low.push(p);
+                    if (a >= 0) high.push(p);
+                    if (a * b < 0) {
+                        const t = a / (a - b), m = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+                        low.push(m); high.push(m);
+                    }
+                });
+                if (low.length > 2) next.push(low);
+                poly = high;
+                if (poly.length < 3) break;
+            }
+            if (poly.length > 2) next.push(poly);
+        }
+        parts = next;
+    }
+    for (const p of parts) for (let i = 1; i + 1 < p.length; i++) draw(p[0], p[i], p[i + 1]);
+}
+
+// Pavements stand a step above the roadway, edged with kerb stones.
+function pavements(world, tex) {
+    const blocks = new Map(), S = 160;
+    const at = (x, z) => {
+        const k = Math.floor(x / S) + ',' + Math.floor(z / S);
+        if (!blocks.has(k)) blocks.set(k, [new Mesher(), new Mesher()]);
+        return blocks.get(k);
+    };
+    const white = [0.94, 0.94, 0.94], stone = [0.62, 0.6, 0.56];
+    const uv = p => [(p[0] * 0.954 - p[1] * 0.301) / 4, (p[0] * 0.301 + p[1] * 0.954) / 4];
+    const up = (p, h = KERB) => [p[0], world.height(p[0], p[1]) + h, p[1]];
+    for (const rings of world.data.pavement) {
+        const R = rings.map(r => toPoints(r).map(p => new THREE.Vector2(p[0], p[1])));
+        const all = R.flat().map(p => [p.x, p.y]);
+        for (const t of THREE.ShapeUtils.triangulateShape(R[0], R.slice(1))) {
+            const [a, b, c] = t.map(i => all[i]);
+            const flip = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0;
+            const [M] = at(a[0], a[1]);
+            drape(world, flip ? [a, c, b] : [a, b, c], (p, q, r) => M.tri(up(p), up(q), up(r), uv(p), uv(q), uv(r), white));
+        }
+    }
+    for (const line of world.data.kerbs) {
+        const p = toPoints(line);
+        for (let i = 0; i + 1 < p.length; i++) {
+            const l = Math.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]), n = Math.ceil(l / 2.5);
+            if (l < 0.02) continue;
+            const nx = -(p[i + 1][1] - p[i][1]) / l, nz = (p[i + 1][0] - p[i][0]) / l;      // towards the roadway
+            for (let k = 0; k < n; k++) {
+                const P = t => [p[i][0] + (p[i + 1][0] - p[i][0]) * t, p[i][1] + (p[i + 1][1] - p[i][1]) * t];
+                const a = P(k / n), b = P((k + 1) / n), [, K] = at(a[0], a[1]);
+                const out = (q, h, o) => [q[0] + nx * o, world.height(q[0], q[1]) + h, q[1] + nz * o];
+                const w = l / n, u = (q, d) => [q === a ? 0 : w / 3, d];
+                K.quad(out(a, -0.15, 0.02), out(b, -0.15, 0.02), out(b, KERB + 0.006, 0.02), out(a, KERB + 0.006, 0.02), u(a, 0), u(b, 0), u(b, 0.09), u(a, 0.09), stone);
+                K.quad(out(a, KERB + 0.006, 0.02), out(b, KERB + 0.006, 0.02), out(b, KERB + 0.006, -0.14), out(a, KERB + 0.006, -0.14), u(a, 0), u(b, 0), u(b, 0.05), u(a, 0.05), stone);
+            }
+        }
+    }
+    const top = new THREE.MeshLambertMaterial({ map: tex.paving, vertexColors: true }), edge = new THREE.MeshLambertMaterial({ map: tex.plaster, vertexColors: true });
+    return [...blocks.values()].flatMap(([M, K]) => [[M, top], [K, edge]]).filter(([m]) => !m.empty).map(([m, mat]) => m.mesh(mat, false));
 }
 
 // Countryside beyond the mapped square: a skirt rising to low hills.

@@ -37,7 +37,12 @@ export function buildProps(world, materials, tex) {
         if (!blocks.has(key)) blocks.set(key, []);
         blocks.get(key).push(t);
     }
-    for (const list of blocks.values()) group.add(crowns(world, list, '#66803f', materials, true));
+    for (const [key, list] of blocks) {
+        const g = crowns(world, list, '#66803f', materials, true), [i, j] = key.split(',');
+        g.name = 'trees';
+        g.userData = { x: (+i + 0.5) * 160, z: (+j + 0.5) * 160 };
+        group.add(g);
+    }
     for (const [x, z, h] of cypress) {
         G.prism(x, y(x, z) + 0.5, z, 0.9, 1.05, h * 0.35, 9, 1.5, rgb('#3f5c30'));
         G.prism(x, y(x, z) + 0.5 + h * 0.35, z, 1.05, 0.05, h * 0.65, 9, 1.5, rgb('#46653a'), 0, false);

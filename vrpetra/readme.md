@@ -4,6 +4,9 @@ A walkable model of Petra in Three.js, for the computer and for VR. Nearly every
 outline at its measured height, with the roof colour seen in the 2024 aerial photo. Streets, pavements, slopes,
 garden walls, trees, palms, pools, lamp posts and fields come from the same official maps.
 
+Doors and windows are cut into the walls, with frames, sills and solid shutters. Roofs have tiled eaves and ridges, and
+pavements stand above the street behind a kerb.
+
 Fronts are different: no map records doors, windows and wall colours. 76 houses around the squares, Carrer Major
 and Carrer de Ciutat, plus the church, the convent and the monument, follow photographs. The other fronts are
 invented, in the styles of the village and to suit the year each house was built.
@@ -47,8 +50,7 @@ the text and the colours. The photographs are from November 2018, so some busine
 `data/overrides.json` also takes a few things the editor does not show: `base` (colour of the painted band at the
 foot of the wall), `face` (side with the main door), `balcony` and `attic` (true or false).
 
-**Detail more of the village.** Houses at the edges have no doors or windows. Enlarge `CORE` in
-`tools/build_data.py`, then:
+**Rebuild the map data.** Only needed after changing `tools/`:
 
 ```
 pip install pyarrow requests numpy scipy pillow shapely pyproj
@@ -62,11 +64,12 @@ python build_data.py       (writes petra.json, ground.png, kerb.png and fields.j
 
 - `src/world.js` map data, terrain height, collisions, street names, places to jump to
 - `src/houses.js` houses from their measured parts: walls, roofs, doors, windows, cables
+- `src/openings.js` walls cut around doors and windows, shutters, balconies
 - `src/church.js` Sant Pere church
 - `src/convent.js` convent church of Sant Bernadí
 - `src/fronts.js` awnings and signs
 - `src/props.js` monument, trees, pools, cafés, garden walls, name plates, lamps
-- `src/ground.js` terrain and street surfaces, sky and light, map drawing
+- `src/ground.js` terrain, street surfaces, raised pavements, sky and light, map drawing
 - `src/textures.js` every texture, painted in code
 - `src/editor.js` house editor
 - `src/main.js` movement, VR, screen
