@@ -52,6 +52,13 @@
         body.vr #hud, body.editing #cross, body.editing #tools { display: none; }
         body.touch #places, body.touch #b-edit, body.touch #tools kbd { display: none; }
 
+        .stick { position: absolute; bottom: 18px; width: 128px; height: 128px; border-radius: 50%; background: rgba(251,243,224,0.3); border: 2px solid rgba(251,243,224,0.75); box-shadow: 0 0 10px rgba(40,25,10,0.3); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+        .stick span { position: absolute; inset: 32px; display: grid; place-items: center; border-radius: 50%; background: rgba(251,243,224,0.88); font-size: 13px; font-weight: 600; pointer-events: none; }
+        .stick.on span { background: var(--green); color: #fff; }
+        #stick-move { left: 18px; }
+        #stick-look { right: 18px; }
+        body:not(.touch) .stick { display: none; }
+
         #editor { position: absolute; right: 14px; bottom: 14px; width: 292px; padding: 16px 18px; border-radius: 14px; background: var(--paper); box-shadow: 0 8px 30px rgba(40,25,10,0.35); }
         #editor h2 { margin: 0 0 2px; font: 600 20px/1.25 Georgia, serif; }
         #editor label { display: grid; grid-template-columns: 78px 1fr; align-items: center; margin-top: 7px; }
@@ -60,6 +67,8 @@
         #ed-info { margin: 0; font-size: 13px; color: #6d5a44; }
         @media (max-height: 640px) { #editor label { margin-top: 4px; } #minimap:not(.big) { width: 130px; height: 130px; } }
         @media (max-width: 760px) { #street { top: auto; bottom: 66px; max-width: 90vw; } #minimap:not(.big) { width: 120px; height: 120px; } #tools button { padding: 8px; } .card { padding: 22px 18px; } }
+        body.touch #street { left: 14px; top: 14px; bottom: auto; transform: none; max-width: calc(100vw - 172px); }
+        @media (orientation: portrait) { .stick { bottom: 76px; } body.touch #toast { bottom: 222px; } }
     </style>
 </head>
 <body>
@@ -70,6 +79,8 @@
     <canvas id="minimap" title="Click to open the map"></canvas>
     <div id="cross"></div>
     <div id="toast"></div>
+    <div id="stick-move" class="stick" role="img" aria-label="Joystick to walk"><span>Move</span></div>
+    <div id="stick-look" class="stick" role="img" aria-label="Joystick to turn the view"><span>Turn</span></div>
     <div id="tools">
         <button id="b-map"><kbd>M</kbd> Map</button>
         <button id="b-fly"><kbd>F</kbd> Fly</button>
@@ -118,6 +129,7 @@
             <li><kbd>E</kbd> edit houses, <kbd>T</kbd> time of day</li>
         </ul>
         <div id="phoneBox" hidden>
+            <p>On screen, the left joystick walks and the right one turns the view. Slide your thumb past the edge of the left one to run.</p>
             <p>In the headset, walk in place to move, or hold the button. Press it twice quickly to jump to the next place.</p>
             <label>Step sensitivity
                 <select id="sens"><option value="0.7">Low</option><option value="1">Normal</option><option value="1.4">High</option></select>

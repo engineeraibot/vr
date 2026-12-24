@@ -3,8 +3,50 @@ const TAP = 0.25, HOLD = 0.3, MOUSE = 0.0022;
 const dz = v => (Math.abs(v) < 0.15 ? 0 : (v - Math.sign(v) * 0.15) / 0.85);
 const pressed = (gp, i) => !!(gp.buttons[i] && gp.buttons[i].pressed);
 
+// A round pad on the screen. x and y go from -1 to 1 (right and down), far is how many radii out the finger is.
+class Stick {
+    constructor(pad) {
+        this.pad = pad;
+        this.knob = pad.firstElementChild;
+        this.id = null;
+        this.set(0, 0);
+        pad.addEventListener('pointerdown', e => {
+            if (this.id !== null) return;
+            e.preventDefault();
+            this.id = e.pointerId;
+            pad.setPointerCapture(e.pointerId);
+            this.follow(e);
+        });
+        pad.addEventListener('pointermove', e => { if (e.pointerId === this.id) this.follow(e); });
+        const release = e => { if (e.pointerId === this.id) this.reset(); };
+        for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(type, release);
+        pad.addEventListener('contextmenu', e => e.preventDefault());
+        addEventListener('blur', () => this.reset());
+    }
+
+    follow(e) {
+        const b = this.pad.getBoundingClientRect(), r = b.width / 2;
+        this.set((e.clientX - b.left - r) / r, (e.clientY - b.top - r) / r);
+    }
+
+    reset() {
+        this.id = null;
+        this.set(0, 0);
+    }
+
+    set(x, y) {
+        const l = Math.hypot(x, y), k = l > 1 ? 1 / l : 1;
+        this.far = l;
+        this.x = x * k;
+        this.y = y * k;
+        this.knob.style.transform = `translate(${this.x * 60}%, ${this.y * 60}%)`;
+        this.pad.classList.toggle('on', this.id !== null);
+    }
+}
+
 export class Input {
-    constructor(canvas, motion) {
+    // pads: the two on-screen joysticks { move, look }
+    constructor(canvas, motion, pads) {
         this.canvas = canvas;
         this.motion = motion;
         this.keys = new Set();
@@ -16,6 +58,9 @@ export class Input {
         this.wheel = 0;
         this.prev = {};
         this.onKey = null;
+        this.holdWalks = true;       // resting a finger on the picture walks: for a phone inside a headset
+        this.move = new Stick(pads.move);
+        this.look = new Stick(pads.look);
 
         addEventListener('keydown', e => {
             if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -62,6 +107,11 @@ export class Input {
         canvas.addEventListener('touchcancel', end);
     }
 
+    releaseSticks() {
+        this.move.reset();
+        this.look.reset();
+    }
+
     tap() {
         const now = performance.now() / 1000;
         this.taps = now - this.lastTap < 0.45 ? 2 : 1;
@@ -86,9 +136,18 @@ export class Input {
             lookX: this.lookX, lookY: this.lookY, wheel: this.wheel, snap: 0, next: false,
         };
         this.lookX = this.lookY = this.wheel = 0;
-        for (const t of this.touches.values()) if (!t.moved && now - t.t0 > HOLD) s.f = 1;
-        if (this.touches.size > 1) s.f = 1;
+        if (this.holdWalks) {
+            for (const t of this.touches.values()) if (!t.moved && now - t.t0 > HOLD) s.f = 1;
+            if (this.touches.size > 1) s.f = 1;
+        }
         if (this.select.down && now - this.select.t0 > HOLD) s.f = 1;
+
+        s.s += dz(this.move.x);
+        s.f -= dz(this.move.y);
+        s.run = Math.max(s.run, Math.min(1, Math.max(0, (this.move.far - 1.3) / 0.5)));      // past the rim: run
+        const curve = v => dz(v) * (0.4 + 0.6 * Math.abs(v));       // gentle near the middle, for aiming
+        s.lookX += curve(this.look.x) * 2.2 * dt;
+        s.lookY += curve(this.look.y) * 1.3 * dt;
 
         let next = false;
         for (const gp of navigator.getGamepads ? navigator.getGamepads() : []) {

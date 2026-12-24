@@ -37,6 +37,9 @@ ngrok http 8000          (only needed for the phone or headset)
 
 The address bar keeps your position, so reloading after a change brings you back to the same spot.
 
+Phone on screen: the left joystick walks and the right one turns the view. Slide your thumb past the edge of the left
+one to run. Dragging on the picture also turns the view.
+
 Phone headset: look around with your head, walk in place to move (jog to run) or hold the button. Press the
 button twice quickly to jump to the next place. If the two images don't line up, change **Lenses** on the first screen.
 
