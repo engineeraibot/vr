@@ -1,0 +1,102 @@
+// Change a house while standing in front of it: floors, wall, shutters, door and roof.
+// Changes are kept in this browser; "Download" gives the file to put in data/overrides.json.
+import * as THREE from 'three';
+import { DOORS, WALLS, defaults } from './houses.js';
+
+const KEY = 'petra.overrides';
+const LABELS = {
+    door: 'Wooden door', persiana: 'Shuttered door', portal: 'Green arched doorway', portalWood: 'Wooden arched doorway', garage: 'Garage', shop: 'Shop window',
+};
+
+export class Editor {
+    constructor(app) {
+        this.app = app;
+        this.active = false;
+        this.house = null;
+        this.saved = { ...app.world.overrides };       // what the file in the project says
+        try { Object.assign(app.world.overrides, JSON.parse(localStorage.getItem(KEY)) || {}); } catch { /* start clean */ }
+        this.panel = document.getElementById('editor');
+        this.outline = new THREE.LineLoop(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xff5a1f, depthTest: false, transparent: true }));
+        this.outline.renderOrder = 10;
+        this.outline.frustumCulled = false;
+        this.outline.visible = false;
+        app.scene.add(this.outline);
+        this.ray = new THREE.Raycaster();
+
+        const opts = (id, list) => { document.getElementById(id).innerHTML = list.map(([v, t]) => `<option value="${v}">${t}</option>`).join(''); };
+        opts('ed-floors', [1, 2, 3, 4].map(v => [v, v]));
+        opts('ed-wall', Object.keys(WALLS).map(v => [v, v]));
+        opts('ed-shutters', [['green', 'Green'], ['brown', 'Brown']]);
+        opts('ed-door', DOORS.map(v => [v, LABELS[v]]));
+        opts('ed-roof', [['tiled', 'Tiled'], ['flat', 'Flat terrace']]);
+        for (const f of ['floors', 'wall', 'shutters', 'door', 'roof']) {
+            document.getElementById('ed-' + f).onchange = e => this.change(f, f === 'floors' ? +e.target.value : e.target.value);
+        }
+        document.getElementById('ed-reset').onclick = () => {
+            if (!this.house) return;
+            delete this.app.world.overrides[this.house.id];
+            this.apply();
+        };
+        document.getElementById('ed-close').onclick = () => this.toggle(false);
+        document.getElementById('ed-save').onclick = () => this.download();
+    }
+
+    toggle(on = !this.active) {
+        this.active = on;
+        if (on && document.pointerLockElement) document.exitPointerLock();
+        this.panel.hidden = !on;
+        document.body.classList.toggle('editing', on);
+        this.select(null);
+        if (on) this.pick(0, 0);
+    }
+
+    // x, y: position on the screen from -1 to 1
+    pick(x, y) {
+        const app = this.app;
+        app.camera.updateWorldMatrix(true, false);
+        this.ray.setFromCamera(new THREE.Vector2(x, y), app.camera);
+        this.ray.far = 200;
+        const hit = this.ray.intersectObject(app.houses.group, true)[0];
+        this.select(hit ? app.houses.at(hit.point.x, hit.point.z) : null);
+    }
+
+    select(b) {
+        this.house = b;
+        document.getElementById('ed-form').hidden = !b;
+        document.getElementById('ed-none').hidden = !!b;
+        this.outline.visible = !!b;
+        if (!b) return;
+        this.outline.geometry.dispose();
+        this.outline.geometry = new THREE.BufferGeometry().setFromPoints(b.pts.map(p => new THREE.Vector3(p[0], b.top + 0.1, p[1])));
+        const st = this.app.houses.style(b);
+        for (const f of ['floors', 'wall', 'shutters', 'door', 'roof']) document.getElementById('ed-' + f).value = st[f];
+        const street = this.app.world.streetAt((b.front.a[0] + b.front.b[0]) / 2, (b.front.a[1] + b.front.b[1]) / 2);
+        document.getElementById('ed-name').textContent = b.n || street || 'House';
+        document.getElementById('ed-info').textContent = `${Math.round(b.area)} m² on the ground · ${b.f ? 'floors from the map' : 'floors estimated'}`;
+        document.getElementById('ed-id').textContent = b.id;
+    }
+
+    change(field, value) {
+        const b = this.house, all = this.app.world.overrides;
+        if (!b) return;
+        const o = { ...(all[b.id] || {}), [field]: value };
+        if (defaults(b)[field] === value) delete o[field];
+        if (Object.keys(o).length) all[b.id] = o; else delete all[b.id];
+        this.apply();
+    }
+
+    apply() {
+        this.app.houses.rebuild(this.house);
+        this.app.renderer.shadowMap.needsUpdate = true;
+        try { localStorage.setItem(KEY, JSON.stringify(this.app.world.overrides)); } catch { /* storage is full or blocked */ }
+        this.select(this.house);
+    }
+
+    download() {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(this.app.world.overrides, null, 1)], { type: 'application/json' }));
+        a.download = 'overrides.json';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    }
+}
