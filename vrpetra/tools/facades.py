@@ -58,10 +58,13 @@ class Village:
         self.buildings = {b['id']: b for b in data['buildings'] if not b.get('k')}
         self.seen = load('data', 'overrides.json')
         self.found = load('tools', 'numbers.json')         # houses that are missing from the plots of the map
-        self.plots = []
+        self.plots, self.years = [], {}
         for f in load('tools', 'cache', 'plots.json'):
+            self.years[f['attributes']['ref_catast']] = f['attributes']['antigu']
             ring = [TO_VILLAGE(*c[:2]) for c in f['geometry']['rings'][0]]
             self.plots.append((f['attributes']['ref_catast'], Polygon(ring).buffer(0)))
+        for ref, ring in load('tools', 'plots.json').items():         # traced from the town plan of 2024
+            self.plots.append((ref, Polygon(ring).buffer(0)))
         self.tree = STRtree([p for _, p in self.plots])
         self.built = STRtree([Polygon(points(v)).buffer(0) for b in self.buildings.values() for v in b['v']])
 
@@ -200,6 +203,7 @@ def main():
         if not walls:
             continue
         groups, note = fronts(walls), notes.get(key)
+        year = village.buildings[walls[0][0]].get('y') or village.years.get(key)
         pairs = match(groups, note['fronts'], village.floors) if note else []
         doubts = [(g, village.doubt(g, rows) or village.clash(walls, note['style'])) for g, rows in pairs]
         if any(why for _, why in doubts):
@@ -208,16 +212,16 @@ def main():
             pairs, note = [], None
             count['photo that does not fit'] += 1
         for g, rows in pairs:
-            done.append({**g, 'pots': note['pots'], 'style': note['style'], 'rows': rows, 'floors': village.floors(g['walls'])})
+            done.append({**g, 'year': year, 'pots': note['pots'], 'style': note['style'], 'rows': rows, 'floors': village.floors(g['walls'])})
         count['photo' if pairs else 'plot without photo' if len(key) == 14 and '-' not in key else 'no plot'] += 1
         for g in groups:
             if not any(g is h for h, _ in pairs):
-                todo.append({**g, 'style': note and note['style'], 'floors': village.floors(g['walls'])})
+                todo.append({**g, 'year': year, 'style': note and note['style'], 'floors': village.floors(g['walls'])})
         if note:
             for w in walls:
                 styles.setdefault(w[0], note['style'])
 
-    # the rest: a similar front nearby, not the same one twice in a row
+    # the rest: a similar front nearby, of about the same age, not the same one twice in a row
     rnd, used = random.Random(1), []
     for t in todo:
         near = []
@@ -227,7 +231,8 @@ def main():
                 continue
             far = math.dist(d['mid'], t['mid'])
             again = sum(1 for o, m in used if o is d and math.dist(m, t['mid']) < 90)
-            near.append((far + 60 * abs(d['floors'] - t['floors']) + 80 * abs(stretch - 1) + 150 * again + 25 * rnd.random(), id(d), d))
+            age = min(60, abs(d['year'] - t['year'])) if d['year'] and t['year'] else 0
+            near.append((far + age + 60 * abs(d['floors'] - t['floors']) + 80 * abs(stretch - 1) + 150 * again + 25 * rnd.random(), id(d), d))
         d = min(near)[2] if near else None
         if not d:
             count['walls left to the rules'] += 1

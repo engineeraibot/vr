@@ -67,6 +67,7 @@ Then run `python tools/facades.py`, which writes `data/facades.json`.
 
 Some houses are missing from the plots of the map. `tools/numbers.json` gives the reference of 80 of them, worked out
 from the numbers of the houses on both sides (between 07 and 09 stands 08). If one of them looks wrong, delete its line.
+`tools/plots.json` holds the outline and reference of 98 more plots, traced from the town plan and numbered in the same way.
 
 **Shops and bars.** `data/fronts.json` lists the awnings and signs: which house, which side of it (N, E, S, W),
 the text and the colours. The photographs are from November 2018, so some businesses may have changed.
@@ -107,6 +108,7 @@ python facades.py          (writes facades.json from readings.txt)
 - Aerial photo (roof colours, trees, fields): PNOA 2024,
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) scne.es
 - Terrain: MDT05, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) scne.es
+- Outlines of missing plots: plan PI-04 of the draft special plan for the historic centre, Ajuntament de Petra, 2024
 - Streets, names and the remaining buildings: © OpenStreetMap contributors (ODbL), through Overture Maps Foundation,
   with some buildings from © Instituto Geográfico Nacional de España and Microsoft
 - Photographs were used only as a visual reference; none are included. House fronts: facade photos of the Dirección
