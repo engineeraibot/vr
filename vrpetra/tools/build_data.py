@@ -165,7 +165,14 @@ def main():
 
     carriage = unary_union([ln.buffer(ROAD_HALF.get(c, 3.6), cap_style='flat' if c == 'footway' else 'round') for ln, c, _ in roads])
     # Fill the slivers between the road and the house fronts, then cut the houses out.
-    public = unary_union([carriage] + plazas)
+    # Car parks, street trees and hedges read off the aerial photo by hand
+    with open(os.path.join(HERE, 'streets.json')) as f:
+        seen = json.load(f)
+    blocks = unary_union(official.polygons_of('Illa', 'Voravia')).buffer(0.3).buffer(-0.3).intersection(AREA)
+    not_street = [Point(p) for p in seen['not_street']]
+    bays = [p for p in official.roadway(blocks, unary_union([carriage] + plazas), built) if not any(p.contains(q) for q in not_street)]
+    parks = [Polygon(p) for p in seen['car_parks']]
+    public = unary_union([carriage] + plazas + bays + parks)
     near = public.buffer(3)
     closed = unary_union([public, built.intersection(near.buffer(6))]).buffer(1.6, join_style='mitre').buffer(-1.6, join_style='mitre')
     street = unary_union([public, closed.intersection(near)]).difference(built).buffer(-0.05).buffer(0.05)
@@ -299,9 +306,17 @@ def main():
     # ------------------------------------------------ trees, pools, benches
     trees = official.trees(built.buffer(-0.5))
     palms = [(x, y) for x, y, _ in official.points('PALMER') if max(abs(x), abs(y)) < HALF - 5 and any(math.dist((x, y), t[:2]) < t[2] + 1 for t in trees)]
+    # most palms of the 2004 survey have since given way to round-headed trees
+    palms = [p for p in palms if all(math.dist(p, q[:2]) > q[2] for q in seen['not_palms'])] + [tuple(p) for p in seen['palms']]
     lanes = street.buffer(-1.2)
     prepare(lanes)
-    trees = [t for t in trees if not lanes.contains(Point(t[:2])) or any(p.contains(Point(t[:2])) for p in plazas)]
+    # In a street, a small green spot is as likely a car or a shadow
+    cars = seen['not_trees']
+    trees = [t for t in trees if not lanes.contains(Point(t[:2])) or any(p.contains(Point(t[:2])) for p in plazas)
+             or t[2] > 1.6 and all(math.dist(t[:2], c) > 2 for c in cars)]
+    lawns = unary_union([Polygon(p) for p in seen['green_floors']])
+    trees = [t for t in trees if not lawns.contains(Point(t[:2]))]
+    trees = [t for t in trees if all(math.dist(t[:2], a[:2]) > a[2] for a in seen['trees'])] + [tuple(a) for a in seen['trees']]
     trees = [t for t in trees if all(math.dist(t[:2], p) > 2 for p in palms)]
     pools = [p for p in official.polygons_of('Piscina', 'Safareig') if AREA.contains(p) and p.area > 5 and not p.intersects(street)]
     benches = [(x, y, a) for x, y, a in official.points('BANCO')]
@@ -347,7 +362,6 @@ def main():
     rgb = np.stack([field(street, 4), field(paved, 4), field(built, 4)], -1)
     Image.fromarray((rgb * 255).round().astype('uint8')).save(os.path.join(OUT, 'ground.png'))
     # Kerbs: the surveyed edge of each block, pavement included
-    blocks = unary_union(official.polygons_of('Illa', 'Voravia')).buffer(0.3).buffer(-0.3).intersection(AREA)
     Image.fromarray((field(blocks, 4) * 255).round().astype('uint8')).save(os.path.join(OUT, 'kerb.png'))
     # Raised pavements, and the kerb along the roadway with the pavement on its left
     pavement = blocks.intersection(street).difference(unary_union([built, paved.buffer(0.15)])).buffer(-0.12, join_style='mitre').buffer(0.12, join_style='mitre')
@@ -374,6 +388,7 @@ def main():
         'pavement': [[cm(r.coords[:-1]) for r in [p.exterior, *p.interiors]] for p in pavement],
         'kerbs': kerbs,
         'walls': walls,
+        'hedges': [cm(h) for h in seen['hedges']],
         'signs': [[*cm([s[:2]]), round(s[2], 3), round(s[3], 3), s[4]] for s in signs],
         'lamps': [[*cm([s[:2]]), round(s[2], 3), round(s[3], 3)] for s in lamps],
         'posts': cm(posts),

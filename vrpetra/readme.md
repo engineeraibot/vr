@@ -72,6 +72,10 @@ from the numbers of the houses on both sides (between 07 and 09 stands 08). If o
 `tools/colours.json` holds the colour of the wall and the shutters of each property, measured in its photo by
 `tools/colours.py`. Photos differ in light, so each colour is drawn towards what is usual for that kind of wall.
 
+`tools/streets.json` holds what was read by hand off the 2024 aerial photo for the streets: car parks, street trees, hedges,
+and green or dark spots that are not trees (the football pitch, parked cars). Parking bays and widenings are found
+automatically: ground that the survey leaves outside every block and that the photo shows as grey as a street.
+
 `tools/added.json` holds the houses built since the 2004 survey, traced from the 2024 aerial photo. Their heights are
 estimates. After changing it, run `build_data.py` and `facades.py`.
 

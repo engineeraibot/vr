@@ -4,10 +4,10 @@ import math
 import os
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from pyproj import Transformer
 from scipy.ndimage import binary_opening, distance_transform_edt, gaussian_filter, map_coordinates, maximum_filter
-from shapely import STRtree, contains_xy, prepare
+from shapely import STRtree, contains_xy, prepare, unary_union
 from shapely.geometry import LineString, Point, Polygon
 
 Image.MAX_IMAGE_PIXELS = None
@@ -148,6 +148,24 @@ class Official:
                 yield Polygon(self.xy(ring)).buffer(0), f['attributes']['antigu']
 
     # ------------------------------------------------ trees seen in the photo: (x, y, radius)
+    def roadway(self, blocks, street, built):
+        """Open ground beside the streets that the survey leaves outside every block: parking bays,
+        widenings and lanes. The photo has to show it as grey as a street, not as earth or plants."""
+        out = []
+        rest = blocks.buffer(14).buffer(-14).difference(unary_union([blocks, street, built])).buffer(-0.3).buffer(0.3)
+        for p in getattr(rest, 'geoms', [rest]):
+            if p.area < 6 or p.distance(street) > 0.7:
+                continue
+            x0, y0, x1, y1 = p.bounds
+            k, i, j = self.scale, int((self.half - y1) * self.scale), int((x0 + self.half) * self.scale)
+            mask = Image.new('1', (int((x1 - x0) * k) + 2, int((y1 - y0) * k) + 2))
+            ImageDraw.Draw(mask).polygon([((x - x0) * k, (y1 - y) * k) for x, y in p.exterior.coords], fill=1)
+            im = self.photo[i:i + mask.height, j:j + mask.width].astype(int)
+            r, g, b = im[np.asarray(mask)[:im.shape[0], :im.shape[1]]].T
+            if len(r) and ((r - b < 24) & (2 * g - r - b < 9)).mean() > 0.6:
+                out.append(p.buffer(0.4))
+        return out
+
     def trees(self, built):
         k = self.scale / 2
         im = self.photo.reshape(len(self.photo) // 2, 2, len(self.photo) // 2, 2, 3).mean((1, 3))

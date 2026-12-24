@@ -49,6 +49,12 @@ export function buildProps(world, materials, tex) {
         P.prism(x, y(x, z) - 0.2, z, 0.16, 0.16, 1, 6, 1, WOOD);
     }
 
+    // ---- clipped hedges along the old railway line
+    for (const w of world.data.hedges || []) {
+        const p = toPoints(w);
+        for (let i = 0; i + 1 < p.length; i++) gardenWall(world, G, p[i], p[i + 1], 0.85, 0.9, rgb('#56703a'));
+    }
+
     // ---- garden walls
     for (const w of world.data.walls) {
         const p = toPoints(w);
