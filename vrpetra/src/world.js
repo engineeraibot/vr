@@ -20,13 +20,15 @@ export class World {
             i.onerror = () => fail(new Error(src + ' could not be loaded'));
             i.src = src;
         });
-        const [data, overrides, fronts, img, kerb, fields] = await Promise.all([
+        const [data, overrides, fronts, facades, img, kerb, fields] = await Promise.all([
             fetch('./data/petra.json').then(r => r.json()),
             fetch('./data/overrides.json').then(r => r.json()).catch(() => ({})),
             fetch('./data/fronts.json').then(r => r.json()).catch(() => []),
+            fetch('./data/facades.json').then(r => r.json()).catch(() => ({ houses: {}, fronts: [], doubtful: [] })),
             image('./data/ground.png'), image('./data/kerb.png'), image('./data/fields.jpg'),
         ]);
         const world = new World(data, overrides, fronts, img);
+        world.facades = facades;
         world.kerbImage = kerb;
         world.kerb = pixels(kerb);
         world.fieldImage = fields;

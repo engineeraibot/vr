@@ -1,25 +1,34 @@
 // Builds the houses from their real outlines. Number of floors, colours and doors are chosen by
-// rules (seeded by the house id) unless data/overrides.json or the editor says otherwise.
+// rules (seeded by the house id) unless data/facades.json (read from photos of each house), data/overrides.json
+// or the editor says otherwise.
 import * as THREE from 'three';
 import { Mesher, rgb } from './build.js';
 import { rng, toPoints } from './world.js';
 import { tileRect } from './textures.js';
-import { Facade, opening } from './openings.js';
+import { Facade, PAINT, opening } from './openings.js';
+import { FacadePlans } from './plans.js';
 
 export const WALLS = {
-    'Sandstone': { mat: 'stone', color: '#f0dcb4' },
-    'Golden stone': { mat: 'stone', color: '#e8c893' },
-    'Old brown stone': { mat: 'stone', color: '#cdb48c' },
-    'Rubble stone': { mat: 'rubble', color: '#e2cba2' },
+    'Sandstone': { mat: 'stone', color: '#eedfc2' },
+    'Golden stone': { mat: 'stone', color: '#e6cda2' },
+    'Old brown stone': { mat: 'stone', color: '#ccb796' },
+    'Rubble stone': { mat: 'rubble', color: '#ecdfc4' },
     'Cream plaster': { mat: 'plaster', color: '#f7ecd2' },
     'White plaster': { mat: 'plaster', color: '#f4efe2' },
-    'Ochre plaster': { mat: 'plaster', color: '#ecca90' },
+    'Yellow plaster': { mat: 'plaster', color: '#ebd8aa' },
+    'Ochre plaster': { mat: 'plaster', color: '#e6c48e' },
     'Tan plaster': { mat: 'plaster', color: '#d2b48e' },
     'Pink plaster': { mat: 'plaster', color: '#e4b99c' },
     'Grey cement': { mat: 'plaster', color: '#c9c4b8' },
 };
 export const DOORS = ['door', 'persiana', 'portal', 'portalWood', 'garage', 'shop', 'glassDoor', 'shopArch'];
-export const SHUTTERS = ['green', 'brown', 'blue'];
+export const SHUTTERS = Object.keys(PAINT);
+// Lower part of the wall in another material
+const BASES = {
+    stone: { mat: 'stone', color: '#e6d2a8' }, rubble: { mat: 'rubble', color: '#e8d6b0' },
+    grey: { mat: 'plaster', color: '#b7b3a9' }, dark: { mat: 'plaster', color: '#7c7b79' },
+    tan: { mat: 'plaster', color: '#a98a68' }, cream: { mat: 'plaster', color: '#eadcbb' }, white: { mat: 'plaster', color: '#efece2' },
+};
 export const FLOOR_H = 3.15;
 const CHUNK = 120;
 const FAR_CHUNK = 320;
@@ -67,6 +76,7 @@ export class Houses {
         this.group = new THREE.Group();
         this.chunks = new Map();
         this.byId = new Map();
+        this.plans = new FacadePlans(world);
         for (const b of world.data.buildings) {
             if (b.k) continue;                     // modelled by hand
             let best = -1;
@@ -102,8 +112,11 @@ export class Houses {
         }
     }
 
+    // What the house looks like before anybody changes it in the editor.
+    defaults(b) { return { ...defaults(b), ...this.plans.style(b.id) }; }
+
     style(b) {
-        return { ...defaults(b), ...(this.world.overrides[b.id] || {}) };
+        return { ...this.defaults(b), ...(this.world.overrides[b.id] || {}) };
     }
 
     // Frames, shutters and eaves far away cost a lot and can hardly be seen: switch them off.
@@ -142,7 +155,9 @@ export class Houses {
         c.group.clear();
         c.fine = [];                               // small parts, left out from far away
         const out = { stone: new Mesher(), rubble: new Mesher(), plaster: new Mesher(), tiles: new Mesher(), openings: new Mesher(), eaves: new Mesher(), sills: new Mesher(), leaves: new Mesher() };
-        for (const b of c.list) this.house(b, this.style(b), out);
+        out.taken = [];                            // places along the walls where there is a door or window
+        for (const b of c.list) { out.taken.length = 0; this.house(b, this.style(b), out); }
+        delete out.taken;
         for (const k in out) {
             if (out[k].empty) continue;
             const m = out[k].mesh(this.materials[{ eaves: 'tiles', sills: 'plaster', leaves: 'openings' }[k] || k]);
@@ -162,6 +177,7 @@ export class Houses {
         const W = this.world;
         const P = v.pts, n = P.length, main = v === b.main;
         const r = rng(b.id + 'x' + b.v.indexOf(v));
+        st = { ...st, ...this.plans.style(b.id, b.v.indexOf(v)), ...own };
         const wall = v.s && !this.world.overrides[b.id] ? WALLS[r() < 0.5 ? 'Grey cement' : 'Rubble stone'] : WALLS[st.wall] || WALLS.Sandstone;
         const shade = 0.9 + rng(b.id + 'x')() * 0.2;
         const col = rgb(wall.color, shade);
@@ -192,7 +208,7 @@ export class Houses {
         const parapet = flat ? 0.45 : 0;
         // The measured height is the top of the roof; a changed number of floors in the editor replaces it.
         const rise = slope * (D < 5 ? D : (d1 - d0) / 2) + parapet;
-        const changed = own.floors && own.floors !== (v.f || defaults(b).floors) && !v.s;
+        const changed = own.floors && own.floors !== (v.f || this.defaults(b).floors) && !v.s;
         const H = changed ? g0 + own.floors * FLOOR_H + 0.4 : Math.max(g0 + v.tall - rise, Math.max(...ground) + 1.9);
         const floors = changed ? own.floors : v.f || Math.min(4, Math.max(1, Math.round((H - g0) / 3)));
         if (main) {
@@ -203,7 +219,10 @@ export class Houses {
 
         const [doorPart, doorWall] = this.doorEdge(b, st.face), door = doorPart === v ? doorWall : -1;
         const foot = st.base ? 1.05 : 0.55;
-        const s = { plaster: 3, rubble: 2.6 }[wall.mat] || 4;
+        const size = { plaster: 3, rubble: 2.6, stone: 4 }, s = size[wall.mat];
+        const foundation = st.base && (BASES[st.base] || { mat: 'plaster', color: st.base });
+        // frames: sandstone on stone walls, sandstone, cement or whitewash on plastered ones
+        const frame = rgb(wall.mat !== 'plaster' || shade > 1.03 ? '#e6d2a8' : shade > 0.965 ? '#dcd6c8' : '#f1ece0', 0.95);
         const ridge = [];                            // where the walls cross the ridge of the roof
         const detailed = b.c && !v.s;
         for (let i = 0; i < n; i++) {
@@ -217,11 +236,12 @@ export class Houses {
             // Party walls too start at the ground: the map leaves slits between some houses.
             // A darker band at the foot of the others: rising damp and dust.
             const band = detailed && v.e[i] !== 'p';
-            F.wall(base, st.base ? out.plaster : base, low, s, st.base ? 3 : s, col,
-                band ? st.base ? rgb(st.base, shade) : col.map(k => k * 0.8) : null, holes);
+            F.wall(base, foundation ? out[foundation.mat] : base, low, s, foundation ? size[foundation.mat] : s, col,
+                band ? foundation ? rgb(foundation.color, shade) : col.map(k => k * 0.8) : null, holes);
             for (const h of holes) {
-                F.back(out.openings, h);
-                F.detail(out.sills, out.leaves, h, col, r);
+                if (h.y0 < g0 + 1.4) out.taken.push({ wall: p, x0: h.a, x1: h.b });
+                F.back(out.openings, h, col);
+                F.detail(out.sills, out.leaves, h, col, r, frame);
             }
         }
 
@@ -267,6 +287,7 @@ export class Houses {
                 const y0 = roofY(p), y1 = roofY(q);
                 if (Math.max(y0, y1) < H + 0.5) this.eave(out, p, q, nx, nz, y0, y1, slope, l, col, shade);
             }
+            if (v.e[i] === 's' && l > 3) this.meter(out, P, i, l, ux, uz, r);
             if (v.e[i] === 's' && l > 3 && H - g0 > 4.4) this.cable(out, p, l, ux, uz, nx, nz, roofY(p), r);
             if (!flat && !parallel) this.verge(out, p, q, nx, nz, roofY, mid, depth, shade);
         }
@@ -317,6 +338,14 @@ export class Houses {
         T.tri(dn(b), B, b, [0, 0], [0.2, 0.05], [0, 0.05], dark);
     }
 
+    // The small metal doors of the water and electricity meters.
+    meter(out, P, i, l, ux, uz, r) {
+        const s = l * (0.08 + r() * 0.84), [x, z] = [P[i][0] + ux * s, P[i][1] + uz * s], w = 0.34 + r() * 0.2;
+        if (out.taken.some(h => h.x0 < s + w && h.x1 > s - w && h.wall === P[i])) return;
+        const c = r() < 0.7 ? [0.42, 0.43, 0.42] : [0.6, 0.57, 0.48];
+        out.sills.box(x, this.world.height(x, z) + 0.42 + r() * 0.35, z, w, w * 0.72, 0.05, 3, c, Math.atan2(-uz, ux));
+    }
+
     // The electricity cable every street front carries, and now and then a downpipe.
     cable(out, p, l, ux, uz, nx, nz, top, r) {
         const W = this.world, M = out.sills, dark = [0.13, 0.13, 0.13], n = Math.ceil(l / 5);
@@ -324,7 +353,9 @@ export class Houses {
         const at = (t, sag, up, o) => [p[0] + ux * l * t + nx * o, y(t) - sag + up, p[1] + uz * l * t + nz * o];
         for (let i = 0; i < n * 2; i++) {
             const a = i / (n * 2), b = (i + 1) / (n * 2), s0 = i % 2 ? 0.07 : 0, s1 = i % 2 ? 0 : 0.07;
-            M.quad(at(a, s0, -0.013, 0.05), at(b, s1, -0.013, 0.05), at(b, s1, 0.013, 0.05), at(a, s0, 0.013, 0.05), [0, 0], [0.1, 0], [0.1, 0.1], [0, 0.1], dark);
+            for (const [y0, y1] of [[-0.017, 0.017], [-0.07, -0.05]]) {
+                M.quad(at(a, s0, y0, 0.05), at(b, s1, y0, 0.05), at(b, s1, y1, 0.05), at(a, s0, y1, 0.05), [0, 0], [0.1, 0], [0.1, 0.1], [0, 0.1], dark);
+            }
         }
         if (r() < 0.45) {
             const s = 0.18, x = p[0] + ux * s + nx * 0.07, z = p[1] + uz * s + nz * 0.07, g = W.height(x, z);
@@ -335,6 +366,9 @@ export class Houses {
 
     // Chooses the doors and windows of one wall.
     openings(b, v, st, floors, i, F, H, g0, isFront, out) {
+        const plan = this.plans.wall(b.id, b.v.indexOf(v), i);
+        const own = this.world.overrides[b.id] || {};
+        if (plan && !own.floors) return this.plans.openings(plan, F, st, own.door, isFront, out);
         const r = rng(b.id + 'e' + i + 'v' + b.v.indexOf(v));
         const street = v.e[i] === 's', l = F.l, list = [];
         const cols = Math.max(1, Math.round((l - 0.6) / 3.3));
@@ -350,8 +384,7 @@ export class Houses {
             for (let f = 0; f < floors; f++) {
                 const y = g0 + f * FLOOR_H + 0.12;
                 if (f === 0 && c === doorCol) {
-                    const type = st.door === 'garage' && st.shutters === 'brown' ? 'garageBrown' : st.door;
-                    const h = opening(type, s, gy, st.shutters, room);
+                    const h = opening(st.door, s, gy, st.shutters, room);
                     h.y0 = Math.max(F.ground(h.a), F.ground(h.b)) + 0.06;
                     list.push(h);
                     continue;
