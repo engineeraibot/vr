@@ -12,7 +12,7 @@ const WALL = {
     y: ['Yellow plaster'], o: ['Ochre plaster'], t: ['Tan plaster'], p: ['Pink plaster'], g: ['Grey cement'],
 };
 const SHUTTER = { g: 'green', b: 'brown', u: 'blue', d: 'black', w: 'white', y: 'natural', l: 'turquoise', r: 'red', e: 'grey', c: 'cream' };
-const BASE = { a: 'grey', g: 'grey', d: 'dark', s: 'stone', S: 'stone', r: 'rubble', R: 'rubble', t: 'tan', c: 'cream', w: 'white', y: '#d9b36a', p: '#d79a7c' };
+const BASE = { a: 'grey', g: 'grey', d: 'dark', s: 'stone', S: 'stone', r: 'rubble', R: 'rubble', t: 'tan', c: 'cream', w: 'white', y: '#d9b36a', p: '#d79a7c', u: '#2f5d8c' };
 const KIND = {
     0: { W: 'window', w: 'glass', n: 'attic', D: 'door', R: 'persiana', P: 'portalWood', A: 'portal', a: 'gate', G: 'garage', M: 'roller', S: 'shop', B: 'persiana', L: 'persiana', O: 'porch' },
     1: { W: 'window', w: 'glass', n: 'attic', D: 'window', R: 'persiana', P: 'glass', A: 'open', a: 'glass', G: 'open', M: 'open', S: 'glass', B: 'persiana', L: 'persiana', O: 'open' },

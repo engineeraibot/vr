@@ -1,6 +1,7 @@
 # Fronts read from the photos of the Catastro: reference, wall, shutters, base, floors from the ground up (see readme.md)
 000501800ED08D r r - .W.O/.W.
 002500600ED08F s e - ./.
+0049101ED0894N g e - .G.|.W.W....
 0049102ED0894N r u - W.Da/W..n
 0049103ED0894N w d a M.P.W/W.W.W
 0049104ED0894N r g - WRW/n..n
@@ -9,6 +10,8 @@
 0049109ED0894N w b - G.G.G/.B.B/w.w.w
 0049111ED0894N p b a .R.W/W.W.W
 0049112ED0894N o g - .W.R/.W.W
+0049113ED0894N g d - D.G
+0049114ED0894N s b - .w.|...S..../.W.|...W....
 0049116ED0894N g d - DnM/..W/.w
 0049118ED0894N s d - D.....
 0049119ED0894N s b - W.S../W.w.
@@ -29,11 +32,14 @@
 0050008ED0895S g e d M..W.W..D.
 0050009ED0895S o d a D..D./.LLL
 0050010ED0895S p d a W.R.W.S.M/W.W.W/n.n..
+0050011ED0895S s g - .W.R..G./.n.n...W.
 0050012ED0895S s g - ...G..W../n...n...n
+0050013ED0895S c b a G/W
 0050014ED0895S y g a .R.W/.W.W
 0050015ED0895S c b - .W.R./.n.n.
 0050016ED0895S s r - .W.R/.W.W
 0050017ED0895S g d - M..n./..W../.....
+0050102ED0895S s d - D.n..G./.n...n..
 0050103ED0895S r b - ..W..R./..n..n.
 0050104ED0895S w d c G..D..W/W..W..W
 0050105ED0895S c b R .P.n.G...|W/..W.B.W.B|W
@@ -42,6 +48,7 @@
 0050109ED0895S w r R A..W/...W
 0050110ED0895S g d - P.W|W.W/W.W|W.W
 0051802ED0895S w d a w..A..D/.LLLL./.LLLL.
+0051803ED0895S y d - .M.M...../.W.W.W...
 0051804ED0895S c y a W.R|../w.w|../w.w|..
 0051805ED0895S t d t .P./.w./.n.
 0051806ED0895S s e - .G/.W
@@ -50,15 +57,22 @@
 0051810ED0895S c b a ..W..|./.B...|B
 0051811ED0895S g e - ..G..D.
 0051813ED0895S c d - .G.D/LLLL/LLLL
+0052006ED1805S c d t .....a.W/.W..W..W
 0052009ED1805S c b - .A.O/B.W
 0052010ED1805S c b R PG/LL/LL
 0053002ED1805S t g - S.S/LL/LL
 0053003ED0895S y d - W..D.W|..W.W/OO.LLL|LL..W
+0053006ED0895S s b - G.n
 0053007ED0895S p g - WRMR/WB.W
+0053008ED0895S s e - .G...D
+0053009ED0895S s d - .D.......
 0053010ED0895S o d S a.A./wwww/wwww
 0053012ED0895S o d - OOO.W/OOO.W
+0054202ED0895S s e - D...M..
+0054203ED0895S s y - .n..a...W.
 0054204ED0895S w b s .W.R.M/.W.B.W
 0054205ED0895S w e - W.R.W/W.n.W.W
+0054206ED0895S g e - ..G
 0054207ED0895S o d - WRW/W.B.W
 0055501ED1805S w b - .A.A/.B.B
 0055504ED1805S y b a .W.R.W|..W/W.W.W.W|...
@@ -73,29 +87,42 @@
 0055978ED1805N o d a W.D.W|.../WBnBW|.w.
 0056001ED1805S w d - G.A.wwww.W.W/W.W.LLL.W.W/w.w.www.w.w
 0056007ED1805S y b - www.D.G/W.W.W.W
+0056009ED1805S s e - .....G.
+0056010ED1805S c g - M..R...W/W..W...W
 0056014ED1805S c d s D.W.W
 0056016ED1805S s d - .....|n.MW/.....|..B.
 0056017ED1805S p d a W.W.W|D.W/W.W.WW|B..
 0149011ED1804N w b a W.W.D|DW.W/LLLL|LLL/LLLL|LLL
 0151302ED1805S w y - G.w..w/OOO...
 0151303ED1805S c g S W.O.D/W.w.B
+0151305ED1805S s e - ...n.G.....
 0151308ED1805S c d R A.P/LLL/LLL
 0151309ED1805S o g a DwWW|w/BwLLL|L/w.w.w|.
+0151310ED1805S g e - .G...M.
+0151311ED1805S s e - ..D..G
+0151312ED1805S s e - .M..M.
 0152002ED1805S t b - ..OO..|../OO.W.W|W.W
+0152003ED1805S w d a G.n..G...
 0152004ED1805S w b a D..G.G.n/..OOOO
 0152005ED1805S c b s D...|w/W..B|W
 0152006ED1805S s g - W.G.n.WG.W.W/....W.B.W.W/....OOO....
 0152015ED1805S s g - ..G..D
 0152016ED1805S s g - W.R.W./...OOO
+0152104ED1805S c w - G....M.
+0152105ED1805S s d - ...D
+0152106ED1805S r b - .W.P..W.n
 0152107ED1805S w e t G.D.w/B...B
 0152108ED1805S c g - D..W.G/w.LLLL/w.LLLL
 0152109ED1805S c d a W.G.W.W|D/W.W.W.W|B/w.w.w.w|B
 0152110ED1805S w b a .G.Dw/.LLL
+0152111ED1805S s e - .M..G.
+0152112ED1805S w d d .w..S../.w...w.
 0152113ED1805S c d - WW.RW|W.w/W.W.BW|w.w/....www|...
 0152114ED1805S w b - W.|WDOO/W.|W.W.W
 0152801ED1805S p g - .G./.W.
 0152802ED1805S s b - G.R.W/W.W.W
 0152803ED1805S g d a M..W.R.W/...w.w.w
+0152806ED1805S c e a .G....
 0153003ED1805S y d g W.D..SS/W.W..W.W
 0153005ED1805S w d a R.nW../wB.w..
 0154005ED1805S p g - nD.G.D/n.R.W
@@ -107,8 +134,10 @@
 0154804ED1805S w d - ..M..W/.LLwww/.LLLLL
 0154809ED1805S w d t OO.D.|.W.
 0154810ED1805S w b t WSSS|SS.W/W.W.W|W.W
+0154812ED1805S s e - ..M...G..../..n...n...n
 0154813ED1805S y b a W.R.M/W..W.
 0154814ED1805S s g - w..R.R.W/n........
+0154815ED1805S s d - .W...a..W........./..n......n........
 0154817ED1805S w e - .WW.W.WD
 0250003ED1805S c g - W.D..R|../W.B.B.|..
 0250009ED1805S p d - P.W.W.G./w.W.W.www
@@ -140,12 +169,14 @@
 9550013ED0895S s g - ..G.......
 9550014ED0895S g b s MR.W/w.W.W
 9550015ED0895S w d s GG..W.W..D|./...n....w|.
+9551002ED0895S g e - DG/.n
 9551003ED0895S s g - G.w/.W.
 9551004ED0895S s y - ........G|../......n.W.|..
 9551005ED0895S p g s .R.W/.W.W
 9551006ED0895S s d - W.n.R./.W..W.
 9551007ED0895S r b - .D..W/.W..W
 9551008ED0895S r w - ...|WnW/...|W.W
+9551009ED0895S s b - ...D.
 9551010ED0895S y b s G.DWW/.W..W
 9551011ED0895S s g - A..R.W/.w...w/..w..w
 9551012ED0895S g d - ....|D.Pn/....|W.w.
@@ -184,6 +215,7 @@
 9647506ED0894N y b - W.D.R.WD.R.WD|W.W/W.W.WW.W.B.W|W.W
 9648001ED0894N r d - .R.D.R..P|./.W..W...n|.
 9648002ED0894N r l - .G..W/.W..w pots
+9648004ED0894N r d - G..P..P/n...n..n pots
 9648005ED0894N r b - W..D/.w.. pots
 9648006ED0894N r b - n..D..W/...w... pots
 9648007ED0894N r d - ..D...|w/..w...|. pots
@@ -197,6 +229,7 @@
 9648015ED0894N s d - G..W.A.D/...n..w.
 9648016ED0894N p y - W..D..D/W...w..
 9648019ED0894N c g g D.P..R.
+9648021ED0894N s r - ...D
 9648022ED0894N r b - W.D/WW.W
 9649002ED0894N r d s w.S.D/.W..W
 9649003ED0894N c e - n.M.W/.n..n
@@ -228,8 +261,10 @@
 9649031ED0894N r g - .W..R/.n..n
 9649032ED0894N r b - .D.../.W...
 9649034ED0894N r y - A.w.D.W..w.D.w/....n...n.n..
+9649036ED0894N s e - .G../.W..
 9649037ED0894N w b - ...a../..W.W.
 9649038ED0894N w y - .W.W.G/.LLL..
+9649040ED0894N s e - W.G.
 9649042ED0894N g g t ..W..R.W|.../..W..W.W|...
 9649043ED0894N w g g w.G.W/.WWWw/.w.w.
 9649044ED0894N t g t .W..R.W/.W..W.W
@@ -271,6 +306,7 @@
 9650012ED0895S y g - ..W..|D./..W..|W.
 9650013ED0895S y g - W.R.W.M/W.W.W.W
 9650014ED0895S y b - R...G../W......
+9650015ED0895S s y - .G.
 9650201ED0895S c b y ww..W..A|./.WW..W..|.
 9650202ED0895S r y - A.P.R/W.W.W
 9650205ED0895S s d - ....D../.......
@@ -280,6 +316,7 @@
 9650209ED0895S g g - .W.R/.LLL
 9650210ED0895S r y - .D..W....|./.W.n.W....|.
 9650211ED0895S c g g D.G.....W.|.
+9650212ED0895S w d t n..W.D..W.
 9650214ED0895S r e - W.W.D..W..D|./W.n....W...|.
 9650215ED0895S y g - W.R..W/W.W..W
 9650216ED0895S c d s ......|.W....|n.D/.......|.W...W|...
@@ -319,6 +356,7 @@
 9651315ED0895S p y g .D..W..|./.LLLLLL|.
 9651316ED0895S r b s .A..n..W|./...W...W|.
 9651317ED0895S w d - R.R.D/W..W./w..w.
+9651318ED0895S r g - M.W/W.W
 9651319ED0895S r y - W..R/W..W
 9651320ED0895S r b - .D.n.W/.W..n.
 9651322ED0895S r b - D.R.W|....n/..W..|..W..
@@ -375,6 +413,7 @@
 9652706ED0895S w b - ..G..|.
 9652707ED0895S y g - .W..D./...W..
 9652708ED0895S s e - ..R.G........|./.............|.
+9652709ED0895S w b - .G.
 9653005ED0895S r u - W.S.W./.R.n..
 9653007ED0895S w d t D..W.R../..W.W..
 9653008ED0895S w b - n.D....W./.W.....W.
@@ -385,12 +424,15 @@
 9653017ED0895S y g p W.W..G.n/W.R..W..
 9653020ED0895S w d - .G.D.WW|../...R..w|..
 9653501ED0895S r e - ...D.../.....w.
+9653502ED0895S s e - .A.
 9653503ED0895S o b r .....P..W.....|.
 9653504ED0895S c b - .G...D.....
 9653505ED0895S y g - ...G...|./W..W..W|.
 9653507ED0895S r b - ..n.../...w..
 9653508ED0895S r b - ...G....
 9746002ED0894N o b w D.M/LLL
+9746005ED0894N p e - ....D...n.n......./..n..n..n........
+9746009ED0894N s e - ..G...
 9746010ED0894N s e - W.R..M.
 9746018ED0894N s g - .G.R.W./W..W..W
 9746019ED0894N w b - D.OOO/LLLLL/LLLLL
@@ -400,11 +442,13 @@
 9746306ED0894N c y a .G.D..W.W.|./.W...W.W..|./....w....|.
 9746307ED0894N g y - W.R.A/W.W.W
 9746308ED0894N y y a D.R..W./W..W.W.
+9746309ED0894N c y - G..R..W/W..W..W
 9747001ED0894N c d a D.W|....W./W.W|......
 9747002ED0894N g b s .R..W.|./.W..W.|.
 9747003ED0894N y d s .G.D.W.D/.W.W.W../.w.w.w..
 9747006ED0894N s b - ..D|..D.../..n|......
 9747008ED0894N w d a D.D.W.R...W/W.W.W.W...W
+9747009ED0894N w d - G.n.G
 9747010ED0894N w b a G.R..W/W.R..W
 9747011ED0894N s g - W.P.n.G/W.W.w.W
 9747012ED0894N s b - ...G.......|./...W.......|.
@@ -419,8 +463,10 @@
 9748004ED0894N r g - W.G./.W..
 9748005ED0894N r b - ......D|D./..w.w..|Wn
 9748006ED0894N y l - W.R.W.|a.W../W.B.W.|.W.W
+9748008ED0894N r e - ..P...../..n.....
 9748009ED0894N s g - ..R..../..W....
 9748011ED0894N w b - .G........|./..........|.
+9748012ED0894N s e - .G.../..W..
 9748013ED0894N c l y .W.D.W.R.W/W.W.W..W..
 9748014ED0894N s d - D.W.W..A.|.W./W.W.W..W.|.W.
 9748016ED0894N c y s .W..G/..B..
@@ -462,6 +508,7 @@
 9748832ED0894N r b - .W..G.n./.n..n... pots
 9748833ED0894N r b - D.n..W./W....W. pots
 9748834ED0894N r b - .W..R./..W.W. pots
+9748835ED0894N r b - P.n.W/W..W pots
 9748836ED0894N r y - W.R..W./.W..W.. pots
 9748837ED0894N r d - W..R.n/W...W. pots
 9748838ED0894N r d - W.D..G/.w..w..W pots
@@ -480,12 +527,14 @@
 9749010ED0894N c b r .n..W.....G..|./.W...........|.
 9749011ED0894N s b - W..R..M/.W..R.W
 9749012ED0894N y d d .D..G./.W..W./.W..W.
+9749013ED0894N s b - .G..
 9749101ED0894N w g a G.D.W.R.W.|.W/...LLLLL|LL/..w.w.w.w|w.w
 9749102ED0894N y g t W.R..G/W.B..W/w.w..w
 9749103ED0894N g g - ......|R.W/..W...|W.B/..w...|w.w
 9749104ED0894N w d d R.R..R./W..W..W
 9749106ED0894N s g - .W.nD.../.W....n.
 9749107ED0894N s y - .R..W/.R..W
+9749108ED0894N s b - .G......G.
 9749109ED0894N r g - G...D/.W..n
 9749110ED0894N r g - ..G../...W.
 9749111ED0894N r b - G...R|./O.....|.
@@ -583,6 +632,7 @@
 9752312ED0895S g g r W.R.W.R.W.R./W.W.W.W.W.W./n.n.n.n.n.n.
 9752313ED0895S y g r .R.R/.W.W
 9752314ED0895S y b - G.n..|W.R.R/W....|W.W.W/......|OO...
+9752316ED0895S c b a DG
 9752317ED0895S c y g .W..R/wwwww
 9753401ED0895S g l - ......|W.R.W/..W...|W.W.W
 9753402ED0895S y g r R.D.R...|./W.W.W...|./w.w.w...|.
@@ -598,6 +648,7 @@
 9754002ED0895S w d - .D..n.W.W/.W...LLL/.w..w..w
 9754003ED0895S w d - .W.R.D.R/.LLLLLL
 9754004ED0895S s d - W......|.W.R.W/.......|.W.R.W
+9754009ED0895S s e - .......G..
 9754101ED0895S p b r ..W...R....W.|.
 9754102ED0895S c b g .R.n.W/.W...W
 9754103ED0895S y b g G.w......|w.SR/w.w.w....|W.W/......w|W.W
@@ -619,9 +670,14 @@
 9754606ED0895S y b - .SSS|W..W..W/.LLL|.W..W./.w.w|w..W..w/OOO|OOO
 9754607ED0895S c b s D.R.R/W.R.W/W.R.W
 9754608ED0895S s e - W..W..W..M|.
+9754609ED0895S s e - ..G....
+9754610ED0895S s e - .M.
 9754611ED0895S y b - .M..R.W
+9754612ED0895S s e - .a.
 9754613ED0895S g y g .W.R.n/.W..W.
+9846101ED0894N w d u ..w....w..D..n...
 9846103ED0894N c w - .M..R.W/.W..W.W
+9846105ED0894N s e - .D.
 9846602ED0894N c d - .G...D..G/.W..B..LL/.W..W..W
 9846605ED0894N w d - G..P./W...W
 9846606ED0894N g u - ..G.......|.
@@ -646,6 +702,7 @@
 9847423ED0894N s d - W.D/W.W
 9847424ED0894N s b - .W..R...../.W..W..W..
 9847425ED0894N c g - G.D.W/W..R.W/n....n
+9847426ED0894N s g - G..
 9847427ED0894N s w - .G..D/...W.
 9847429ED0894N c b t .W..n...W..|./....W......|.
 9847430ED0894N r g - .W..D./.W..w.
@@ -669,6 +726,7 @@
 9847456ED0894N p b - W.D.W|../w.w.W|..
 9847457ED0894N c b - .G..W.W|./....W.W|.
 9847459ED0894N y b - W..P.G/W..w.W
+9847460ED0894N p b - ........G....
 9847462ED0894N g d - G..D.W/.W...W
 9847463ED0894N g e - ....G.
 9847464ED0894N r b - G..W..|W.D.W/W..W.W|W....
@@ -684,7 +742,16 @@
 9849011ED0894N c b w W.R.R..G./W..W..W..
 9849012ED0894N s g - W..D./..W..
 9849013ED0894N c b - W.n.D./W..W..
+9849014ED0894N s b - G
+9849015ED0894N s d - n.A.
+9849016ED0894N r e - .P...n.
+9849017ED0894N w b - .D.
 9849018ED0894N r g - .R..W/.W..W
+9849019ED0894N s g - ..G./.n..
+9849020ED0894N s e - .G.
+9849021ED0894N s e - .G.
+9849022ED0894N s e - ...G.
+9849024ED0894N s e - .G./.W.
 9849025ED0894N c b r W..W...D...G.|./W..W.........|.
 9849026ED0894N r y - .D...W./.W..W..
 9849027ED0894N s g - .R..W./.W..W.
@@ -723,6 +790,8 @@
 9849109ED0894N r d - ..W...../..n.....
 9849110ED0894N w r t .G.a/W..W
 9849111ED0894N s g - W.R./W.W.
+9849112ED0894N t b - D.G.
+9849113ED0894N s e - D..n.D..G./....n....
 9849114ED0894N r d - .R..W./..n...|.
 9849115ED0894N o b - .D...R./.W...W.
 9849116ED0894N g g g .D..G/.W..W.
@@ -742,6 +811,7 @@
 9849130ED0894N y g s .D.R.W.R/.W....W.
 9849131ED0894N s b - ...D../.n...n.
 9849132ED0894N s e - ..A...../..W.B...|.
+9850001ED0895S r e - ..n..n...|.G.
 9850002ED0895S s d - .......|...../W.W.W..|..W.W/..w....|..w..
 9850003ED0895S r g - .R.R.R.../..W.W.W..
 9850004ED0895S w g t W..R..GG/.W..W..W
@@ -832,6 +902,7 @@
 9851513ED0895S w d t .W..D./.W..W.
 9851514ED0895S s b - ....W.D./..w....w.
 9851515ED0895S r b - ..D./..n.
+9851516ED0895S c d a W..D...W/W..W...W/W..W...W
 9851517ED0895S r b - w...D/...w.
 9851518ED0895S s d - A.n/n.n
 9851519ED0895S y u r .G...W/W..W.W
@@ -871,12 +942,15 @@
 9853011ED0895S c g - .R.R.W/.W.W.W
 9853012ED0895S t d s .G.D/wwwww/wwwww
 9853013ED0895S p b r M...w.D/.W..W..
+9853301ED0895S s e - M.M.
 9853302ED0895S s g - w.R....G.|./........|.
 9853304ED0895S r g - .R.n.G/.W..W./...W..
+9853305ED0895S c d a ..D....W../..W....W..
 9853306ED0895S y e - W.R../w.W..
 9853307ED0895S w d d W.nR..W/W....W
 9853308ED0895S o g a D.W.w/.W...
 9853309ED0895S w r t ..n.R....|./..W......|.
+9853310ED0895S s e - ...D..
 9853501ED0895S y b d D.S.S..S|S../B.LL.W..|W.W/BLL.W...|W..
 9853502ED0895S y b - W.R..G/.W..W.W
 9853503ED0895S y w - .R..R.R./.W..B..W
@@ -891,6 +965,7 @@
 9853512ED0895S o y - .W.R./LLL/.w.w
 9853513ED0895S r g t .W.n.R/.W...W
 9853515ED0895S w b t W.W....W..|W/W..W......|W/..........|w
+9853602ED0895S s b - ...........P..../...........n....
 9853603ED0895S y b t D..W.W/W..W.W/wwwwww
 9853604ED0895S w g - W.W..D/W..W../w..w..
 9853605ED0895S p g r .D.R.W./.W.....
@@ -913,6 +988,8 @@
 9854706ED0895S s b - .W.n.R..W.|./.W...W..W.|.
 9854707ED0895S s b - D.S./W..W
 9854708ED0895S s b - D.WR..W.D/...W...W.
+9854709ED0895S s l - ...G..R../...n..B..
+9854710ED0895S s b - n..D.
 9854711ED0895S s b - .M..|..../..n.|....
 9854712ED0895S w e r .M..M./...w...
 9854713ED0895S p b s .G..../.LLLL/wwwww
@@ -943,6 +1020,8 @@
 9947407ED0894N s g - .G..W.D/...W.W
 9947408ED0894N s g - .W..R.W/....W.W
 9947409ED0894N s w - .G..D./.W..n.
+9947410ED0894N s e - ..M.
+9947411ED0894N s e - ..M|.M..G
 9947412ED0894N c d t ..G...|.
 9947413ED0894N s g - .W.R.W..D|./..n..n..n|.
 9947414ED0894N c d t .D..G./.w..W.W
@@ -962,6 +1041,7 @@
 9948103ED0894N s g - W.R..M/W.W..W
 9948104ED0894N y g - .G..D/W.W..w/W.W..W
 9948105ED0894N c b - .G..D/.W..W/.W..W
+9948106ED0894N w e a .M.....D..
 9948107ED0894N o g s R.W..G/W..W..W
 9948110ED0894N g d - M./.w
 9948111ED0894N s d - w....|.
@@ -983,6 +1063,8 @@
 9948410ED0894N r g - .D.W..G/.w.w..W
 9948411ED0894N c g g .W..n.GG../n.W...W..W.
 9948413ED0894N r b - .A..GG./.LLLLLL
+9948801ED0894N s e - G......
+9948802ED0894N s e - ..n..G..
 9948803ED0894N c b o .W..R.G/.W..W.W
 9948804ED0894N c b - .P..W/.W..W/.n.n.n
 9948805ED0894N g d - .G..../.www..
@@ -997,6 +1079,8 @@
 9949002ED0894N c d g A.D.../W.W..W./w.w..w.
 9949003ED0894N y g d R...W./W...W.
 9949004ED0894N w b - D..GG/W..W.
+9949005ED0894N r g - .D...A../.n......
+9949006ED0894N g e - .M../.W.W
 9949007ED0894N y b d W..R..R/W..W..W
 9949008ED0894N r d - n.G./.n.n.
 9949009ED0894N w b - ww..G./.OOOO.
@@ -1012,6 +1096,7 @@
 9949025ED0894N r d - G.D....G/.W....w.
 9949026ED0894N s d - .M./.n..n
 9949027ED0894N s e - .A..D...W../.....w.....
+9949029ED0894N w g a .G..W/.W..W
 9949030ED0894N c g - .W..R./.W..W./.O..O.
 9949031ED0894N p b g .R..W..D/.W....W.
 9949032ED0894N o b g .W..R./.W..W.
@@ -1049,6 +1134,7 @@
 9950815ED0895S r b - .P.A/..n.
 9950816ED0895S r g - .W.R.n./.n...n.
 9950817ED0895S w r b .n.G./LLLL
+9951001ED0895S r e - ...n...D...W...../.....n.....n...
 9951002ED0895S y l d .W..R.W/.W..W.W
 9951003ED0895S y g d .R.W./.W..W
 9951004ED0895S r g - .W..R/.W..W
@@ -1103,8 +1189,10 @@
 9952803ED0895S o g d .W..n.R.W/.W...W..W
 9952804ED0895S r d - R.G..W..|./W..W..W..|./w..w..w..|w..w
 9952805ED0895S y b g .D..w/.W.W/.W.W
+9952806ED0895S p e - W..D
 9952807ED0895S r b - M..D..n/.n...n.
 9952808ED0895S y b g .D.W|...../.W..|..n..
+9952809ED0895S s b - ...D..n./...n..n.
 9952810ED0895S w g g G.R.W/W..W.W
 9952811ED0895S y g d WWW..R/.W..W./O.O.O
 9952812ED0895S r b - .A..w/.W..W
@@ -1117,6 +1205,8 @@
 9953010ED0895S y g d SSS.D.W..|./LLL.W.W..|./LLL.W.W..|.
 9953201ED0895S c d g .W.S..S.S|./LLLwwwwLL|.
 9953202ED0895S c b g W.W.P..W|.W..W..D
+9953203ED0895S o y - .G.G.
+9953204ED0895S s e - ..D.
 9953205ED0895S r b r .A..D.W..
 9953301ED0895S c d g M.M...R.R/.W..wwwB
 9953302ED0895S y l d W.R.M..R/W..R..W.
@@ -1132,6 +1222,7 @@
 9953314ED0895S w d - .M...D/.L..L.w/w..w..w
 9953315ED0895S y g g .M...GG.../.n..LLLL./.n..LLLL.
 9953317ED0895S w d - ..WW..G../..WW.WW.WW/..ww.ww.ww
+9953318ED0895S s e - G
 9954301ED0895S w b g .P...G|./W.W...B|.
 9954302ED0895S g b g .R..R..W|./.W..R..W|.
 9954304ED0895S o b w n..GG..D.w/..W...W..w.W
@@ -1152,13 +1243,20 @@
 9955004ED0895N g g d .W.n.R..D.D/.W...B..W..
 9955005ED0895N g d - .G.R..W/.W.B..W
 9955006ED0895N s g - .W.n.R..W|./...W...W.|.
+9955007ED0895N c e - .D..G.
+9955008ED0895N p e - .a......
+9955009ED0895N w e a ...G....M...../....w...w.....
 9955803ED0895N y g s ..W..D..W/..W..w..W
 9955808ED0895S r d - .W..w..|./..O..w.|.
 9955809ED0895N p b g .W...W.n.D|./.OO..W..W.|.
+9955811ED0895N p d - ...w...M...../..w..B.w.../..w..w.w....
 9955812ED0895N y b g GG.GG.GG.GG/W.W..LLL.LLL/wwwwwwwwwwww
 9955814ED0895N w d - w..S..G/w..OO..w/.wwwww.
+9956503ED0895N s b - ...G..../.W..R..W.
 9956504ED0895N y d t ..M.R/.LLLL
 9956505ED0895N w e - G..|..../w..|.w.w
+9956506ED0895N s d - .....w......
+9956507ED0895N s e - .G..
 9956508ED0895N s g - .R..W..G/w..w..W.
 9956509ED0895N y b - O..A..O/O..O..O
 9956510ED0895N y b g ......W.R.D|./.LLL.w.LL.W|.
