@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Lantern Reef - VR maze chase</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root { --deep: #04202e; --sea: #0c4f68; --foam: #d9f7ff; --brass: #e0a548; --gold: #ffe2a0; --coral: #ff6f7d; }
+        * { box-sizing: border-box; }
+        body { margin: 0; overflow: hidden; background: #1b8fb8; font-family: Fredoka, 'Trebuchet MS', sans-serif; color: #fff; }
+        canvas { display: block; touch-action: none; }
+        .hidden, [hidden] { display: none !important; }
+
+        #hud {
+            position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 20; max-width: 96vw;
+            display: flex; gap: clamp(12px, 3vw, 34px); padding: 8px 26px; border-radius: 40px;
+            background: rgba(4, 32, 46, 0.62); font-weight: 600; font-size: clamp(13px, 2vw, 20px); white-space: nowrap; pointer-events: none;
+        }
+        #hud .col { display: flex; flex-direction: column; align-items: center; line-height: 1.25; font-variant-numeric: tabular-nums; }
+        #hud .col span:first-child { font-size: 0.65em; font-weight: 500; color: #9fdcec; }
+        #h-air { color: #8ff0c8; letter-spacing: 2px; }
+        #h-motion { width: 12px; height: 12px; border-radius: 50%; background: rgba(255,255,255,0.25); margin-top: 6px; }
+        #h-motion.step { background: #44e060; }
+        #h-motion.jump { background: #ffd83a; }
+        #h-motion.stale { background: #ff3030; }
+        #chart {
+            position: fixed; left: 16px; bottom: 16px; z-index: 20; width: min(230px, 38vmin); height: min(230px, 38vmin);
+            border-radius: 50%; border: 5px solid var(--brass); background: rgba(6, 40, 60, 0.85); pointer-events: none;
+        }
+        #crosshair {
+            position: fixed; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; z-index: 15;
+            border: 2px solid rgba(255,255,255,0.6); border-radius: 50%; pointer-events: none;
+        }
+        #hint {
+            position: fixed; left: 50%; top: 92px; transform: translateX(-50%); z-index: 21; width: max-content; max-width: min(560px, 92vw);
+            padding: 10px 22px; border-radius: 26px; background: rgba(4, 32, 46, 0.78); color: var(--gold);
+            font-size: clamp(14px, 1.8vw, 19px); text-align: center; pointer-events: none;
+        }
+        #fade { position: fixed; inset: 0; z-index: 10; opacity: 0; pointer-events: none; }
+        #message {
+            position: fixed; inset: 0; z-index: 25; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 20px; text-align: center; text-shadow: 0 2px 14px rgba(0,20,40,0.9); pointer-events: none; white-space: pre-line;
+        }
+        #msg-title { font-size: clamp(30px, 6vw, 64px); font-weight: 600; color: var(--gold); margin-bottom: 12px; }
+        #msg-sub { font-size: clamp(16px, 2.2vw, 24px); font-weight: 500; line-height: 1.5; max-width: 760px; }
+
+        /* Title screen */
+        #title {
+            position: fixed; inset: 0; z-index: 30; display: flex; padding: 16px; overflow-y: auto;
+            background: radial-gradient(circle at 50% 40%, rgba(4,32,46,0.1), rgba(4,32,46,0.7));
+        }
+        .panel {
+            width: min(680px, 100%); margin: auto; padding: 26px clamp(18px, 4vw, 36px); border-radius: 28px;
+            background: rgba(4, 38, 54, 0.88); border: 3px solid var(--brass);
+        }
+        h1 { margin: 0; font-size: clamp(42px, 10vw, 78px); font-weight: 600; line-height: 1; text-align: center; color: var(--gold); }
+        .sub { margin: 10px auto 20px; max-width: 46ch; text-align: center; font-size: 17px; line-height: 1.45; color: var(--foam); }
+        .buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+        button { font: 600 18px Fredoka, 'Trebuchet MS', sans-serif; cursor: pointer; border: 0; border-radius: 999px; color: #fff; padding: 15px 30px; }
+        button:disabled { opacity: 0.4; cursor: not-allowed; }
+        button:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+        #enterVR { background: var(--coral); color: #2c0610; }
+        #play { background: var(--sea); }
+        #enableMotion { background: var(--sea); font-size: 15px; padding: 10px 20px; margin-top: 8px; }
+        #webxr { display: block; margin: 10px auto 0; background: none; color: var(--foam); text-decoration: underline; font-size: 14px; padding: 6px; }
+        #vrStatus, #best { text-align: center; font-size: 14px; margin: 10px 0 0; color: #b9e3ee; }
+        #best { color: var(--gold); }
+        #dives { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 18px; }
+        .dive { padding: 8px 14px; font-size: 14px; font-weight: 500; background: rgba(255,255,255,0.1); }
+        .dive.on { background: var(--gold); color: #3a2705; }
+        section { margin-top: 20px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.16); font-size: 15px; line-height: 1.5; }
+        h2 { font-size: 18px; font-weight: 600; margin: 0 0 6px; color: var(--gold); }
+        section p { margin: 4px 0; }
+        section ul { margin: 4px 0 12px; padding-left: 20px; }
+        .meter { height: 10px; border-radius: 5px; background: rgba(255,255,255,0.16); overflow: hidden; margin: 12px 0; }
+        #meterBar { height: 100%; width: 0; background: #6fe3b4; transition: width 0.08s; }
+        .stats { display: flex; gap: 8px 18px; flex-wrap: wrap; align-items: center; }
+        select { font: 500 14px Fredoka, 'Trebuchet MS', sans-serif; padding: 5px 8px; border-radius: 8px; }
+        summary { cursor: pointer; font-size: 18px; font-weight: 600; color: var(--gold); }
+        .crew { list-style: none; padding: 0; }
+        .crew li { margin: 7px 0; }
+        .crew b { font-weight: 600; }
+    </style>
+</head>
+<body>
+
+<div id="hud" class="hidden">
+    <div class="col"><span>Dive</span><span id="h-dive">1</span></div>
+    <div class="col"><span>Score</span><span id="h-score">0</span></div>
+    <div class="col"><span>Pearls</span><span id="h-pearls"></span></div>
+    <div class="col"><span>Air</span><span id="h-air"></span></div>
+    <div class="col"><span>Bubbles</span><span id="h-bubbles"></span></div>
+    <div class="col"><span>Body</span><span id="h-motion"></span></div>
+</div>
+<canvas id="chart" class="hidden" width="460" height="460"></canvas>
+<div id="crosshair" class="hidden"></div>
+<div id="hint" class="hidden"></div>
+<div id="fade"></div>
+<div id="message" class="hidden"><div id="msg-title"></div><div id="msg-sub"></div></div>
+
+<div id="title">
+    <div class="panel">
+        <h1>Lantern Reef</h1>
+        <p class="sub">Walk through a maze at the bottom of the sea. Gather every pearl, stay away from the locals, and get back to your diving bell.</p>
+        <div class="buttons">
+            <button id="enterVR">Enter VR</button>
+            <button id="play">Play on screen</button>
+        </div>
+        <button id="webxr" hidden>WebXR mode (no body controls on phones)</button>
+        <p id="vrStatus"></p>
+        <div id="dives"></div>
+        <p id="best"></p>
+
+        <section>
+            <h2>Walk with your body</h2>
+            <p>Walk in place to walk, jog to run, hop to blow a bubble. Turn your head and body to steer. Test it here:</p>
+            <div class="meter"><div id="meterBar"></div></div>
+            <div class="stats">
+                <span id="stepCount">Steps: 0</span>
+                <span id="jumpCount">Hops: 0</span>
+                <label>Sensitivity
+                    <select id="sens">
+                        <option value="0.7">Low</option>
+                        <option value="1">Normal</option>
+                        <option value="1.4">High</option>
+                    </select>
+                </label>
+                <label>Headset lenses
+                    <select id="viewer">
+                        <option value="v2">Cardboard v2 (most headsets)</option>
+                        <option value="v1">Cardboard v1</option>
+                        <option value="none">No correction</option>
+                    </select>
+                </label>
+            </div>
+            <p id="motionStatus"></p>
+            <button id="enableMotion" hidden>Enable motion sensors</button>
+        </section>
+
+        <section>
+            <details>
+                <summary>Who lives down here</summary>
+                <ul class="crew">
+                    <li><b style="color:#8fa4ff">Grumble</b>, the anglerfish: smells you from afar and comes straight for you, but gets tired.</li>
+                    <li><b style="color:#ffb52e">Bristle</b>, the pufferfish: swells up and blocks the corridor when you get close.</li>
+                    <li><b style="color:#ff7a85">Clamper</b>, the crab: guards the sun pearl nearest to you.</li>
+                    <li><b style="color:#23f0b4">Voltra</b>, the eel: charges when you share a straight corridor. Get around a corner!</li>
+                    <li><b style="color:#ff8fd0">Mimsy</b>, the octopus: only moves while you are not looking at it.</li>
+                </ul>
+                <p>A <b>sun pearl</b> (in the giant clams) makes them all afraid of you for a few seconds: touch them for points. A <b>bubble</b> traps the one you look at.</p>
+            </details>
+        </section>
+        <section>
+            <details>
+                <summary>All controls</summary>
+                <p><b>Phone VR headset</b> (Enter VR, then turn the phone sideways into the headset)</p>
+                <ul>
+                    <li>Steer: turn your head and body. Look down: your chart</li>
+                    <li>Walk: walk in place. Run: jog in place</li>
+                    <li>Blow a bubble at the creature in front of you: hop, or tap the screen / headset button</li>
+                    <li>No room to move? Hold the screen / button to walk forward</li>
+                    <li>To leave VR: use the phone's back gesture / button</li>
+                </ul>
+                <p><b>VR controllers</b></p>
+                <ul>
+                    <li>Left stick: move. Right stick: snap turn. B / Y or grip: run</li>
+                    <li>A / X or tap trigger: bubble. Hold trigger: walk forward</li>
+                </ul>
+                <p><b>Keyboard and mouse</b></p>
+                <ul>
+                    <li>WASD / arrows: move and turn. Mouse: look (click to capture). SHIFT: run</li>
+                    <li>SPACE / click: bubble. P: pause. M: mute. R: recenter VR view</li>
+                </ul>
+            </details>
+        </section>
+    </div>
+</div>
+
+<script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160/build/three.module.js",
+      "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.160/examples/jsm/"
+    }
+  }
+</script>
+<script type="module" src="./src/main.js"></script>
+
+</body>
+</html>
