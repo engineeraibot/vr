@@ -1,6 +1,6 @@
 """Heights measured from the air in 2024: PNOA-LiDAR, third coverage (CC BY 4.0 scne.es).
 
-Put PNOA_2024_BAL_509-4385_H31_NPC03.laz and PNOA_2024_BAL_509-4386_H31_NPC03.laz, downloaded from
+Put the squares 509-4385, 509-4386, 510-4385 and 510-4386 (PNOA_2024_BAL_..._H31_NPC03.laz), downloaded from
 https://centrodedescargas.cnig.es, in tools/cache/ and run this after fetch_official.py. It writes
   lidar.json   the roof of every surveyed building part, parts built since, parts that are gone
   lidar.png    terrain heights every 5 m, in cm above 80 m
@@ -187,8 +187,8 @@ def new_parts(p, official, built, street, avoid):
             s = frame if s.area > 0.78 * frame.area else Polygon(s.exterior).simplify(0.8)
             s = rotate(s, a, origin=(0, 0), use_radians=True)
             s = Polygon([(x + c[0], y + c[1]) for x, y in s.exterior.coords]).buffer(0)
-            for s in polygons(s.difference(built.buffer(0.05)).buffer(-0.6, join_style='mitre').buffer(0.6, join_style='mitre')):
-                if s.area > 12 and s.difference(street).area > 0.75 * s.area and s.distance(avoid) > 6 and max(map(abs, s.bounds)) < HALF - 3:
+            for s in polygons(s.intersection(AREA.buffer(-3)).difference(built.buffer(0.05)).buffer(-0.6, join_style='mitre').buffer(0.6, join_style='mitre')):
+                if s.area > 12 and s.difference(street).area > 0.75 * s.area and s.distance(avoid) > 6:
                     out.append(Polygon(s.exterior).simplify(0.2))
     return out
 
