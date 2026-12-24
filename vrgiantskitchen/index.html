@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Giant's Kitchen - VR</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --cocoa: #3a2012; --cream: #fff3d9; --butter: #ffd257; --jam: #c8322b; --mint: #2f9c95; }
+        * { box-sizing: border-box; }
+        body { margin: 0; overflow: hidden; background: #f3dfba; font-family: 'Baloo 2', 'Trebuchet MS', sans-serif; font-weight: 500; color: var(--cocoa); }
+        canvas { display: block; touch-action: none; }
+        .hidden, [hidden] { display: none !important; }
+
+        #hud {
+            position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: 28px;
+            padding: 6px 24px; border-radius: 18px; background: rgba(50,28,14,0.6); color: #fff; pointer-events: none; white-space: nowrap;
+        }
+        #hud .col { display: flex; flex-direction: column; align-items: center; line-height: 1.15; font-size: 13px; color: #f3dfc2; }
+        #hud b { font-size: 24px; font-weight: 700; color: #fff; min-width: 3.4em; text-align: center; }
+        #hud #h-crumbs { color: var(--butter); }
+        #h-motion { width: 12px; height: 12px; border-radius: 50%; }
+        #hint {
+            position: fixed; left: 50%; bottom: 7%; transform: translateX(-50%); z-index: 20; width: max-content; max-width: 92vw;
+            padding: 10px 22px; border-radius: 18px; background: rgba(50,28,14,0.66); color: var(--cream);
+            font-size: clamp(15px, 2vw, 20px); line-height: 1.35; text-align: center; pointer-events: none;
+        }
+        #fade { position: fixed; inset: 0; z-index: 10; background: #000; opacity: 0; pointer-events: none; }
+        #message {
+            position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 25; width: max-content; max-width: 92vw;
+            padding: 20px 44px; border-radius: 28px; background: rgba(50,28,14,0.72); color: #fff; text-align: center; pointer-events: none; white-space: pre-line;
+        }
+        #msg-title { font-size: clamp(32px, 6vw, 60px); font-weight: 800; line-height: 1.1; color: var(--butter); }
+        #msg-sub { font-size: clamp(16px, 2.2vw, 24px); line-height: 1.4; }
+
+        #title { position: fixed; inset: 0; z-index: 30; display: flex; padding: 16px; overflow-y: auto; }
+        .panel {
+            width: min(560px, 100%); margin: auto; padding: 26px 28px 20px; border-radius: 26px; background: var(--cream);
+            box-shadow: 0 18px 50px rgba(58,32,18,0.4); text-align: center;
+        }
+        h1 { margin: 0; font-size: clamp(40px, 9vw, 68px); font-weight: 800; line-height: 0.95; color: var(--jam); }
+        .sub { margin: 10px auto 18px; max-width: 26em; font-size: 17px; line-height: 1.35; }
+        .buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+        button { font: inherit; font-weight: 700; cursor: pointer; border: none; border-radius: 16px; padding: 12px 26px; font-size: 19px; color: #fff; }
+        button:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid var(--cocoa); outline-offset: 2px; }
+        button:disabled { background: #b9a88f !important; cursor: not-allowed; }
+        #enterVR { background: var(--jam); }
+        #play { background: #23766f; }
+        #enableMotion { background: var(--cocoa); font-size: 15px; padding: 8px 18px; margin-top: 8px; }
+        #webxr { background: none; color: var(--cocoa); text-decoration: underline; font-size: 14px; padding: 8px; margin-top: 6px; }
+        #vrStatus, #best { font-size: 14px; line-height: 1.35; margin: 10px 0 0; }
+        #vrStatus:empty, #best:empty { display: none; }
+        .box { margin-top: 16px; padding-top: 14px; border-top: 2px dashed #dcc49a; text-align: left; font-size: 15px; line-height: 1.4; }
+        .box h2 { font-size: 18px; margin: 0; }
+        .box p { margin: 4px 0; }
+        .meter { height: 10px; border-radius: 5px; background: #ead7b1; overflow: hidden; margin: 8px 0; }
+        #meterBar { height: 100%; width: 0; background: var(--mint); transition: width 0.08s; }
+        .stats { display: flex; gap: 6px 16px; flex-wrap: wrap; align-items: center; }
+        select { font: inherit; font-size: 14px; padding: 2px 4px; border-radius: 6px; border: 1px solid #b89a68; background: #fff; color: inherit; max-width: 100%; }
+        summary { cursor: pointer; font-size: 18px; font-weight: 700; }
+        ul { margin: 2px 0 8px; padding-left: 20px; }
+    </style>
+</head>
+<body>
+
+<div id="hud" class="hidden">
+    <div class="col"><span>Crumbs</span><b id="h-crumbs">0 / 8</b></div>
+    <div class="col"><span>Giant</span><b id="h-eye">Busy</b></div>
+    <div class="col"><span>Time</span><b id="h-time">0:00</b></div>
+    <span id="h-motion"></span>
+</div>
+<div id="hint" class="hidden"></div>
+<div id="fade"></div>
+<div id="message" class="hidden"><div id="msg-title"></div><div id="msg-sub"></div></div>
+
+<div id="title">
+    <div class="panel">
+        <h1>Giant's Kitchen</h1>
+        <p class="sub">You are as small as an ant. Cross the breakfast table, collect 8 golden crumbs and get home to your matchbox. When the giant looks, stand still.</p>
+        <div class="buttons">
+            <button id="enterVR">Enter VR</button>
+            <button id="play">Play on screen</button>
+        </div>
+        <button id="webxr" hidden>WebXR mode (no body controls on phones)</button>
+        <p id="vrStatus"></p>
+        <p id="best"></p>
+
+        <div class="box">
+            <h2>Try your steps</h2>
+            <p>Walk in place to walk, jog to run, hop to jump. Turn your head and body to steer.</p>
+            <div class="meter"><div id="meterBar"></div></div>
+            <div class="stats">
+                <span id="stepCount">Steps: 0</span>
+                <span id="jumpCount">Hops: 0</span>
+                <label>Sensitivity
+                    <select id="sens">
+                        <option value="0.7">Low</option>
+                        <option value="1">Normal</option>
+                        <option value="1.4">High</option>
+                    </select>
+                </label>
+                <label>Headset lenses
+                    <select id="viewer">
+                        <option value="v2">Cardboard v2 (most headsets)</option>
+                        <option value="v1">Cardboard v1</option>
+                        <option value="none">No correction</option>
+                    </select>
+                </label>
+            </div>
+            <p id="motionStatus"></p>
+            <button id="enableMotion" hidden>Enable motion sensors</button>
+        </div>
+
+        <div class="box">
+            <details>
+                <summary>All controls</summary>
+                <p><b>Phone in a headset</b></p>
+                <ul>
+                    <li>Look and steer: turn your head and body</li>
+                    <li>Walk: walk in place. Run: jog in place</li>
+                    <li>Jump: hop, or tap the screen or headset button</li>
+                    <li>No room to move? Hold the screen or button to walk</li>
+                    <li>Leave VR: the phone's back gesture</li>
+                </ul>
+                <p><b>VR controllers</b></p>
+                <ul>
+                    <li>Left stick: move. Right stick: turn. B / Y or grip: run</li>
+                    <li>A / X or a quick trigger press: jump. Hold trigger: walk</li>
+                </ul>
+                <p><b>Keyboard and mouse</b></p>
+                <ul>
+                    <li>WASD or arrows: move and turn. Mouse: look</li>
+                    <li>SPACE: jump. SHIFT: run. P: pause. M: mute</li>
+                </ul>
+            </details>
+        </div>
+    </div>
+</div>
+
+<script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160/build/three.module.js",
+      "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.160/examples/jsm/"
+    }
+  }
+</script>
+<script type="module" src="./src/main.js"></script>
+
+</body>
+</html>
