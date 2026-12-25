@@ -454,3 +454,6 @@ v910053 109 13.5 wbg:f1f0ea G3.35:3.1x2.6=xb n7.0:0.7x0.6@1.5 D11.3:0.9x2.4=kb  
 9847417ED0894N 122 7.9 sg-:efd7b9 n3.15:0.35x0.35@1.7=7 R4.65:1.3x2.6=hg W6.35:0.75x1.5@1.45=1 / n4.6:0.55x1.1@4.4=6 n6.35:0.55x1.1@4.4=6  # 9847417ED0894N
 9951009ED0895S -76 5.7 og-:d2a87c W1.25:0.75x1.5@0.95=1 D3.2:0.8x2.2=pb n4.5:0.35x0.35@1.2=7 / W1.55:0.7x1@4.2=1 W3.3:0.7x1@4.2=1  # 9951009ED0895S
 9551017ED0895S -163 9.6 wdt . / w3.3:0.62x0.85@4.7=6h w6.4:0.62x1.45@4.1=6h  # 9551017ED0895S
+# The seventh part: fronts found in photos on the web by the name of the house.
+# Ca n'Oms, from the page of the restaurant on visitpetramallorca.com; measured with the width of its arched door
+9653501ED0895S 32 20.1 oea:e9cba2 n4.8:0.6x0.4@2.3=7 n9.6:0.4x0.9@1.0=6s P11.3:1.25x2.7=ok / B6.2:1.05x3.7@3.1=sf W10.5:0.95x1.5@4.3=2oK B13.9:1.05x3.7@3.1=sf

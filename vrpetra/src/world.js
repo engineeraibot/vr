@@ -12,6 +12,14 @@ function pixels(img) {
     return g.getImageData(0, 0, 1024, 1024).data;
 }
 
+// Middle and radius of an outline that is a circle, such as the towers of the windmills
+function circle(p) {
+    if (p.length < 16) return null;
+    const x = p.reduce((s, q) => s + q[0], 0) / p.length, z = p.reduce((s, q) => s + q[1], 0) / p.length, d = p.map(q => Math.hypot(q[0] - x, q[1] - z));
+    const r = d.reduce((s, q) => s + q, 0) / p.length;
+    return r < 3.5 && Math.max(...d) - Math.min(...d) < 0.2 * r ? { x, z, r } : null;
+}
+
 export class World {
     static async load() {
         const image = src => new Promise((ok, fail) => {
@@ -49,13 +57,14 @@ export class World {
 
         this.streets = data.streets.map(s => ({ pts: toPoints(s.p), name: s.n || '', kind: s.k }));
         this.grid = new Map();
+        this.decks = [];               // heights feet can stand on: (x, z) => y, or -Infinity where there is nothing
         for (const w of [...data.walls, ...(data.hedges || [])]) {
             const p = toPoints(w);
             for (let i = 0; i + 1 < p.length; i++) this.addLine(p[i][0], p[i][1], p[i + 1][0], p[i + 1][1]);
         }
         for (const b of data.buildings) {
             if (b.k) b.p = b.v[0].p;                // one outline for the buildings that are modelled by hand
-            for (const v of b.v) v.pts = toPoints(v.p);
+            for (const v of b.v) { v.pts = toPoints(v.p); v.round = v.t !== undefined && circle(v.pts); }
             if (b.k === 'church' || b.k === 'offices' || b.k === 'station' || b.k === 'museum') continue;         // these add their own outline
             for (const { pts: p, e } of b.v) for (let i = 0; i < p.length; i++) {
                 if (e[i] === 'x' || e[i] === 'p') continue;      // against another part of the house or a neighbour
@@ -76,8 +85,12 @@ export class World {
         return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
     }
 
-    // Where feet stand: the terrain, or a pavement raised above it.
+    // Where feet stand: the terrain, a pavement raised above it, or a deck such as a platform of the station.
     floor(x, z) {
+        return this.decks.reduce((y, deck) => Math.max(y, deck(x, z)), this.pavement(x, z));
+    }
+
+    pavement(x, z) {
         const g = this.ground(x, z);
         if (g.street < -0.3 || g.paved > 0) return this.height(x, z);
         const i = Math.floor((x + this.half) / (2 * this.half) * 1024), j = Math.floor((z + this.half) / (2 * this.half) * 1024);

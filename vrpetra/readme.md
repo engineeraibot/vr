@@ -119,6 +119,11 @@ ends and the next begins, so that each house gets its own front. A single house 
 `tools/cables.txt` has the electricity cables and rain pipes of each front, found in its straightened photo. Fronts without a
 photo get the usual ones.
 
+`tools/railway.json` holds the centre line of the railway and its height, measured on the aerial photo and the laser survey of 2024.
+`src/railway.js` builds the tracks, wires, level crossing and station from it. `src/mills.js` draws the round towers of the windmills.
+
+`tools/frames.txt` lists the houses whose doors and windows are framed with dark stones, and the colour of those stones.
+
 `tools/walls.txt` has the material and colour of walls whose colour was a guess, read in the photo of another house that shows them.
 
 `tools/neighbours.txt` holds fronts without a photo of their own, read at the edge of the photo of another house. The camera of

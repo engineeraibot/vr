@@ -2,6 +2,7 @@
 // rules (seeded by the house id) unless data/facades.json (read from photos of each house), data/overrides.json
 // or the editor says otherwise.
 import * as THREE from 'three';
+import { mill } from './mills.js';
 import { Mesher, rgb } from './build.js';
 import { rng, toPoints } from './world.js';
 import { AVERAGE, tileRect } from './textures.js';
@@ -173,7 +174,9 @@ export class Houses {
 
     house(b, st, out) {
         const own = this.world.overrides[b.id] || {};
-        for (const v of b.v) this.volume(b, v, st, own, out);
+        for (const v of b.v) {
+            if (v.round && !Object.keys(own).length) mill(this.world, b, v, out); else this.volume(b, v, st, own, out);
+        }
     }
 
     // One part of a house: walls up to its measured height, its own roof, doors and windows.
@@ -271,7 +274,7 @@ export class Houses {
             for (const h of holes) {
                 if (h.y0 < g0 + 1.4) out.taken.push({ wall: p, x0: h.a, x1: h.b });
                 F.back(out.openings, h, col);
-                F.detail(out.sills, out.leaves, h, col, r, frames(mat), mat !== 'plaster' && !(b.y >= 1960));
+                F.detail(out.sills, out.leaves, h, col, r, frames(mat), mat !== 'plaster' && !(b.y >= 1960), this.plans.wall(b.id, part, i)?.front.q);
             }
         }
 

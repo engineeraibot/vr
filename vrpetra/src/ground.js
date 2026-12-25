@@ -62,6 +62,7 @@ export function buildGround(world, tex, photo, shade) {
                 house = max(house, texture2D(tMask, at + vec2(cos(t), sin(t)) * 9.0 / (2.0 * uHalf)).b * 8.0 - 4.0);
             }
             patio *= smoothstep(-3.9, -1.0, house);
+            patio *= smoothstep(-4.0, 4.0, distance(vW.xz, vec2(-150.0, -398.0)) - 76.0);      // bare earth around the station
             vec3 yard = photo * mix(0.2 + 2.6 * dot(soil, vec3(0.33)), dot(paving, vec3(0.33)), patio);
             asphalt *= photo;
             // the shadows of the trees that the aerial photo still has on the squares
