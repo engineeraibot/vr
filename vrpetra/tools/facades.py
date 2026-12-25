@@ -206,7 +206,7 @@ def watched():
 
 
 def nearby():
-    """What the photos of other houses show at their edges: {plot: [(angle, length, style, rows, places, sizes, doors)]},
+    """What the photos of other houses show at their edges: {plot: [(angle, length, style, rows, places, sizes, doors, colours)]},
     see neighbours.txt."""
     out = collections.defaultdict(list)
     with open(os.path.join(HERE, 'neighbours.txt')) as f:
@@ -216,6 +216,7 @@ def nearby():
                 continue
             ref, angle, length, style, floors = line.split(' ', 4)
             length, rows, where, real, leaves = float(length), [], [], [], []
+            style, _, wall = style.partition(':')
             for floor in floors.split('/'):
                 row, spots, known = '', [], []
                 for word in floor.split():
@@ -230,7 +231,7 @@ def nearby():
                 rows.append(row or '.')
                 where.append(spots)
                 real.append(known)
-            out[ref].append((float(angle), length, style, rows, where, real, ' '.join(leaves)))
+            out[ref].append((float(angle), length, style, rows, where, real, ' '.join(leaves), [wall, ''] if wall else None))
     return out
 
 
@@ -550,7 +551,7 @@ def main():
             done.append({**g, 'tone': tone, 'year': year, 'pots': False, 'style': style, 'rows': rows, 'floors': village.floors(g['walls'])})
             if not note:
                 note = {'style': style}
-        for angle, length, style, rows, where, known, leaf in edges.pop(key, []):
+        for angle, length, style, rows, where, known, leaf, tone in edges.pop(key, []):
             g = min(groups, key=lambda g: (abs((g['angle'] - angle + 180) % 360 - 180) > 20, abs(g['span'] - length)))
             if any(g is h for h in moved):               # its own photo turned out to show this wall
                 continue
@@ -559,9 +560,9 @@ def main():
                 continue
             filmed.append((g, rows))
             count['front seen at the edge of a photo or from the air'] += 1
-            done.append({**g, 'doors': leaf, 'metres': (where, known), 'tone': None, 'year': year, 'pots': False, 'style': style, 'rows': rows, 'floors': village.floors(g['walls'])})
+            done.append({**g, 'doors': leaf, 'metres': (where, known), 'tone': tone, 'painted': tone and tone[0], 'year': year, 'pots': False, 'style': style, 'rows': rows, 'floors': village.floors(g['walls'])})
             if not note:
-                note = {'style': style}
+                note = {'style': style, 'tone': tone}
         for g, rows in pairs:
             look = looked_at.get(key, {}).get(order[id(rows)])
             if look:
@@ -579,7 +580,7 @@ def main():
         if note:
             for w in walls:
                 styles.setdefault(w[0], note['style'])
-                tones.setdefault(w[0], colours.get(key))
+                tones.setdefault(w[0], colours.get(key) or note.get('tone'))
 
     # the rest: a similar front nearby, of about the same age, not the same one twice in a row
     rnd, used = random.Random(1), []
@@ -645,6 +646,8 @@ def main():
                 f['s'] = g['spot'][4]
             if not g.get('guess'):
                 f['t'] = g['spot'][3]
+        if g.get('painted'):
+            f['k'] = g['painted']
         if g.get('guess'):
             f['g'] = 1
         if g.get('pots'):
