@@ -82,6 +82,28 @@ export class FacadePlans {
         front.low = low;
     }
 
+    // Where each letter of a front stands in the photo, in metres from its left end: { m: middle, row: [start, end] of a
+    // whole row of L or O }, see tools/places.txt. Fronts without a place for their openings get nothing.
+    spots(front) {
+        if (front.c === undefined) return null;
+        return front.spots ||= front.c.split('/').map((line, floor) => {
+            const marks = line.split(' ').filter(k => k), out = [];
+            for (const { 0: k, index } of front.r[floor].matchAll(/L+|O+|[^.LO]/g)) {
+                const [a, b] = marks.shift().split('-').map(v => v / 1000 * front.l);
+                [...k].forEach((_, j) => out[index + j] = b === undefined ? { m: a } : { m: a + (b - a) * (j + 0.5) / k.length, row: [a, b] });
+            }
+            return out;
+        });
+    }
+
+    // How wide the opening at place i can be before it meets the next one, or the end of the front.
+    room(spot, share, i, length) {
+        const { m } = spot[i];
+        let room = 2 * Math.min(m, length - m);
+        spot.forEach((o, k) => { if (o && k !== i) room = Math.min(room, 2 * Math.abs(o.m - m) * share[i] / (share[i] + share[k])); });
+        return Math.max(0.55, room - 0.12);
+    }
+
     // Flower pots along the foot of the wall, where there is no door.
     pots(F, holes, r, out) {
         const clay = rgb('#b5653f'), greens = ['#4d6b2f', '#64803a', '#3f5d35'];
@@ -125,15 +147,17 @@ export class FacadePlans {
         const shutters = { code: front.w[1], colour: rgb(st.paint || PAINT[st.shutters] || st.shutters || PAINT.green) };
         const panes = front.x === undefined ? null : front.x.split('/').map(k => k.match(/\d[a-z]?/g) || []);      // one for each window
         const rails = front.b ? front.b.split(' ') : [], extra = [];             // one for each balcony, row of L and row of O
+        const spots = this.spots(front);
         front.r.forEach((row, floor) => {
             const marks = [...row].map(c => panes && 'Wwn'.includes(c) ? panes[floor].shift() : null);
             const share = [...row].map((c, i) => marks[i] ? 0.45 + 0.55 * paneWidth(marks[i]) : WIDE.includes(c) ? 1.5 : c === '.' ? 0.8 : 1);
             const total = share.reduce((a, b) => a + b, 0), unit = front.l / total;
             let x = 0, run = null, rail = null;
+            const spot = spots?.[floor];
             [...row].forEach((c, i) => {
-                const mid = (x + share[i] / 2) * unit - at;
+                const mid = (spot?.[i] ? spot[i].m : (x + share[i] / 2) * unit) - at;
                 // an empty place beside it leaves more room
-                const room = unit * (share[i] + (row[i - 1] === '.' ? 0.5 : 0) + (row[i + 1] === '.' ? 0.5 : 0)) - 0.3;
+                const room = spot?.[i] ? this.room(spot, share, i, front.l) : unit * (share[i] + (row[i - 1] === '.' ? 0.5 : 0) + (row[i + 1] === '.' ? 0.5 : 0)) - 0.3;
                 const from = x;
                 x += share[i];
                 if (c === 'B' || 'LO'.includes(c) && row[i - 1] !== c) rail = rails.shift() || null;
@@ -142,7 +166,8 @@ export class FacadePlans {
                     if (c !== 'B' && row[i - 1] === c) return;
                     let k = i + 1, to = x;
                     while (c !== 'B' && row[k] === c) to += share[k++];
-                    this.wide(list, extra, { F, front, floor, rail, c, n: k - i, colour: shutters.colour, s0: from * unit - at, s1: to * unit - at });
+                    const wide = spot?.[i] && (c === 'B' ? [spot[i].m - unit / 2, spot[i].m + unit / 2] : spot[i].row);
+                    this.wide(list, extra, { F, front, floor, rail, c, n: k - i, colour: shutters.colour, s0: (wide ? wide[0] : from * unit) - at, s1: (wide ? wide[1] : to * unit) - at });
                     return;
                 }
                 const code = !floor && 'DRPAaGMS'.includes(c) ? doors.shift() : null;
@@ -176,7 +201,7 @@ export class FacadePlans {
                     h.balcony = c;
                     h.rail = rail;
                     if (rail?.[2] === 'a') h.rise = (h.b - h.a) / 2;
-                    if (c === 'L') { if (!run) runs.push(run = { a: h, b: h, y: h.y0, unit, rail }); run.b = h; }
+                    if (c === 'L') { if (!run) runs.push(run = { a: h, b: h, y: h.y0, unit, rail, row: spot?.[i]?.row }); run.b = h; }
                 }
                 list.push(h);
             });
@@ -197,9 +222,10 @@ export class FacadePlans {
         }
         for (const g of extra) F.gallery(out.sills, out.leaves, g.a, g.b, g.y0, 0.75, Math.min(2.45, F.top((g.a + g.b) / 2) - g.y0 - 0.1), g.rail[0], body);
         if (front.p) this.pots(F, holes, r, out);
-        for (const { a, b, y, unit, rail } of runs) {
+        for (const { a, b, y, unit, rail, row } of runs) {
             if (!holes.includes(a) && !holes.includes(b) || rail?.[1] === 'f') continue;
-            const s0 = Math.max(0.05, a.a - unit * 0.3), s1 = Math.min(F.l - 0.05, b.b + unit * 0.3);
+            const s0 = Math.max(0.05, row ? Math.min(row[0] - at, a.a - 0.15) : a.a - unit * 0.3);
+            const s1 = Math.min(F.l - 0.05, row ? Math.max(row[1] - at, b.b + 0.15) : b.b + unit * 0.3);
             if (s1 - s0 > 1) F.balcony(out.sills, out.leaves, (s0 + s1) / 2, y, s1 - s0, 1.0, rail?.[0], body);
         }
         return holes;

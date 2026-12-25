@@ -78,6 +78,10 @@ there has to change too, or its windows go back to the usual size. Sizes are in 
 Balconies, terraces and porches are in `tools/balconies.txt`: one word for each `B`, each row of `L` and each row of `O`,
 such as `sr` for a terrace set into the house with stone balusters.
 
+The place of each opening along the front, the height of the band at the foot of the wall and the edge of the roof are in
+`tools/places.txt`, measured on the photo and corrected for its perspective. A front without a line there gets its openings
+evenly spread. Where a front goes on along a lower wall, the openings go to the high part that is in the photo.
+
 Then run `python tools/facades.py`, which writes `data/facades.json`.
 
 `tools/videos.txt` holds the fronts read from videos, in the same letters, with the direction each front faces after the

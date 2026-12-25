@@ -99,6 +99,85 @@ def windows_of(rows, noted):
     return '/'.join(marks), int(noted[1])
 
 
+def places():
+    """{plot: [(ends of the front, slant, edge, band, rows of places) for each front that was read]}, see places.txt."""
+    out = {}
+    with open(os.path.join(HERE, 'places.txt')) as f:
+        for line in f:
+            line = line.split('#')[0].strip()
+            if line:
+                ref, fronts = line.split(' ', 1)
+                out[ref] = []
+                for k in fronts.split('|'):
+                    left, right, slant, edge, band, *rows = k.split(maxsplit=5)
+                    out[ref].append((float(left), float(right), float(slant) / 100, edge, int(band), [r.split() for r in rows[0].split('/')] if rows else []))
+    return out
+
+
+def places_of(rows, noted):
+    """The place of each opening of a front as a share of its length: one number for each letter, and two for a row of L or O."""
+    if not noted:
+        return None
+    left, right, slant, _, _, seen = noted
+    out = []
+    for n, row in enumerate(rows):
+        units = [(m.group(), m.start(), m.end()) for m in re.finditer(r'L+|O+|[^.LO]', row)]
+        marks = [k for k in seen[n] if k != '-'] if n < len(seen) else ['?'] * len(units)
+        if len(marks) != len(units):
+            return None
+        share = [1.5 if c in 'GMASO' else 0.8 if c == '.' else 1 for c in row]
+        even = lambda i: sum(share[:i]) / sum(share)           # where it would be if all took the same room
+        known, found = [(0, 0)], []
+        for (_, a, b), mark in zip(units, marks):
+            ends = []
+            for k in mark.split('-') if mark != '?' else []:
+                u = min(1, max(0, (float(k) - left) / (right - left)))
+                ends.append(u / (u + (1 - u) * slant) if u else 0)      # what is nearer looks wider in the photo
+            found.append(ends)
+            for at, k in zip([even(a), even(b)] if len(ends) > 1 else [(even(a) + even(b)) / 2], ends):
+                known.append((at, max(k, known[-1][1])))
+        known.append((1, 1))
+
+        def between(x):
+            """A hidden one goes between its neighbours."""
+            (a, u), (b, v) = next((p, q) for p, q in zip(known, known[1:]) if q[0] >= x)
+            return u + (v - u) * (x - a) / (b - a) if b > a else u
+        for (c, a, b), ends in zip(units, found):
+            if c[0] in 'LO':
+                ends[:] = ends if len(ends) > 1 else [between(even(a)), between(even(b))]
+            elif not ends:
+                ends.append(between((even(a) + even(b)) / 2))
+        out.append(found)
+    return out
+
+
+def in_line(rows, front, length):
+    """Windows nearly above each other are above each other: the photos are only good to a hand or two."""
+    single = sorted((k[0], n, i) for n, row in enumerate(rows) for i, k in enumerate(row) if len(k) == 1)
+    group = []
+    for x, n, i in single + [(9, 0, 0)]:
+        if group and (x - group[0][0]) * length > 0.55 or any(n == g[1] for g in group):
+            for _, m, j in group:
+                rows[m][j] = [sum(g[0] for g in group) / len(group)]
+            group = []
+        group.append((x, n, i))
+    for row, letters in zip(rows, front):
+        size = [WIDTH[m.group()[0]] / length for m in re.finditer(r'L+|O+|[^.LO]', letters)]
+        for _ in range(12):                                    # those that touch are moved apart, half the way each
+            for i, k in enumerate(row):
+                if len(k) == 1 and size[i] < 1:
+                    k[0] = min(1 - size[i] / 2 - 0.15 / length, max(size[i] / 2 + 0.15 / length, k[0]))
+            for i in range(len(row) - 1):
+                a, b = row[i], row[i + 1]
+                lack = (0.25 / length + (size[i] / 2 if len(a) == 1 else 0) + (size[i + 1] / 2 if len(b) == 1 else 0)) - (b[0] - a[-1])
+                if lack > 1e-4:
+                    if len(a) == 1:
+                        a[0] -= lack if len(b) > 1 else lack / 2
+                    if len(b) == 1:
+                        b[0] += lack if len(a) > 1 else lack / 2
+    return '/'.join(' '.join('-'.join(str(round(min(1, max(0, v)) * 1000)) for v in k) for k in row) for row in rows)
+
+
 def watched():
     """What the videos of TVPetra show: {plot: [(direction the front faces, style, rows)]}, and the plots whose
     photo a video confirms."""
@@ -196,6 +275,34 @@ class Village:
             if 't' in v:
                 found.append((math.dist(p, q), (self.eave(v, p) + self.eave(v, q)) / 2))
         return max((h for l, h in found if l > 0.35 * max(found)[0]), default=None)
+
+    def stretch(self, g, rows, where):
+        """The part of a front that is in its photo, from and to, in metres. The front of a plot often goes on along a lower
+        wall, of a yard or a shed: when upper windows would land on it, the photo shows the high part only."""
+        pieces = []
+        for w, at in zip(g['walls'], g['at']):
+            v = self.buildings[w[0]]['v'][w[1]]
+            if 't' in v:
+                pieces.append((at, at + math.dist(w[3], w[4]), (self.eave(v, w[3]) + self.eave(v, w[4])) / 2))
+        if len(pieces) < 2 or len(rows) < 2 or not where:
+            return 0, g['span']
+        floor = min(3.4, max(2.5, (g['tall'] - 0.25) / storeys(rows)))
+        upper = [(sum(k) / len(k), n * floor + (1.0 if n == len(rows) - 1 and storeys(rows) < len(rows) else 1.9)) for n, r in enumerate(where) if n for k in r]
+        need = max(sum(WIDTH.get(c, 0) + 0.3 for c in r if c != '.') for r in rows) + 0.3
+
+        def lost(a, b):
+            """Upper windows without enough wall behind them."""
+            n = 0
+            for u, high in upper:
+                s = a + u * (b - a)
+                n += not any(p <= s <= q and h >= high for p, q, h in pieces)
+            return n
+        whole = lost(0, g['span'])
+        if not whole:
+            return 0, g['span']
+        ends = [(a[0], b[1]) for i, a in enumerate(pieces) for b in pieces[i:] if b[1] - a[0] >= need]
+        best = min(ends, key=lambda e: (lost(*e), e[0] - e[1]), default=None)
+        return best if best and lost(*best) < whole else (0, g['span'])
 
     def doubt(self, g, rows, levels):
         """Some photos of the Catastro show another house. Why this one does not fit the measured front."""
@@ -295,7 +402,7 @@ def unlike(d, t, stretch):
 
 
 def main():
-    village, notes, seen, panes, rails, (videos, sure) = Village(), readings(), doors(), windows(), balconies(), watched()
+    village, notes, seen, panes, rails, spots, (videos, sure) = Village(), readings(), doors(), windows(), balconies(), places(), watched()
     done, todo, styles, tones = [], [], {}, {}
     colours = load('tools', 'colours.json')              # measured in the photos, see colours.py
     count, doubtful = collections.Counter(), []
@@ -312,6 +419,7 @@ def main():
         out_there = list(rails.get(key, []))
         rail = {id(rows): balconies_of(rows, out_there) for rows in note['fronts']} if note else {}
         glass = {id(rows): windows_of(rows, w) for rows, w in zip([f for f in note['fronts'] if f], panes.get(key, []))} if note else {}
+        spot = {id(rows): p for rows, p in zip([f for f in note['fronts'] if f], spots.get(key, []))} if note else {}
         year = village.buildings[walls[0][0]].get('y') or village.years.get(key)
         pairs = match(groups, note['fronts'], note['levels'], village.floors) if note else []
         doubts = [(g, key not in sure and (village.doubt(g, rows, note['levels']) or village.clash(walls, note['style']))) for g, rows in pairs]
@@ -330,7 +438,7 @@ def main():
             if not note:
                 note = {'style': style}
         for g, rows in pairs:
-            done.append({**g, 'doors': leaves.get(id(rows)), 'panes': glass.get(id(rows)), 'rails': rail.get(id(rows)), 'tone': colours.get(key), 'year': year, 'pots': note['pots'], 'style': note['style'], 'rows': rows, 'floors': village.floors(g['walls'])})
+            done.append({**g, 'doors': leaves.get(id(rows)), 'panes': glass.get(id(rows)), 'rails': rail.get(id(rows)), 'spot': spot.get(id(rows)), 'tone': colours.get(key), 'year': year, 'pots': note['pots'], 'style': note['style'], 'rows': rows, 'floors': village.floors(g['walls'])})
         pairs = pairs + filmed
         count['front seen in a video'] += len(filmed)
         count['photo' if pairs else 'plot without photo' if len(key) == 14 and '-' not in key else 'no plot'] += 1
@@ -357,14 +465,14 @@ def main():
             count['walls left to the rules'] += 1
             continue
         used.append((d, t['mid']))
-        t.update(rows=d['rows'], style=t['style'] or d['style'], doors=d.get('doors'), panes=d.get('panes'), rails=d.get('rails'), guess=True)
+        t.update(rows=d['rows'], style=t['style'] or d['style'], doors=d.get('doors'), panes=d.get('panes'), rails=d.get('rails'), spot=d.get('spot'), guess=True)
         if t['doors'] and t['style'][1] != d['style'][1]:             # shutters in the colour of this house
             t['doors'] = ' '.join(k[0] + '.' + k[2:] if k[0] in 'hl' else k for k in t['doors'].split())
         for w in t['walls']:
             if w[0] not in styles:
                 styles[w[0]], tones[w[0]] = t['style'], d['tone']
 
-    out = []
+    out, count['front longer than its photo'] = [], 0
     for g in done + [t for t in todo if t.get('rows')]:
         f = {'w': g['style'], 'r': g['rows'], 'l': round(g['span'], 2),
              'e': [[w[0], w[1], w[2], round(at, 2)] for w, at in zip(g['walls'], g['at'])]}
@@ -376,6 +484,17 @@ def main():
             f['b'] = g['rails']
         if g.get('panes'):
             f['x'], f['m'] = g['panes']
+        if g.get('spot'):
+            where = places_of(g['rows'], g['spot'])
+            if where:
+                a, b = village.stretch(g, g['rows'], where)
+                count['front longer than its photo'] += b - a < g['span'] - 0.01
+                where = [[[(a + v * (b - a)) / g['span'] for v in k] for k in row] for row in where]
+                f['c'] = in_line(where, g['rows'], g['span'])
+            if g['spot'][4]:
+                f['s'] = g['spot'][4]
+            if not g.get('guess'):
+                f['t'] = g['spot'][3]
         if g.get('guess'):
             f['g'] = 1
         if g.get('pots'):
