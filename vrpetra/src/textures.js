@@ -20,7 +20,7 @@ function texture(c, repeat = true) {
 
 // Walls of every texture get the same average brightness: the colour laid on top decides what they look like.
 export const AVERAGE = 0.83;
-const MEAN = { stone: [0.706, 0.62, 0.55], rubble: [0.58, 0.455, 0.385], plaster: [0.869, 0.861, 0.845], tiles: [0.303, 0.219, 0.151], asphalt: [0.234, 0.219, 0.194], paving: [0.458, 0.379, 0.261] };
+const MEAN = { stone: [0.706, 0.62, 0.55], rubble: [0.534, 0.423, 0.307], plaster: [0.869, 0.861, 0.845], tiles: [0.303, 0.219, 0.151], asphalt: [0.234, 0.219, 0.194], paving: [0.458, 0.379, 0.261] };
 export const evenly = name => new THREE.Color(...MEAN[name].map(v => AVERAGE / v));
 
 const grey = (v, a = 1) => `rgba(${v},${v},${v},${a})`;
@@ -106,7 +106,7 @@ function rubble(g, w, h, r) {
     const wide = noise(24, r), fine = noise(128, r), grit = noise(256, r), smear = noise(7, r);
     paint(g, w, h, (x, y, out) => {
         const n1 = fine(x / 8, y / 8), n2 = grit(x / 4, y / 4), n0 = wide(x / w * 24, y / h * 24);
-        const px = x / w * nx + n0 * 0.1 + n1 * 0.025, py = y / h * ny + wide(y / h * 24, x / w * 24) * 0.1 + n1 * 0.03;
+        const px = x / w * nx + n0 * 0.3 + n1 * 0.06, py = y / h * ny + wide(y / h * 24, x / w * 24) * 0.26 + n1 * 0.07;
         const cx = Math.floor(px), cy = Math.floor(py);
         let f1 = 9, f2 = 9, s = null, dx1 = 0, dy1 = 0;
         for (let j = cy - 1; j <= cy + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) {
@@ -115,13 +115,13 @@ function rubble(g, w, h, r) {
             if (q < f1) { f2 = f1; f1 = q; s = k; dx1 = dx; dy1 = dy; } else if (q < f2) f2 = q;
         }
         // mortar of uneven width: here and there it covers most of the stones
-        const e = f2 - f1 + n2 * 0.05 + n1 * 0.05, cover = 0.1 + Math.max(0, smear(x / w * 7, y / h * 7) + n0 * 0.35) * 0.3;
+        const e = f2 - f1 + n2 * 0.05 + n1 * 0.05, cover = 0.13 + Math.max(0, smear(x / w * 7, y / h * 7) + 0.15 + n0 * 0.45) * 0.5;
         const m = Math.min(1, Math.max(0, (cover - e) / 0.07 + 0.5)) * 0.92;
-        const round = Math.min(1, e / 0.3), light = 1 - dy1 * 0.22 - dx1 * 0.06;
-        const lit = (0.8 + 0.24 * round) * light * (1 + n1 * 0.08 + n2 * 0.07), joint = (0.92 + Math.max(-0.12, Math.min(0.06, dy1 * 0.4))) * (1 + n2 * 0.08 + n1 * 0.08);
-        out[0] = s.r * lit * (1 - m) + 208 * m * joint;
-        out[1] = s.g * lit * (1 - m) + 198 * m * joint;
-        out[2] = s.b * lit * (1 - m) + 182 * m * joint;
+        const round = Math.min(1, e / 0.3), light = 1 - dy1 * 0.17 - dx1 * 0.05;
+        const lit = (0.86 + 0.16 * round) * light * (1 + n1 * 0.08 + n2 * 0.07), joint = (0.92 + Math.max(-0.12, Math.min(0.06, dy1 * 0.4))) * (1 + n2 * 0.08 + n1 * 0.08);
+        out[0] = s.r * lit * (1 - m) + 204 * m * joint;
+        out[1] = s.g * lit * (1 - m) + 186 * m * joint;
+        out[2] = s.b * lit * (1 - m) + 160 * m * joint;
     });
     blotches(g, w, h, r, 20, 90, 'rgba(80,65,45,0.07)');
 }
@@ -200,6 +200,8 @@ export function weathered(material, picture, dark, peel = 0) {
             .replace('#include <map_fragment>', `#include <map_fragment>
                 float n1 = texture2D(stains, vStain).r, n2 = texture2D(stains, vStain * vec2(5.3, 4.1) + 0.37).r, old = vWear.y;
                 diffuseColor.rgb *= mix(stainColor, vec3(1.07), smoothstep(-0.12, 0.6, n1 * 0.7 + n2 * 0.3));
+                float mould = smoothstep(0.62, 0.3, n1 * 0.62 + n2 * 0.38) * old * smoothstep(0.6, 2.6, vWear.x);
+                diffuseColor.rgb *= mix(vec3(1.0), vec3(0.5, 0.51, 0.52), min(0.55, mould));
                 float climb = (0.2 + 1.5 * n1) * (0.45 + 0.7 * n2);
                 float damp = 1.0 - smoothstep(climb * 0.55, climb + 0.22, vWear.x);
                 diffuseColor.rgb *= mix(vec3(1.0), vec3(0.70, 0.69, 0.68), damp * min(1.0, old * 1.3));
@@ -272,12 +274,15 @@ function soil(g, w, h, r) {
 
 // ------------------------------------------------------------ doors and windows
 // Tiles of the openings atlas: [column, row] in a grid of 4 columns and ATLAS_ROWS rows.
-const ATLAS_ROWS = 4;
+const ATLAS_ROWS = 6;
 export const TILE = {
     window: [0, 0], windowOpen: [1, 0], roller: [2, 0], grille: [3, 0],
     door: [0, 1], persiana: [1, 1], planks: [2, 1], blank: [3, 1],
-    attic: [0, 2], shop: [1, 2], glassDoor: [2, 2], shopArch: [3, 2],
-    railing: [0, 3], portalWood: [1, 3], eave: [2, 3],
+    attic: [0, 2], shop: [1, 2], glassDoor: [2, 2], glazed: [3, 2],
+    railing: [0, 3], portalWood: [1, 3], eave: [2, 3], ironwork: [3, 3],
+    // doors of two leaves that fill their tile, painted pale like the shutters
+    boards: [0, 4], panelled: [1, 4], halfShutter: [2, 4], modern: [3, 4],
+    sheet: [0, 5], ribbed: [1, 5], sectional: [2, 5], footplate: [3, 5],
 };
 
 // Corners of an atlas tile, slightly inside its edges: [u0, u1, v0, v1]
@@ -502,33 +507,6 @@ function openings(g, W, H, r) {
         }
         g.restore();
     });
-    // Bank or shop behind a wide low arch of cut stone
-    at(TILE.shopArch, () => {
-        const arch = o => {
-            g.beginPath();
-            g.moveTo(22 - o, S);
-            g.lineTo(22 - o, 96);
-            g.quadraticCurveTo(128, 20 - o * 1.6, 234 + o, 96);
-            g.lineTo(234 + o, S);
-            g.closePath();
-        };
-        arch(18);
-        g.fillStyle = '#e2cfa6';
-        g.fill();
-        arch(0);
-        g.save();
-        g.clip();
-        const gl = g.createLinearGradient(0, 60, 180, 256);
-        gl.addColorStop(0, '#20272a');
-        gl.addColorStop(0.5, '#5e6d70');
-        gl.addColorStop(1, '#262a29');
-        g.fillStyle = gl;
-        g.fillRect(0, 0, S, S);
-        g.fillStyle = '#5a3a22';
-        for (const x of [22, 88, 124, 160, 226]) g.fillRect(x, 0, 8, S);
-        g.fillRect(0, 104, S, 7);
-        g.restore();
-    });
     at(TILE.blank, () => { g.fillStyle = '#d8bf8e'; g.fillRect(0, 0, S, S); });
     // Ends of the roof tiles along the eaves: 8 across, open below
     at(TILE.eave, () => {
@@ -545,6 +523,134 @@ function openings(g, W, H, r) {
         g.fillRect(0, 0, S, 16);
         g.fillRect(0, S - 16, S, 16);
         for (let x = 0; x < S; x += 25.6) g.fillRect(x, 0, 7, S);
+    });
+    doors(g, S, r, at);
+}
+
+// The doors of the photos. Each is a pair of leaves with the gap in the middle, so that half of it is a single door.
+function doors(g, S, r, at) {
+    const M = S / 2;
+    const line = (x, y, w, h, a, c = '0,0,0') => { g.fillStyle = `rgba(${c},${a})`; g.fillRect(x, y, w, h); };
+    const fill = (c = PALE) => { g.fillStyle = c; g.fillRect(0, 0, S, S); };
+    // gap between the leaves, shade under the lintel and dust at the foot
+    const finish = (iron = true) => {
+        line(M - 1.5, 0, 3, S, 0.6);
+        for (const x of [0, M + 1.5]) { line(x, 0, 2, S, 0.3); line(x + M - 5, 0, 2, S, 0.12); }
+        const top = g.createLinearGradient(0, 0, 0, 26), foot = g.createLinearGradient(0, S - 46, 0, S);
+        top.addColorStop(0, 'rgba(0,0,0,0.5)'); top.addColorStop(1, 'rgba(0,0,0,0)');
+        foot.addColorStop(0, 'rgba(90,75,55,0)'); foot.addColorStop(1, 'rgba(90,75,55,0.35)');
+        g.fillStyle = top; g.fillRect(0, 0, S, 26);
+        g.fillStyle = foot; g.fillRect(0, S - 46, S, 46);
+        if (!iron) return;
+        for (const x of [M - 14, M + 9]) { g.fillStyle = '#1c1a18'; g.fillRect(x, 124, 5, 18); g.fillStyle = '#8a8478'; g.fillRect(x + 1, 130, 3, 4); }
+    };
+    const grain = (x, y, w, h, k = 1) => {
+        for (let i = 0; i < w; i += 1) line(x + i, y, 1, h, r() * 0.14 * k, r() < 0.55 ? '0,0,0' : '255,255,255');
+    };
+    // a raised or sunk panel, lit from above
+    const panel = (x, y, w, h, sunk = true) => {
+        line(x, y, w, 3, sunk ? 0.5 : 0.1); line(x, y, 2.5, h, sunk ? 0.38 : 0.1);
+        line(x, y + h - 2.5, w, 2.5, sunk ? 0.35 : 0.5, sunk ? '255,255,255' : '0,0,0');
+        line(x + w - 2, y, 2, h, 0.2, '255,255,255');
+        line(x + 7, y + 8, w - 14, h - 16, 0.07);
+        line(x + 7, y + 8, w - 14, 1.5, 0.3, '255,255,255'); line(x + 7, y + h - 9, w - 14, 1.5, 0.3);
+    };
+    const boards = k => {
+        fill();
+        for (let x = 0; x < S; x += 16) {
+            const v = r() * 0.16;
+            line(x, 0, 16, S, v);
+            line(x, 0, 1.6, S, 0.6);
+            line(x + 1.6, 0, 1, S, 0.28, '255,255,255');
+        }
+        grain(0, 0, S, S, k);
+        for (let i = 0; i < 9; i++) { const x = r() * S, y = r() * S; g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(x, y, 1.4, 2.6, 0, 0, 7); g.fill(); }
+        for (const y of [34, 118, 214]) for (let x = 8; x < S; x += 16) { line(x - 1.5, y, 3.4, 3.4, 0.6); line(x - 1.5, y, 1.5, 1.5, 0.25, '255,255,255'); }
+    };
+    at(TILE.boards, () => { boards(1); finish(); });
+    at(TILE.footplate, () => {
+        boards(1.7);
+        g.fillStyle = '#c4c8ca'; g.fillRect(0, 172, S, S - 172);
+        for (let i = 0; i < 260; i++) line(r() * S, 172 + r() * 84, 3 + r() * 8, 2 + r() * 5, r() * 0.09, r() < 0.5 ? '0,0,0' : '255,255,255');
+        line(0, 171, S, 2, 0.5);
+        for (let x = 10; x < S; x += 24) line(x, 177, 3, 3, 0.45);
+        finish();
+    });
+    at(TILE.panelled, () => {
+        fill(); grain(0, 0, S, S);
+        for (const x of [0, M]) for (const [y, h] of [[14, 74], [98, 40], [150, 92]]) panel(x + 17, y, M - 34, h);
+        finish();
+    });
+    at(TILE.modern, () => {
+        fill(); grain(0, 0, S, S, 0.7);
+        for (let y = 24; y < S; y += 26) { line(0, y, S, 1.6, 0.42); line(0, y + 1.6, S, 1, 0.25, '255,255,255'); }
+        finish(false);
+        for (const x of [M - 17, M + 11]) { g.fillStyle = '#f4f4f2'; g.fillRect(x, 84, 5, 92); line(x + 5, 86, 2, 92, 0.4); }
+    });
+    at(TILE.halfShutter, () => {
+        fill();
+        for (const x of [0, M]) {
+            louvres(g, x + 1, 0, M - 2, 178, PALE);
+            line(x + 1, 178, M - 2, 78, 0.04);
+            panel(x + 18, 190, M - 36, 54);
+        }
+        finish();
+    });
+    const glass = (x, y, w, h) => {
+        const k = g.createLinearGradient(x, y, x + w, y + h);
+        k.addColorStop(0, '#39444a'); k.addColorStop(0.42, '#8d9aa0'); k.addColorStop(0.5, '#4a565b'); k.addColorStop(1, '#23292c');
+        g.fillStyle = k; g.fillRect(x, y, w, h);
+        line(x, y, w, 3, 0.55); line(x, y, 3, h, 0.4);
+    };
+    at(TILE.glazed, () => {
+        fill(); grain(0, 0, S, S, 0.5);
+        for (const x of [0, M]) {
+            glass(x + 17, 14, M - 34, 164);
+            for (const y of [66, 120]) { g.fillStyle = PALE; g.fillRect(x + 17, y, M - 34, 5); line(x + 17, y + 5, M - 34, 1.5, 0.4); }
+            panel(x + 17, 190, M - 34, 52);
+        }
+        finish();
+    });
+    at(TILE.ironwork, () => {
+        fill();
+        for (const x of [0, M]) {
+            glass(x + 10, 10, M - 20, S - 34);
+            g.strokeStyle = PALE; g.lineWidth = 4;
+            g.beginPath();
+            for (let i = 1; i < 6; i++) { g.moveTo(x + 10 + i * 18, 10); g.lineTo(x + 10 + i * 18, S - 24); }
+            for (const y of [70, 170]) { g.moveTo(x + 10, y); g.lineTo(x + M - 10, y); }
+            g.stroke();
+            g.lineWidth = 3;
+            for (const y of [102, 138]) for (const c of [38, 90]) { g.beginPath(); g.arc(x + c, y, 13, 0, 7); g.stroke(); }
+        }
+        finish();
+    });
+    at(TILE.sheet, () => {
+        fill();
+        for (let i = 0; i < 1100; i++) line(r() * S, r() * S, 2 + r() * 9, 2 + r() * 9, r() * 0.07, r() < 0.5 ? '0,0,0' : '255,255,255');
+        for (let i = 0; i < 22; i++) { const x = r() * S, h = 12 + r() * 46; line(x, S - h, 1.5 + r() * 4, h, 0.13, '120,75,40'); }
+        for (const x of [5, M + 6]) { g.strokeStyle = 'rgba(0,0,0,0.3)'; g.lineWidth = 1.6; g.strokeRect(x, 6, M - 11, S - 14); }
+        line(0, 122, S, 1.4, 0.3); line(0, 123.4, S, 1, 0.3, '255,255,255');
+        finish();
+    });
+    at(TILE.ribbed, () => {
+        fill();
+        for (let x = 0; x < S; x += 10.67) {
+            line(x, 0, 2.2, S, 0.5); line(x + 2.2, 0, 2.2, S, 0.16); line(x + 6, 0, 2.6, S, 0.45, '255,255,255');
+        }
+        for (let i = 0; i < 160; i++) line(r() * S, r() * S, 3 + r() * 8, 6 + r() * 22, r() * 0.06);
+        line(0, 84, S, 2, 0.35);
+        finish();
+    });
+    at(TILE.sectional, () => {
+        fill(); grain(0, 0, S, S, 0.4);
+        for (let y = 0; y < S; y += 12.8) { line(0, y, S, 1.5, 0.3); line(0, y + 1.5, S, 1, 0.22, '255,255,255'); }
+        for (let y = 0; y < S; y += 51.2) { line(0, y - 1, S, 3, 0.55); line(0, y + 2, S, 1.6, 0.35, '255,255,255'); }
+        const top = g.createLinearGradient(0, 0, 0, 30);
+        top.addColorStop(0, 'rgba(0,0,0,0.55)'); top.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = top; g.fillRect(0, 0, S, 30);
+        g.fillStyle = '#2a2826'; g.beginPath(); g.arc(M, 158, 4, 0, 7); g.fill();
+        line(0, S - 5, S, 5, 0.6);
     });
 }
 

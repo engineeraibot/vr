@@ -4,7 +4,7 @@
 //   P arched wooden door     A arched garage     a arched iron gate    G painted garage     M metal garage
 //   S shop window or glazed door   B balcony with a door   L doors on a long balcony   O open loggia or porch   . wall
 import { rgb } from './build.js';
-import { opening } from './openings.js';
+import { PAINT, door as realDoor, opening } from './openings.js';
 import { rng } from './world.js';
 
 const WALL = {
@@ -98,6 +98,8 @@ export class FacadePlans {
     openings({ front, at }, F, st, door, isFront, out) {
         if (front.step === undefined) this.measure(front);
         const r = rng('front' + front.n + '/' + at), list = [], runs = [];
+        const doors = front.d ? front.d.split(' ') : [];        // one for each door of the ground floor
+        const shutters = { code: front.w[1], colour: rgb(st.paint || PAINT[st.shutters] || st.shutters || PAINT.green) };
         front.r.forEach((row, floor) => {
             const share = [...row].map(c => WIDE.includes(c) ? 1.5 : c === '.' ? 0.8 : 1);
             const total = share.reduce((a, b) => a + b, 0), unit = front.l / total;
@@ -107,13 +109,16 @@ export class FacadePlans {
                 // an empty place beside it leaves more room
                 const room = unit * (share[i] + (row[i - 1] === '.' ? 0.5 : 0) + (row[i + 1] === '.' ? 0.5 : 0)) - 0.3;
                 x += share[i];
+                const code = !floor && 'DRPAaGMS'.includes(c) ? doors.shift() : null;
                 if (c !== 'L') run = null;
                 if (c === '.' || mid < 0 || mid > F.l) return;
-                let kind = KIND[floor ? 1 : 0][c];
-                if (!floor && isFront && door && /[DRPAaGMS]/.test(c)) { kind = door; door = null; }
+                let kind = KIND[floor ? 1 : 0][c], own = false;
+                if (!floor && isFront && door && /[DRPAaGMS]/.test(c)) { kind = door; door = null; own = true; }
                 if (kind === 'window' && r() < 0.2) kind = 'pane';
                 const y = front.ground + floor * front.step + 0.1, low = front.low && floor === front.r.length - 1;
-                const h = opening(kind, 0, 0, st.paint || st.shutters, Math.max(0.5, Math.min(room, F.l - 0.3)));
+                const place = Math.max(0.5, Math.min(room, F.l - 0.3)), real = code && code !== '~' && !own && !(c === 'S' && code[0] === 'v');
+                const h = real ? realDoor(c, code, shutters, place, r) : opening(kind, 0, 0, st.paint || st.shutters, place);
+                kind = h.kind;
                 const w = (h.b - h.a) / 2, s = Math.min(Math.max(mid, w + 0.14), F.l - w - 0.14), g = F.ground(s);
                 h.a = s - w; h.b = s + w;
                 h.floor = floor ? y + 0.15 : g + 0.3;
@@ -125,7 +130,7 @@ export class FacadePlans {
                 else h.y0 = y + (low ? 0.6 : kind === 'attic' ? 1.15 : 0.92);
                 if (floor && c === 'R') h.y1 = 2.05;
                 h.y1 += h.y0;
-                if (kind === 'door' || kind === 'portalWood') { const v = 0.75 + r() * 0.5; h.tint = [v, v * (0.92 + r() * 0.1), v * 0.95]; }
+                if (!real && (kind === 'door' || kind === 'portalWood')) { const v = 0.75 + r() * 0.5; h.tint = [v, v * (0.92 + r() * 0.1), v * 0.95]; }
                 if (kind === 'open' && !low && (front.n % 2) && w > 0.7) h.rise = Math.min(0.5, w);
                 if (floor && 'BL'.includes(c)) {
                     h.balcony = c;
