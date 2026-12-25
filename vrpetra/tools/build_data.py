@@ -312,21 +312,27 @@ def main():
                 hit = on_facade((a.x + b.x) / 2, (a.y + b.y) / 2, ((b.x - a.x) / m, (b.y - a.y) / m))
                 if hit and name and all(s[4] != name or math.dist(s[:2], hit[:2]) > 45 for s in signs):
                     signs.append([*hit, name])
-    # Street lamps where the survey has them: on the nearest facade, or on a post
-    posts = []
+    # Street lamps where the survey has them: posts, also those close to a wall, and lanterns on the facades. What the
+    # photos show differently is in streets.json.
+    posts, beside = [], lambda pt, kind: any(math.dist((pt.x, pt.y), p) < 0.5 for p in seen[kind])
     for x, y, _ in official.points('FAROLA'):
         pt = Point(x, y)
-        if max(abs(x), abs(y)) > HALF - 5:
+        if max(abs(x), abs(y)) > HALF - 5 or beside(pt, 'no_lamps'):
             continue
-        j = ftree.nearest(pt)
-        f = fronts[j][0]
-        if f.distance(pt) < 1.8:
+        f = fronts[ftree.nearest(pt)][0]
+        d = f.distance(pt)
+        if d >= 0.6 and not built.contains(pt):
+            posts.append((x, y))
+        elif d < 1.8:
             t = min(max(f.project(pt), 0.5), f.length - 0.5)
             q = f.interpolate(t)
             (ax, ay), (bx, by) = f.coords
-            lamps.append((q.x, q.y, (by - ay) / f.length, -(bx - ax) / f.length))
-        elif not built.contains(pt):
-            posts.append((x, y))
+            nx, ny = (by - ay) / f.length, -(bx - ax) / f.length
+            if beside(pt, 'lamp_posts'):
+                posts.append((q.x + nx * 0.6, q.y + ny * 0.6))
+            else:
+                lamps.append((q.x, q.y, nx, ny))
+    poles = [tuple(p) for p in seen['poles']]
 
     # ------------------------------------------------ trees, pools, benches
     trees = official.trees(built.buffer(-0.5))
@@ -426,6 +432,7 @@ def main():
         'signs': [[*cm([s[:2]]), round(s[2], 3), round(s[3], 3), s[4]] for s in signs],
         'lamps': [[*cm([s[:2]]), round(s[2], 3), round(s[3], 3)] for s in lamps],
         'posts': cm(posts),
+        'poles': cm(poles),
         'tall': crowns,
         'trees': [v for x, y, t in trees for v in (round(x * 10), round(y * 10), round(t * 10))],
         'palms': cm(palms),

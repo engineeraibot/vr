@@ -327,7 +327,9 @@ export class Houses {
                 if (slope > 0.02 && (depth(p) + depth(q) < 2 * mid) === before) this.eave(out, p, q, nx, nz, y0, y1, slope, l, col, edge, gutter, end);
             }
             if (v.e[i] === 's' && l > 3) this.meter(out, P, i, l, ux, uz, r);
-            if (v.e[i] === 's' && l > 3 && H - g0 > 4.4) this.cable(out, p, l, ux, uz, nx, nz, roofY(p), r);
+            const known = v.e[i] === 's' && this.plans.wall(b.id, part, i);
+            if (known && known.front.u !== undefined) this.wires(out, known, p, l, ux, uz, nx, nz, t => roofY([p[0] + ux * l * t, p[1] + uz * l * t]));
+            else if (v.e[i] === 's' && l > 3 && H - g0 > 4.4) this.cable(out, p, l, ux, uz, nx, nz, roofY(p), r);
             if (!flat && !parallel) this.verge(out, p, q, nx, nz, roofY, mid, depth, edge);
         }
     }
@@ -437,6 +439,27 @@ export class Houses {
             const s = 0.18, x = p[0] + ux * s + nx * 0.07, z = p[1] + uz * s + nz * 0.07, g = W.height(x, z);
             const c = r() < 0.5 ? [0.62, 0.36, 0.24] : [0.5, 0.5, 0.48];
             M.box(x, g, z, 0.1, top - g, 0.1, 3, c, Math.atan2(-uz, ux));
+        }
+    }
+
+    // Cables and rain pipes where the photo of the front shows them, see tools/cables.txt.
+    wires(out, { front, at }, p, l, ux, uz, nx, nz, roof) {
+        if (front.step === undefined) this.plans.measure(front);
+        const M = out.sills, dark = [0.13, 0.13, 0.13], n = Math.max(2, Math.ceil(l / 1.6));
+        for (const line of front.u ? front.u.split('/') : []) {
+            const h = line.split(' ').map(v => v / 100);
+            const y = s => { const t = Math.min(Math.max((at + s) / front.l, 0), 1) * 4, i = Math.min(3, Math.floor(t)); return h[i] + (h[i + 1] - h[i]) * (t - i); };
+            const P = (i, up, o) => { const s = l * i / n; return [p[0] + ux * s + nx * o, front.ground + y(s) + up - (i % 2 ? 0.03 : 0), p[1] + uz * s + nz * o]; };
+            for (let i = 0; i < n; i++) {
+                if (front.ground + y(l * (i + 0.5) / n) > roof((i + 0.5) / n) - 0.15) continue;       // a lower part of the house
+                for (const [a, b] of [[-0.03, 0.03], [-0.085, -0.055]]) M.quad(P(i, a, 0.06), P(i + 1, a, 0.06), P(i + 1, b, 0.05), P(i, b, 0.05), [0, 0], [0.1, 0], [0.1, 0.1], [0, 0.1], dark);
+            }
+        }
+        for (const pipe of front.o ? front.o.split(' ') : []) {
+            const [s0, c] = pipe.split(':'), s = Math.min(Math.max(s0 / 100 - at, 0.06), l - 0.06);
+            if (s0 / 100 < at - 0.05 || s0 / 100 > at + l + 0.05) continue;
+            const x = p[0] + ux * s + nx * 0.07, z = p[1] + uz * s + nz * 0.07, g = this.world.height(x, z);
+            M.box(x, g, z, 0.1, roof(s / l) - g, 0.1, 3, rgb('#' + c), Math.atan2(-uz, ux));
         }
     }
 

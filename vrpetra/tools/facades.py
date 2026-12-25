@@ -285,6 +285,18 @@ def checked():
     return out
 
 
+def cables():
+    """{reference: {number of the front: (cables, rain pipes)}}, see cables.txt."""
+    out = {}
+    with open(os.path.join(HERE, 'cables.txt')) as f:
+        for line in f:
+            if line.strip() and line[0] != '#':
+                key, k, *found = line.split()
+                out.setdefault(key, {})[int(k)] = ([[float(v) for v in c[1:].split(',')] for c in found if c[0] == '~'],
+                                                   [(float(c[1:].split(':')[0]), c.split(':')[1]) for c in found if c[0] == '|'])
+    return out
+
+
 def tidy(rows):
     """Rows from the ground up, without empty floors on top. None when that front is not in the photo."""
     while rows and not rows[-1].strip('.'):
@@ -511,7 +523,7 @@ def unlike(d, t, stretch):
 
 def main():
     village, notes, seen, panes, rails, spots, exact, (videos, sure) = Village(), readings(), doors(), windows(), balconies(), places(), sizes(), watched()
-    edges, looked_at = nearby(), checked()
+    edges, looked_at, wires = nearby(), checked(), cables()
     done, todo, styles, tones = [], [], {}, {}
     colours = load('tools', 'colours.json')              # measured in the photos, see colours.py
     count, doubtful = collections.Counter(), []
@@ -574,13 +586,14 @@ def main():
                 note = {'style': style, 'tone': tone}
         for g, rows in pairs:
             look = looked_at.get(key, {}).get(order[id(rows)])
+            wire = wires.get(key, {}).get(order[id(rows)])
             if look:
                 count['front compared with its photo'] += 1
                 share = [[[v / g['span'] for v in k] for k in row] for row in look[1]]
                 framed = int((glass.get(id(rows)) or ('', 1))[1])
-                done.append({**g, 'doors': look[3], 'rails': look[4], 'panes': (look[5], framed), 'metres': (share, look[2]), 'spot': spot.get(id(rows)), 'tone': colours.get(key), 'year': year, 'pots': note['pots'], 'style': note['style'], 'rows': look[0], 'floors': village.floors(g['walls'])})
+                done.append({**g, 'wire': wire, 'doors': look[3], 'rails': look[4], 'panes': (look[5], framed), 'metres': (share, look[2]), 'spot': spot.get(id(rows)), 'tone': colours.get(key), 'year': year, 'pots': note['pots'], 'style': note['style'], 'rows': look[0], 'floors': village.floors(g['walls'])})
                 continue
-            done.append({**g, 'doors': leaves.get(id(rows)), 'panes': glass.get(id(rows)), 'rails': rail.get(id(rows)), 'spot': spot.get(id(rows)), 'real': real.get(id(rows)), 'tone': colours.get(key), 'year': year, 'pots': note['pots'], 'style': note['style'], 'rows': rows, 'floors': village.floors(g['walls'])})
+            done.append({**g, 'wire': wire, 'doors': leaves.get(id(rows)), 'panes': glass.get(id(rows)), 'rails': rail.get(id(rows)), 'spot': spot.get(id(rows)), 'real': real.get(id(rows)), 'tone': colours.get(key), 'year': year, 'pots': note['pots'], 'style': note['style'], 'rows': rows, 'floors': village.floors(g['walls'])})
         pairs = pairs + filmed
         count['photo' if pairs else 'plot without photo' if len(key) == 14 and '-' not in key else 'no plot'] += 1
         for g in groups:
@@ -661,6 +674,11 @@ def main():
         tone = not g.get('guess') and g.get('tone')
         if tone and any(tone != tones.get(w[0]) for w in g['walls']):
             f.update({k: v for k, v in zip('kj', tone) if v})
+        if g.get('wire'):
+            lines, pipes = g['wire']
+            f['u'] = '/'.join(' '.join(str(round(v * 100)) for v in c) for c in lines)
+            if pipes:
+                f['o'] = ' '.join(f'{min(round(x * 100), round(g["span"] * 100))}:{c}' for x, c in pipes)
         if g.get('guess'):
             f['g'] = 1
         if g.get('pots'):
