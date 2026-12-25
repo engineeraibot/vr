@@ -1,7 +1,6 @@
 [
 {"ref": "9650419ED0895S", "house": "e803385d-23ba", "view": [-83.1, -139.7, 158], "why": "the doors and windows in the photo need 6 m, the wall is 4.8 m long"},
 {"ref": "9748023ED0894N", "house": "bc3e4c94-7625", "view": [-55.8, -355.8, 162], "why": "the photo shows 2 floors, the measured height is 3.4 m"},
-{"ref": "9651501ED0895S", "house": "2bd63ff6-dcfa", "view": [-87.0, -75.8, 163], "why": "the shutters in the photo have another colour than on Mapillary (green)"},
 {"ref": "9749108ED0894N", "house": "66672fe1-26df", "view": [-95.7, -238.2, 75], "why": "the photo shows 1 floor, the measured height is 10.4 m"},
 {"ref": "9749006ED0894N", "house": "dc7ecba9-98da", "view": [-73.5, -245.0, 163], "why": "the photo shows 1 floor, the measured height is 7.9 m"},
 {"ref": "9754608ED0895S", "house": "584f228b-de8e", "view": [-12.3, 140.4, 340], "why": "the photo shows 1 floor, the measured height is 7.7 m"},
@@ -31,7 +30,6 @@
 {"ref": "9847414ED0894N", "house": "a9401de3-979b", "view": [173.3, -474.0, 238], "why": "the photo shows 2 floors, the measured height is 3.5 m"},
 {"ref": "9851314ED0895S", "house": "2dab63b0-fd8a", "view": [67.0, -54.3, 78], "why": "the photo shows 1 floor, the measured height is 9.0 m"},
 {"ref": "9650216ED0895S", "house": "v587572", "view": [-147.1, -101.7, 254], "why": "the photo shows 2 floors, the measured height is 2.2 m"},
-{"ref": "9650401ED0895S", "house": "2d216ee4-ce97", "view": [-50.4, -137.3, 256], "why": "the shutters in the photo have another colour than on Mapillary (green)"},
 {"ref": "0049126ED0894N", "house": "fc1a13e9-d0ce", "view": [175.2, -171.3, 164], "why": "the photo shows 1 floor, the measured height is 9.6 m"},
 {"ref": "9751220ED0895S", "house": "aa67655e-26cd", "view": [-54.6, 3.1, 163], "why": "the photo shows 2 floors, the measured height is 3.5 m"},
 {"ref": "9851016ED0895S", "house": "4c383b23-4069", "view": [5.1, -88.0, 74], "why": "the doors and windows in the photo need 9 m, the wall is 7.2 m long"},

@@ -400,21 +400,31 @@ function openings(g, W, H, r) {
         louvres(g, 128, 34, 92, 190, color);
         g.restore();
     };
-    const open = color => () => {
-        g.fillStyle = '#d8bf8e';
-        g.fillRect(64, 18, 128, 220);
-        const gl = g.createLinearGradient(0, 34, 0, 224);
-        gl.addColorStop(0, '#0f1418');
-        gl.addColorStop(1, '#3a464c');
-        g.fillStyle = gl;
-        g.fillRect(76, 34, 104, 190);
-        g.fillStyle = '#e8e2d2';
-        for (const x of [76, 125, 175]) g.fillRect(x, 34, 5, 190);
-        for (const y of [34, 96, 158, 219]) g.fillRect(76, y, 104, 5);
-        g.fillStyle = 'rgba(240,235,220,0.35)';
-        g.fillRect(81, 39, 44, 180);
-        louvres(g, 4, 30, 68, 198, color);
-        louvres(g, 184, 30, 68, 198, color);
+    // Left half: two glazed leaves in a pale frame. Right half: glass behind iron bars.
+    const glazed = () => {
+        for (const x of [0, 129]) {
+            const gl = g.createLinearGradient(x, 0, x + 60, S);
+            gl.addColorStop(0, '#2c363c');
+            gl.addColorStop(0.35, '#5d6b72');
+            gl.addColorStop(0.5, '#343f45');
+            gl.addColorStop(1, '#171b1d');
+            g.fillStyle = gl;
+            g.fillRect(x, 0, 127, S);
+        }
+        g.fillStyle = 'rgba(225,222,210,0.3)';                      // a curtain behind one leaf
+        g.fillRect(12, 12, 24, S - 24);
+        g.fillStyle = '#efece4';
+        for (const [x, w] of [[0, 11], [57, 13], [116, 11], [129, 7], [249, 7]]) g.fillRect(x, 0, w, S);
+        for (const [y, h] of [[0, 12], [S - 14, 14]]) g.fillRect(0, y, S, h);
+        g.fillStyle = 'rgba(0,0,0,0.55)';
+        g.fillRect(63, 0, 1.6, S);
+        for (const x of [11, 70]) { g.fillRect(x, 12, 2, S - 26); g.fillRect(x, 12, 46, 3); }
+        for (let x = 143; x < 250; x += 19) {
+            g.fillStyle = '#17181a'; g.fillRect(x, 0, 5, S);
+            g.fillStyle = 'rgba(255,255,255,0.22)'; g.fillRect(x, 0, 1.4, S);
+        }
+        g.fillStyle = '#17181a';
+        for (const y of [44, 124, 206]) g.fillRect(129, y, 127, 5);
     };
     const persiana = color => () => {
         surround(g, 44, 26, 168, 240);
@@ -423,7 +433,7 @@ function openings(g, W, H, r) {
         g.restore();
     };
     at(TILE.window, shut(PALE));
-    at(TILE.windowOpen, open(PALE));
+    at(TILE.windowOpen, glazed);
     at(TILE.persiana, persiana(PALE));
     at(TILE.planks, () => {
         planks(g, 0, 0, S, S, PALE, r);

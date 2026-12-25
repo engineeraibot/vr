@@ -12,6 +12,7 @@ import json
 import math
 import os
 import random
+import re
 
 from pyproj import Transformer
 from shapely.geometry import Point, Polygon
@@ -22,6 +23,7 @@ ROOT = os.path.dirname(HERE)
 TO_VILLAGE = Transformer.from_crs(25831, '+proj=tmerc +lat_0=39.6143884 +lon_0=3.1121998 +ellps=GRS80', always_xy=True).transform
 EAVES = 5.35, 7.9, 10.7                # walls higher than this usually have 2, 3 and 4 floors (from the photos)
 DOORS = 'DRPAaGMS'
+WINDOWS = 'Wwn'
 FACES = dict(n=180, nw=225, w=270, sw=315, s=0, se=45, e=90, ne=135)      # direction of a wall whose front faces that way
 CENTRE, SQUARE = (33, -20), 46         # the square, where the houses were modelled one by one
 WIDTH = dict(zip('GMASOPaDRBLWwn', (2.2, 2.2, 2.0, 1.6, 1.5, 1.2, 1.2, 1.0, 1.0, 1.1, 1.0, 0.8, 0.7, 0.4)))   # narrowest, in metres
@@ -59,6 +61,28 @@ def doors_of(rows, found):
     n = sum(c in DOORS for c in rows[0]) if rows else 0
     mine = [found.pop(0) if found else '~' for _ in range(n)]
     return ' '.join(mine) if set(mine) - {'~'} else None
+
+
+def windows():
+    """{plot: [(rows of marks, framed or not) for each front that was read]}, see windows.txt."""
+    out = {}
+    with open(os.path.join(HERE, 'windows.txt')) as f:
+        for line in f:
+            line = line.split('#')[0].split()
+            if line:
+                ref, fronts, frame = line
+                out[ref] = [(['' if r == '-' else r for r in k.split('/')], frame == 'f') for k in fronts.split('|')]
+    return out
+
+
+def windows_of(rows, noted):
+    """The marks of a front, floor by floor, if they still go with its letters in readings.txt."""
+    if not noted:
+        return None
+    marks = noted[0] + [''] * (len(rows) - len(noted[0]))
+    if any(len(re.findall(r'\d[a-z]?', m)) != sum(c in WINDOWS for c in r) for m, r in zip(marks, rows)):
+        return None
+    return '/'.join(marks), int(noted[1])
 
 
 def watched():
@@ -257,7 +281,7 @@ def unlike(d, t, stretch):
 
 
 def main():
-    village, notes, seen, (videos, sure) = Village(), readings(), doors(), watched()
+    village, notes, seen, panes, (videos, sure) = Village(), readings(), doors(), windows(), watched()
     done, todo, styles, tones = [], [], {}, {}
     colours = load('tools', 'colours.json')              # measured in the photos, see colours.py
     count, doubtful = collections.Counter(), []
@@ -271,6 +295,7 @@ def main():
             g['tall'] = village.wall_height(g['walls'])
         found = list(seen.get(key, []))
         leaves = {id(rows): doors_of(rows, found) for rows in note['fronts']} if note else {}
+        glass = {id(rows): windows_of(rows, w) for rows, w in zip([f for f in note['fronts'] if f], panes.get(key, []))} if note else {}
         year = village.buildings[walls[0][0]].get('y') or village.years.get(key)
         pairs = match(groups, note['fronts'], note['levels'], village.floors) if note else []
         doubts = [(g, key not in sure and (village.doubt(g, rows, note['levels']) or village.clash(walls, note['style']))) for g, rows in pairs]
@@ -289,7 +314,7 @@ def main():
             if not note:
                 note = {'style': style}
         for g, rows in pairs:
-            done.append({**g, 'doors': leaves.get(id(rows)), 'tone': colours.get(key), 'year': year, 'pots': note['pots'], 'style': note['style'], 'rows': rows, 'floors': village.floors(g['walls'])})
+            done.append({**g, 'doors': leaves.get(id(rows)), 'panes': glass.get(id(rows)), 'tone': colours.get(key), 'year': year, 'pots': note['pots'], 'style': note['style'], 'rows': rows, 'floors': village.floors(g['walls'])})
         pairs = pairs + filmed
         count['front seen in a video'] += len(filmed)
         count['photo' if pairs else 'plot without photo' if len(key) == 14 and '-' not in key else 'no plot'] += 1
@@ -316,7 +341,7 @@ def main():
             count['walls left to the rules'] += 1
             continue
         used.append((d, t['mid']))
-        t.update(rows=d['rows'], style=t['style'] or d['style'], doors=d.get('doors'), guess=True)
+        t.update(rows=d['rows'], style=t['style'] or d['style'], doors=d.get('doors'), panes=d.get('panes'), guess=True)
         if t['doors'] and t['style'][1] != d['style'][1]:             # shutters in the colour of this house
             t['doors'] = ' '.join(k[0] + '.' + k[2:] if k[0] in 'hl' else k for k in t['doors'].split())
         for w in t['walls']:
@@ -331,6 +356,8 @@ def main():
             f['h'] = round(g['tall'], 1)
         if g.get('doors'):
             f['d'] = g['doors']
+        if g.get('panes'):
+            f['x'], f['m'] = g['panes']
         if g.get('guess'):
             f['g'] = 1
         if g.get('pots'):

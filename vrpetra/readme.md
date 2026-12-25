@@ -71,6 +71,10 @@ The doors themselves are in `tools/doors.txt`: for each door letter of the groun
 colour and size, such as `kb+` for a wide door of brown boards. The letters are explained at the top of that file.
 The pictures are drawn in `doors()` of `src/textures.js`, and the sizes are in `src/openings.js`.
 
+The windows are in `tools/windows.txt`: one mark for each `W`, `w` and `n`, with its size and state, such as `3o` for a tall
+window with open shutters, and whether the openings of the house have a frame. When the letters of a front change, its line
+there has to change too, or its windows go back to the usual size. Sizes are in `PANE` of `src/openings.js`.
+
 Then run `python tools/facades.py`, which writes `data/facades.json`.
 
 `tools/videos.txt` holds the fronts read from videos, in the same letters, with the direction each front faces after the
