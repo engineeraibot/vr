@@ -234,6 +234,47 @@ def nearby():
     return out
 
 
+def checked():
+    """The fronts that were compared with their photo opening by opening: {plot: {front that was read: (rows, places, sizes,
+    doors, balconies, windows)}}, see checked.txt."""
+    out = collections.defaultdict(dict)
+    with open(os.path.join(HERE, 'checked.txt')) as f:
+        for line in f:
+            line = line.split('#')[0].strip()
+            if not line:
+                continue
+            ref, k, floors = line.split(' ', 2)
+            if floors == '?':                            # the photo does not show this front well enough
+                out[ref][int(k)] = None
+                continue
+            wall = None
+            if floors[0] == '@':                         # the photo shows the wall in this direction, not the longest one
+                wall, floors = floors.split(' ', 1)
+                wall = int(wall[1:])
+            rows, where, real, codes = [], [], [], {'doors': [], 'rails': [], 'panes': []}
+            for floor in floors.split('/'):
+                row, spots, known, marks = '', [], [], ''
+                for word in floor.split():
+                    if word == '.':
+                        continue
+                    kind, a, b, w, h, foot, code = MARK.fullmatch(word).groups()
+                    row += '.' * (kind[0] in 'LO' and row[-1:] == kind[0]) + kind
+                    spots.append([float(v) for v in (a, b) if v])
+                    known.append((spots[-1][0], float(w), float(h), float(foot) if foot else None) if w else None)
+                    if kind[0] in 'BLO':
+                        codes['rails'].append(code)
+                    elif kind in WINDOWS:
+                        marks += code
+                    elif not rows:
+                        codes['doors'].append(code or '~')
+                rows.append(row or '.')
+                where.append(spots)
+                real.append(known)
+                codes['panes'].append(marks)
+            out[ref][int(k)] = rows, where, real, ' '.join(codes['doors']), ' '.join(codes['rails']), '/'.join(codes['panes']), wall
+    return out
+
+
 def tidy(rows):
     """Rows from the ground up, without empty floors on top. None when that front is not in the photo."""
     while rows and not rows[-1].strip('.'):
@@ -397,6 +438,21 @@ def fronts(walls):
                 break
         else:
             groups.append({'angle': a, 'walls': [w]})
+    # two parallel walls with a street or a courtyard between them are not one front
+    apart = []
+    for g in groups:
+        w = max(g['walls'], key=lambda w: math.dist(w[3], w[4]))
+        a = math.atan2(w[4][1] - w[3][1], w[4][0] - w[3][0])
+        deep = lambda w: (w[3][1] + w[4][1]) / 2 * math.cos(a) - (w[3][0] + w[4][0]) / 2 * math.sin(a)
+        rows = sorted(g['walls'], key=deep)
+        part = [rows[0]]
+        for one, two in zip(rows, rows[1:]):
+            if deep(two) - deep(one) > 9:
+                apart.append({'angle': g['angle'], 'walls': part})
+                part = []
+            part.append(two)
+        apart.append({'angle': g['angle'], 'walls': part})
+    groups = apart
     for g in groups:
         w = max(g['walls'], key=lambda w: math.dist(w[3], w[4]))
         a = math.atan2(w[4][1] - w[3][1], w[4][0] - w[3][0])
@@ -445,7 +501,7 @@ def unlike(d, t, stretch):
 
 def main():
     village, notes, seen, panes, rails, spots, exact, (videos, sure) = Village(), readings(), doors(), windows(), balconies(), places(), sizes(), watched()
-    edges = nearby()
+    edges, looked_at = nearby(), checked()
     done, todo, styles, tones = [], [], {}, {}
     colours = load('tools', 'colours.json')              # measured in the photos, see colours.py
     count, doubtful = collections.Counter(), []
@@ -472,6 +528,18 @@ def main():
             doubtful.append({'ref': key, 'house': g['walls'][0][0], 'view': village.view(g), 'why': why})
             pairs, note = [], None
             count['photo that does not fit'] += 1
+        order = {id(rows): k for k, rows in enumerate(f for f in note['fronts'] if f)} if note and 'fronts' in note else {}
+        moved, kept = [], []
+        for g, rows in pairs:
+            look = looked_at.get(key, {}).get(order[id(rows)], ())
+            if look is None:
+                count['front its photo does not show well enough'] += 1
+                continue
+            if look and look[6] is not None:
+                g = min(groups, key=lambda g: (abs((g['angle'] - look[6] + 180) % 360 - 180) > 12, -g['len']))
+                moved.append(g)
+            kept.append((g, rows))
+        pairs = kept
         filmed = []
         for faces, style, rows in videos.get(key, []):
             g = min(groups, key=lambda g: (abs((g['angle'] - faces + 180) % 360 - 180) > 50, -g['len']))
@@ -484,6 +552,8 @@ def main():
                 note = {'style': style}
         for angle, length, style, rows, where, known, leaf in edges.pop(key, []):
             g = min(groups, key=lambda g: (abs((g['angle'] - angle + 180) % 360 - 180) > 20, abs(g['span'] - length)))
+            if any(g is h for h in moved):               # its own photo turned out to show this wall
+                continue
             if abs(g['span'] - length) > 0.5 or any(g is h for h, _ in pairs + filmed):
                 print('neighbours.txt does not fit any more:', key, angle)
                 continue
@@ -493,6 +563,13 @@ def main():
             if not note:
                 note = {'style': style}
         for g, rows in pairs:
+            look = looked_at.get(key, {}).get(order[id(rows)])
+            if look:
+                count['front compared with its photo'] += 1
+                share = [[[v / g['span'] for v in k] for k in row] for row in look[1]]
+                framed = int((glass.get(id(rows)) or ('', 1))[1])
+                done.append({**g, 'doors': look[3], 'rails': look[4], 'panes': (look[5], framed), 'metres': (share, look[2]), 'spot': spot.get(id(rows)), 'tone': colours.get(key), 'year': year, 'pots': note['pots'], 'style': note['style'], 'rows': look[0], 'floors': village.floors(g['walls'])})
+                continue
             done.append({**g, 'doors': leaves.get(id(rows)), 'panes': glass.get(id(rows)), 'rails': rail.get(id(rows)), 'spot': spot.get(id(rows)), 'real': real.get(id(rows)), 'tone': colours.get(key), 'year': year, 'pots': note['pots'], 'style': note['style'], 'rows': rows, 'floors': village.floors(g['walls'])})
         pairs = pairs + filmed
         count['photo' if pairs else 'plot without photo' if len(key) == 14 and '-' not in key else 'no plot'] += 1
@@ -524,7 +601,7 @@ def main():
             count['walls left to the rules'] += 1
             continue
         used.append((d, t['mid']))
-        t.update(rows=d['rows'], style=t['style'] or d['style'], doors=d.get('doors'), panes=d.get('panes'), rails=d.get('rails'), spot=d.get('spot'), real=d.get('real'), guess=True)
+        t.update(rows=d['rows'], style=t['style'] or d['style'], doors=d.get('doors'), panes=d.get('panes'), rails=d.get('rails'), spot=d.get('spot'), real=d.get('real'), metres=d.get('metres'), guess=True)
         if t['doors'] and t['style'][1] != d['style'][1]:             # shutters in the colour of this house
             t['doors'] = ' '.join(k[0] + '.' + k[2:] if k[0] in 'hl' else k for k in t['doors'].split())
         for w in t['walls']:
@@ -549,7 +626,7 @@ def main():
                 f['c'] = in_line([[list(k) for k in row] for row in where], g['rows'], g['span'], real)
                 f['z'] = as_text(real)
         if g.get('spot'):
-            where = places_of(g['rows'], g['spot'])
+            where = None if g.get('metres') else places_of(g['rows'], g['spot'])
             if where:
                 a, b = village.stretch(g, g['rows'], where)
                 count['front longer than its photo'] += b - a < g['span'] - 0.01

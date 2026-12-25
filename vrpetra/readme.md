@@ -11,7 +11,7 @@ Fronts are modelled from photographs: which doors, windows, balconies and garage
 and shutter colours, measured in the photo of each house. The width, height and place of about 3,800 doors and windows are measured in the
 photos too; the others have the usual size of their kind. Older houses are more worn, with damp at the foot of the wall. Most come from the
 photo the Catastro publishes of each property, some from the videos of Televisió de Petra, and some from aerial photos that
-show walls from the side. About 83% of the length of the street fronts follows such a photo or video. The rest copies a similar house nearby, because there is no photo, the photo
+show walls from the side. About 79% of the length of the street fronts follows such a photo or video. The rest copies a similar house nearby, because there is no photo, the photo
 shows another side, or it does not fit the house. That neighbour has a similar wall height, width and age. The houses
 around the main square, the church, the convent and the monument were modelled one by one.
 
@@ -100,6 +100,11 @@ evenly spread. Where a front goes on along a lower wall, the openings go to the 
 `tools/sizes.json` has the exact place, width, height and foot of the openings with clear edges. `tools/measure.py` makes it from the
 photos: it turns each one into a straight view of the wall and looks for the edges near the place that was noted. Run it, and
 then `tools/facades.py`, after changing the notes of a house. The photos are not in the project.
+
+`tools/checked.txt` holds the fronts that were compared with their photo opening by opening, on the photo straightened with the
+position of its camera: the place and size of each door and window in metres, `@` with a direction for a photo that shows another
+wall of a corner house than the longest one, and `?` for a photo that does not show the front well enough, which is then guessed.
+Its lines replace what the other files say about that front.
 
 Then run `python tools/facades.py`, which writes `data/facades.json`.
 
