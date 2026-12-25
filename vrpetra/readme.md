@@ -167,6 +167,7 @@ python facades.py          (writes facades.json from readings.txt and videos.txt
 
 **Code**
 
+- `tools/around.py` the land outside the village: run it after `build_data.py`; it writes `around.json`, `around.jpg` and `hills.jpg`
 - `tools/aerial.py` colours of roofs, yards and streets, without the shadows, trees and cars of the photo
 - `src/world.js` map data, terrain height, collisions, street names, places to jump to
 - `src/houses.js` houses from their measured parts: walls, roofs, doors, windows, cables
@@ -190,6 +191,8 @@ python facades.py          (writes facades.json from readings.txt and videos.txt
 - Building parts, heights, floors, pavements, lamps and palms: 1:1000 city map, © Govern de les Illes Balears
   (ICGIB, www.icgib.org), 2004. Garden walls: BTIB 2021. Building years: its copy of the Catastro
 - Ground, roofs and tree heights: PNOA-LiDAR 2024, CC BY 4.0 scne.es.
+- Land around the village: terrain models of 5, 25 and 200 m and aerial photo PNOA 2024, CC BY 4.0 scne.es; field walls and farms from
+  the base map 1:5000 of 2018, IDEIB. Trees there are read from the photo; their heights are estimated from the size of the crown.
 - Walls seen from the air: orthophoto 2023 of the Balearic Islands, and orthophoto of the
   towns 2004, ICGIB / IDEIB (www.icgib.org), and photos of the 2019 flight, PNOA CC BY 4.0 scne.es. No part of them is in the project.
 - Aerial photo (colours of roofs, yards and streets, trees, fields; `data/aerial.jpg` is made from it): PNOA 2024,
