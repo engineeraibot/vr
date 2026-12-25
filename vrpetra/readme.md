@@ -166,7 +166,7 @@ python facades.py          (writes facades.json from readings.txt and videos.txt
 - `src/houses.js` houses from their measured parts: walls, roofs, doors, windows, cables
 - `src/plans.js` fronts read from photos: what stands where on each wall
 - `src/openings.js` walls cut around doors and windows, shutters, balconies
-- `src/church.js` Sant Pere church
+- `src/church.js` Sant Pere church, measured from photos of its front, south side and tower and from the laser survey
 - `src/convent.js` convent church of Sant Bernadí
 - `src/fronts.js` awnings and signs
 - `src/props.js` monument, trees, pools, cafés, garden walls, name plates, lamps
