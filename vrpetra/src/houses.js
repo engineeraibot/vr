@@ -252,6 +252,7 @@ export class Houses {
             if (v.e[i] === 'x' || l < 0.02) continue;
             const over = flat && rim(i) === 'r' ? 0.06 : parapet;      // a balustrade takes the place of the parapet
             const F = new Facade(p, q, (x, z) => W.height(x, z), foot(i), k => roofY(k) + over, cross);
+            (v.tops ||= [])[i] = [roofY(p) + over, roofY(q) + over];
             const holes = detailed && open(i) && (v.e[i] === 's' ? l > 1.9 : l > 3.2) ? this.openings(b, v, st, floors, i, F, H, g0, i === door, out) : [];
             // Party walls too start at the ground: the map leaves slits between some houses.
             // A darker band at the foot of the others: rising damp and dust.
