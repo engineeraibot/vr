@@ -270,6 +270,12 @@ def main():
             h['k'] = special[o]
         elif 'Escoles Velles' in h.get('n', ''):
             h['k'] = 'offices'                             # modelled by hand too, see src/offices.js
+        elif h['id'] == 'c1199984-4cec':                   # the old town hall; its name stands on the house across the street
+            h['k'], h['n'] = 'townhall', 'Casa de la Vila'
+        elif h.get('n') == 'Casa de la Vila':
+            del h['n']
+        elif h.get('n') == 'antiga Estació' or h['id'] == 'v583463':
+            h['k'] = 'station'                             # and its little outhouse, see src/landmarks.js
         h['v'] = []
         for i in members:
             v = vols[i]

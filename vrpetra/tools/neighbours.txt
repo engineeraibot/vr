@@ -60,7 +60,6 @@ v557884 -160 6.4 re- D4.2:1.5x2.6=ok+  # 0154013ED1805S
 # Seen from the side in the IDEIB aerial photo of 2023 (15 cm per pixel), where walls that face north show. The wall and
 # shutters of these are still a guess, unless the plot has a photo of another side. A dot alone is a wall without openings.
 9650419ED0895S -158 4.8 cyg G2.6:3.6x3 / LL0.4-4.4
-c1199984-4cec -164 9.5 yg- R2.8 w3.6 w7.4 R8.9 / W3.6 W7.5
 9750501ED0895S -160 25.6 yg- A21:2.6x3.4 / n4.4 W6.1 W9.3 W12.5 W16 B20.8
 f6240ddf-6931 -150 10.0 wd- w1.5:0.5x2.3@0.3 G5:4x2.6 / LL4-9
 fe482145-7ecc -157 9.3 gbg D4.7 / .
@@ -83,7 +82,7 @@ fe482145-7ecc -157 9.3 gbg D4.7 / .
 083c82ff-7a77 -160 16.8 rd- W4.1 D8.8:1.9x2.7 W13.4 / w5.4 w8.8 w12.4
 9954811ED0895S 164 22.6 ygt w1.4 G4.5:1.8x2.3 D10 w17.5:1.8x0.9@1.4
 89353aae-3a16 -173 12.0 wdt D6.5:0.9x2
-c10deed6-1bea -162 44.3 wbr W2.8 D6.9:1.7x2.6 W10.8 W14.8 S22.5:7x2.4 D28 W30 W34 W38 W42 / W2.7 W6.8 W10.8 W14.7 W18.7 W22.4 W25.9 W30 W34 W38 W42
+c10deed6-1bea -162 44.3 cbr:f0d9b4-2c4a3a . / .  # its front is modelled in src/landmarks.js
 0055978ED1805N -156 9.6 cb- n5.1 n7.9
 e11ee527-d40f -151 5.2 wdt .
 0050016ED0895S -158 6.1 sr- .
@@ -153,7 +152,7 @@ c4fe0e78-d1ed 20 9.3 cyg G5.6:4x3.6 / .
 acf6488e-b22d 110 10.1 yba G2.2:2.6x2.4 G7.9:2.3x2.2 / w2.5 w5.3 w7.9
 9650211ED0895S 19 9.6 cgg W2 R5.6 W7.8 / W2 W5.7 W7.8
 0052010ED1805S 109 8.7 cbR G2.1:2.2x2.6 D7.4 / W1.8 W5 W8
-c10deed6-1bea 109 8.6 wbr D6.5 / w2.6 w6.5
+c10deed6-1bea 109 8.6 cgr:f0d9b4-2c4a3a D6.5 / w2.6 w6.5
 9551003ED0895S 17 7.6 sg- W2.4:1.4x1.2 D5.1:1.3x2.4 n7.2 / W2.4:1.4x1 W5.1:1.4x1
 9651510ED0895S 20 6.2 sg- R5:1.4x2.3 / W1 W5
 77d6baa7-a323 18 8.5 sbS G1.1:2x2.2 G4.6:2.2x2.2 / w1.5
@@ -174,7 +173,6 @@ c10deed6-1bea 109 8.6 wbr D6.5 / w2.6 w6.5
 9652006ED0895S 17 3.4 wg- D1.6 / W1.6
 9651804ED0895S 102 8.9 sg- W2.1 D4.5 W6.9 / W2 W4.5 W6.9
 9653503ED0895S 19 12.4 obr W2.4 D5.9 W9.1 / n2.4 n6.1 n9.1
-c1199984-4cec 105 20.8 yg- D1.2 W4.9 D12.3 / W4.8 R8 W12.4 W17.5
 9849105ED0894N 17 9.4 cba D6.8 / W2.6:1.2x1 / W2.6:1.2x1
 9847449ED0894N 34 26.3 cb- D1.8 W5.5 D8.3 n9.5 n10.5 D13.5 n14.6 n15.5 D18.7 n19.7 n20.6 D23.4 n24.3 / W2.7 W4.7 W8.9:1.2x1 W14.1:1.2x1 W19.2 W24.6
 9948005ED0894N 33 4.4 cg- .
@@ -226,7 +224,7 @@ cd5eeeac-eaaa -75 10.3 wd- G1.3:2.1x2 G7.6:3x2 / .
 0152807ED1805S -71 11.6 yg- W2.2 D5.4 W8.8 / W2.1 W5.5 W8.8
 181ad338-379b 18 5.9 pg- D5 / O4.3:2.5x1.6
 0055804ED0895S -70 9.6 gua W4.5 / .
-c10deed6-1bea -73 30.2 wbr D2.3 / .
+c10deed6-1bea -73 30.2 cgr:f0d9b4-2c4a3a D2.3 / .
 765ece14-5342 111 9.1 wet w1.7 G4.3:2.2x2.2 D6.6 w7.5 / .
 0054205ED0895S 110 9.8 we- W1.5 D4.5 W7.6 / W1.4 W4.5 W7.7
 v583257 108 21.8 cbR W5.4 W9.2 W13.4 W16.6 W19.9 / W1.5 W5.4 W9.2 W13.3 W16.6 W20

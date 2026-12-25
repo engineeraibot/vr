@@ -7,6 +7,8 @@ import { Houses } from './houses.js';
 import { buildChurch } from './church.js';
 import { buildConvent } from './convent.js';
 import { buildOffices } from './offices.js';
+import { buildTownhall } from './townhall.js';
+import { buildLandmarks } from './landmarks.js';
 import { buildFronts } from './fronts.js';
 import { buildProps } from './props.js';
 import { Editor } from './editor.js';
@@ -68,7 +70,7 @@ class App {
         this.sky = new Sky(this.scene, r, this.isPhone);
         this.editor = new Editor(this);            // loads saved changes before the houses are built
         this.houses = new Houses(world, this.materials);
-        this.scene.add(buildGround(world, tex, aerial, m => shaded(m, open, world)), this.houses.group, buildChurch(world, this.materials), buildConvent(world, this.materials), buildOffices(world, this.materials),
+        this.scene.add(buildGround(world, tex, aerial, m => shaded(m, open, world)), this.houses.group, buildChurch(world, this.materials), buildConvent(world, this.materials), buildOffices(world, this.materials), buildTownhall(world, this.materials), buildLandmarks(world, this.materials),
             buildFronts(world, this.houses, this.materials), buildProps(world, this.materials, tex));
 
         buildAround(world, tex, './data/', this.isPhone).then(g => this.scene.add(g)).catch(e => console.warn('no surroundings', e));

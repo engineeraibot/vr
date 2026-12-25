@@ -128,30 +128,14 @@ export function buildProps(world, materials, tex) {
     const T = 0.29;
     terrace(13.5, 9.5, 2, 2, T, '#f2efe6');
     terrace(50.5, 20, 2, 4, T, '#f2efe6');
-    terrace(44, 27.8, 2, 1, T, '#f2efe6');
+    terrace(45.6, 30.2, 2, 1, T, '#f2efe6');
 
     // ---- fountain, post box, benches
-    const fx = 41.0, fz = 20.6;
-    const fy = y(fx, fz);
-    S.prism(fx, fy - 0.4, fz, 2.75, 2.75, 0.78, 28, 4, STONE);
-    P.prism(fx, fy + 0.31, fz, 2.45, 2.45, 0.08, 28, 1, rgb('#7fa3a8'));
-    for (let i = 0; i < 28; i++) {                  // rim, hedge and low iron fence around the basin
-        const a = (i + 0.5) / 28 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), t = Math.PI / 2 - a;
-        S.box(fx + c * 2.6, fy + 0.36, fz + s * 2.6, 0.62, 0.12, 0.42, 4, PALE, t);
-        if (i % 7 === 0) continue;                  // four gaps in the planting
-        G.box(fx + c * 3.5, fy - 0.2, fz + s * 3.5, 0.86, 0.55, 0.9, 1.5, rgb('#5d7d3c'), t);
-        P.box(fx + c * 4.05, fy + 0.42, fz + s * 4.05, 0.92, 0.03, 0.03, 1, IRON, t);
-        for (const k of [-0.3, 0, 0.3]) P.box(fx + c * 4.05 - s * k, fy - 0.1, fz + s * 4.05 + c * k, 0.025, 0.53, 0.025, 1, IRON, t);
-    }
-    for (let i = 0; i < 5; i++) {                   // small jets
-        const a = i * Math.PI * 2 / 5, d = i ? 0.8 : 0;
-        P.prism(fx + Math.cos(a) * d, fy + 0.38, fz + Math.sin(a) * d, 0.05, 0.015, 0.7, 6, 1, rgb('#e8f1f2'));
-    }
-    world.addCircle(fx, fz, 4.1);
+    fountain(world, S, P, G);
     P.prism(58.1, y(58.1, 30.1), 30.1, 0.28, 0.28, 1.25, 12, 1, rgb('#f2b705'));
     P.prism(58.1, y(58.1, 30.1) + 1.25, 30.1, 0.3, 0.05, 0.16, 12, 1, rgb('#d99f00'));
     world.addCircle(58.1, 30.1, 0.35);
-    for (const [x, z, a] of [[-11, 2, 1.86], [11, -1, 1.86], [1, -11.5, T], [-120, -58.8, T], [-104, -63.5, T], [-138, -54, 1.86], [33, 24, 1.86], [38, 11.5, T]]) bench(P, x, y(x, z), z, a);
+    for (const [x, z, a] of [[-11, 2, 1.86], [11, -1, 1.86], [1, -11.5, T], [-120, -58.8, T], [-104, -63.5, T], [-138, -54, 1.86], [31.6, 24.4, 1.86], [38, 11.5, T]]) bench(P, x, y(x, z), z, a);
 
     for (const [x, n, a] of world.data.benches) if (!inSquare([x, -n])) bench(P, x, y(x, -n), -n, a * Math.PI / 180);
 
@@ -535,4 +519,52 @@ function shrubs(world, list, materials) {
     const g = new THREE.Group();
     g.add(instances(C.geometry(), materials.leaves, ms, cs), instances(F.geometry(), materials.foliage, ms, cs));
     return g;
+}
+
+// Es Brollador, the fountain of Plaça de Ramon Llull: a round basin with a broad stone rim on a low mound of grass, a bowl on
+// a pedestal in the middle and thin jets from the rim; clipped bushes and iron hoops around it, a palm at each corner.
+// Size and place are from the laser survey of 2024.
+function fountain(world, S, P, G) {
+    const x = 39.7, z = 21.2, N = 8, OUT = 7.3, base = Math.min(...[0, 1, 2, 3].map(i => world.height(x + [7, -7, 0, 0][i], z + [0, 0, 7, -7][i])));
+    const y = world.height(x, z) + 0.28, turn = Math.PI / 8 - 0.29, grass = rgb('#7f9a4e'), rim = rgb('#efe5d2');
+    const ring = (M, r0, y0, r1, y1, col, scale = 4, n = 40) => {
+        for (let i = 0; i < n; i++) {
+            const a = i / n * Math.PI * 2, b = (i + 1) / n * Math.PI * 2, q = (r, t, h) => [x + Math.cos(t) * r, h, z + Math.sin(t) * r], w = Math.max(r0, r1) * (b - a) / scale, l = Math.hypot(r1 - r0, y1 - y0) / scale;
+            M.quad(q(r0, b, y0), q(r0, a, y0), q(r1, a, y1), q(r1, b, y1), [i * w, 0], [(i + 1) * w, 0], [(i + 1) * w, l], [i * w, l], col);
+        }
+    };
+    // the mound: from the kerb of eight sides up to the rim
+    for (let i = 0; i < N; i++) {
+        const a = turn + i / N * Math.PI * 2, b = a + Math.PI * 2 / N, m = (a + b) / 2, half = OUT * Math.sin(Math.PI / N), d = OUT * Math.cos(Math.PI / N);
+        for (let j = 0; j < 4; j++) {
+            const t = j / 4, u = (j + 1) / 4, q = (r, k) => { const e = a + (b - a) * k; return [x + Math.cos(e) * r, z + Math.sin(e) * r]; };
+            const p = (k, f) => { const [ox, oz] = q(OUT, k), [ix, iz] = q(3.8, k), s = d / Math.cos((k - 0.5) * (b - a)) / OUT, h = world.height(x + (ox - x) * s, z + (oz - z) * s) + 0.12; return [ix + (x + (ox - x) * s - ix) * f, y - 0.02 + (h - y + 0.02) * f, iz + (z + (oz - z) * s - iz) * f]; };
+            G.quad(p(u, 1), p(t, 1), p(t, 0), p(u, 0), [0, 0], [1, 0], [1, 1], [0, 1], i % 2 ? grass : rgb('#87a056'));
+        }
+        const kx = x + Math.cos(m) * d, kz = z + Math.sin(m) * d;
+        S.box(kx, base - 0.3, kz, 2 * half + 0.1, world.height(kx, kz) + 0.13 - base + 0.3, 0.16, 4, PALE, -m - Math.PI / 2);
+        for (let j = 0; j < 11; j++) {               // iron hoops that overlap
+            const o = (j - 5) * 0.5, r = d - 0.2;
+            const hoop = new THREE.TorusGeometry(0.3, 0.011, 4, 10, Math.PI).scale(1, 1.15, 1).rotateY(-m - Math.PI / 2).translate(x + Math.cos(m) * r - Math.sin(m) * o, world.height(kx, kz) + 0.12, z + Math.sin(m) * r + Math.cos(m) * o);
+            P.add(hoop, new THREE.Matrix4(), IRON);
+        }
+        const bush = new THREE.SphereGeometry(0.62, 10, 7).scale(1.15, 0.72, 0.9).rotateY(-m).translate(x + Math.cos(m + 0.12) * 5.3, y + 0.28, z + Math.sin(m + 0.12) * 5.3);
+        G.add(bush, new THREE.Matrix4(), rgb(i % 3 ? '#5d7d3c' : '#54733a'), 1);
+    }
+    ring(S, 3.85, y - 0.3, 3.85, y + 0.2, rim); ring(S, 3.92, y + 0.2, 3.92, y + 0.32, rim); ring(S, 3.92, y + 0.32, 3.3, y + 0.34, rim); ring(S, 3.3, y + 0.34, 3.3, y - 0.2, rim);
+    P.prism(x, y - 0.05, z, 3.32, 3.32, 0.14, 40, 1, rgb('#9fb3a0'));
+    // pedestal and bowl
+    S.prism(x, y - 0.05, z, 0.34, 0.24, 0.3, 8, 4, PALE);
+    S.prism(x, y + 0.25, z, 0.2, 0.2, 0.42, 8, 4, PALE);
+    S.prism(x, y + 0.67, z, 0.24, 0.62, 0.16, 12, 4, PALE, 0, false);
+    S.prism(x, y + 0.83, z, 0.62, 0.66, 0.14, 12, 4, PALE);
+    P.prism(x, y + 0.965, z, 0.54, 0.54, 0.012, 12, 1, rgb('#9fb8b4'));
+    for (let i = 0; i < 16; i++) {                   // jets that arch from the rim to the middle
+        const a = i / 16 * Math.PI * 2 + 0.1, q = t => { const r = 3.25 - 2.3 * t; return [x + Math.cos(a) * r, y + 0.3 + 3.2 * t * (1 - t) - 0.2 * t, z + Math.sin(a) * r]; };
+        for (let j = 0; j < 7; j++) {
+            const A = q(j / 7), B = q((j + 1) / 7), w = 0.012, nx = -Math.sin(a) * w, nz = Math.cos(a) * w;
+            for (const f of [1, -1]) P.quad([A[0] - nx * f, A[1], A[2] - nz * f], [A[0] + nx * f, A[1], A[2] + nz * f], [B[0] + nx * f, B[1], B[2] + nz * f], [B[0] - nx * f, B[1], B[2] - nz * f], [0, 0], [0, 0], [0, 0], [0, 0], rgb('#e8f1f2'));
+        }
+    }
+    world.addCircle(x, z, 6.9);
 }
