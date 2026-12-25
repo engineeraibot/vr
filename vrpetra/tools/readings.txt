@@ -576,7 +576,7 @@
 9751011ED0895S w r t R..R.....R..|./W..B....B.W.|.
 9751012ED0895S o d - W.R.D..G/W...W...
 9751013ED0895S s b - S...G./W.W..W
-9751201ED0895S c d - W.D.R..W|W/B.w.B..W|W/B.w.B..W|W
+9751201ED0895S c d g W.D.R..W|W/B.w.B..W|W/B.w.B..W|W
 9751202ED0895S t b a R.R..W/LL..W/OOOOO
 9751203ED0895S r g - P....M
 9751204ED0895S s d a D..R..R..R/W..B..B..W/w..w..w..w
@@ -951,7 +951,7 @@
 9853308ED0895S o g a D.W.w/.W...
 9853309ED0895S w r t ..n.R....|./..W......|.
 9853310ED0895S s e - ...D..
-9853501ED0895S y b d D.S.S..S|S../B.LL.W..|W.W/BLL.W...|W..
+9853501ED0895S y b d D.S.S...|S../B.LL....|W.W/BLL.W...|W..
 9853502ED0895S y b - W.R..G/.W..W.W
 9853503ED0895S y w - .R..R.R./.W..B..W
 9853504ED0895S c b - G.D.n...|./W..W....|.

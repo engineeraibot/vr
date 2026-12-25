@@ -2,11 +2,25 @@
 // walls come from the laser survey of 2024.
 import * as THREE from 'three';
 import { Mesher, rgb } from './build.js';
+import { Facade } from './openings.js';
 import { V, box, leaf, plate, rect, roof, sheet, side } from './shapes.js';
 
 export function buildLandmarks(world, materials) {
     const group = new THREE.Group();
-    group.add(theatre(world, materials), station(world, materials));
+    group.add(theatre(world, materials), station(world, materials), terraces(world, materials));
+    return group;
+}
+
+// Roof terraces that stick out over the street, on both sides of the taller stair of the corner house at the square in
+// Carrer de l'Hospital
+function terraces(world, materials) {
+    const S = new Mesher(), M = new Mesher(), group = new THREE.Group(), b = world.data.buildings.find(k => k.id === 'f758fc35-37a3');
+    if (!b) return group;
+    for (const [part, wall] of [[0, 1], [2, 1]]) {
+        const v = b.v[part], F = new Facade(v.pts[wall], v.pts[wall + 1], () => 0, 0, () => 0, 0);
+        F.balcony(S, M, F.l / 2, v.t / 100 - 0.4, F.l - 0.3, 1, 's', rgb(world.facades.tones[b.id]?.[0] || '#eddcb4'));
+    }
+    group.add(S.mesh(materials.plaster), M.mesh(materials.openings));
     return group;
 }
 
