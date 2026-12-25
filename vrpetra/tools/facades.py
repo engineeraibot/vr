@@ -28,6 +28,8 @@ FACES = dict(n=180, nw=225, w=270, sw=315, s=0, se=45, e=90, ne=135)      # dire
 CENTRE, SQUARE = (33, -20), 46         # the square, where the houses were modelled one by one
 WIDTH = dict(zip('GMASOPaDRBLWwn', (2.2, 2.2, 2.0, 1.6, 1.5, 1.2, 1.2, 1.0, 1.0, 1.1, 1.0, 0.8, 0.7, 0.4)))   # narrowest, in metres
 
+MARK = re.compile(r'([LO]+|[A-Za-z])([\d.]+)(?:-([\d.]+))?(?::([\d.]+)x([\d.]+)(?:@([\d.]+))?)?(?:=(\S+))?')   # a word of neighbours.txt
+
 
 def load(*path):
     with open(os.path.join(ROOT, *path)) as f:
@@ -183,6 +185,11 @@ def in_line(rows, front, length, real):
     return '/'.join(' '.join('-'.join(str(round(min(1, max(0, v)) * 1000)) for v in k) for k in row) for row in rows)
 
 
+def as_text(real):
+    """Width, height and foot of each opening in centimetres, floor by floor."""
+    return '/'.join(' '.join(','.join(str(round(v * 100)) for v in z[1:]) if z else '-' for z in r) for r in real)
+
+
 def watched():
     """What the videos of TVPetra show: {plot: [(direction the front faces, style, rows)]}, and the plots whose
     photo a video confirms."""
@@ -196,6 +203,35 @@ def watched():
                 ref, faces, wall, shutters, base, rows = line
                 out[ref].append((FACES[faces], wall + shutters + base, tidy(rows.split('/'))))
     return out, sure
+
+
+def nearby():
+    """What the photos of other houses show at their edges: {plot: [(angle, length, style, rows, places, sizes, doors)]},
+    see neighbours.txt."""
+    out = collections.defaultdict(list)
+    with open(os.path.join(HERE, 'neighbours.txt')) as f:
+        for line in f:
+            line = line.split('#')[0].strip()
+            if not line:
+                continue
+            ref, angle, length, style, floors = line.split(' ', 4)
+            length, rows, where, real, leaves = float(length), [], [], [], []
+            for floor in floors.split('/'):
+                row, spots, known = '', [], []
+                for word in floor.split():
+                    if word == '.':
+                        continue
+                    kind, a, b, w, h, foot, leaf = MARK.fullmatch(word).groups()
+                    row += kind
+                    spots.append([float(k) / length for k in (a, b) if k])
+                    known.append((spots[-1][0], float(w), float(h), float(foot or 0)) if w else None)
+                    if not rows and kind in DOORS:
+                        leaves.append(leaf or '~')
+                rows.append(row or '.')
+                where.append(spots)
+                real.append(known)
+            out[ref].append((float(angle), length, style, rows, where, real, ' '.join(leaves)))
+    return out
 
 
 def tidy(rows):
@@ -403,11 +439,13 @@ def unlike(d, t, stretch):
         out += 40 * abs(d['tall'] - t['tall'])
         floor = t['tall'] / storeys(d['rows'])
         out += 120 * max(0, 2.3 - floor, floor - 4.2)           # would leave bare wall on top, or not fit under the roof
+    out += 40 * (d['side'] != t['side'])                        # the side of a corner house has fewer doors than its front
     return out
 
 
 def main():
     village, notes, seen, panes, rails, spots, exact, (videos, sure) = Village(), readings(), doors(), windows(), balconies(), places(), sizes(), watched()
+    edges = nearby()
     done, todo, styles, tones = [], [], {}, {}
     colours = load('tools', 'colours.json')              # measured in the photos, see colours.py
     count, doubtful = collections.Counter(), []
@@ -418,7 +456,7 @@ def main():
             continue
         groups, note = fronts(walls), notes.get(key)
         for g in groups:
-            g['tall'] = village.wall_height(g['walls'])
+            g['tall'], g['side'] = village.wall_height(g['walls']), g is not groups[0]
         found = list(seen.get(key, []))
         leaves = {id(rows): doors_of(rows, found) for rows in note['fronts']} if note else {}
         out_there = list(rails.get(key, []))
@@ -439,14 +477,24 @@ def main():
             g = min(groups, key=lambda g: (abs((g['angle'] - faces + 180) % 360 - 180) > 50, -g['len']))
             pairs = [p for p in pairs if p[0] is not g]
             filmed.append((g, rows))
+            count['front seen in a video'] += 1
             tone = colours.get(key) if note and note['style'][0] == style[0] else None
             done.append({**g, 'tone': tone, 'year': year, 'pots': False, 'style': style, 'rows': rows, 'floors': village.floors(g['walls'])})
+            if not note:
+                note = {'style': style}
+        for angle, length, style, rows, where, known, leaf in edges.pop(key, []):
+            g = min(groups, key=lambda g: (abs((g['angle'] - angle + 180) % 360 - 180) > 20, abs(g['span'] - length)))
+            if abs(g['span'] - length) > 0.5 or any(g is h for h, _ in pairs + filmed):
+                print('neighbours.txt does not fit any more:', key, angle)
+                continue
+            filmed.append((g, rows))
+            count['front seen at the edge of a photo or from the air'] += 1
+            done.append({**g, 'doors': leaf, 'metres': (where, known), 'tone': None, 'year': year, 'pots': False, 'style': style, 'rows': rows, 'floors': village.floors(g['walls'])})
             if not note:
                 note = {'style': style}
         for g, rows in pairs:
             done.append({**g, 'doors': leaves.get(id(rows)), 'panes': glass.get(id(rows)), 'rails': rail.get(id(rows)), 'spot': spot.get(id(rows)), 'real': real.get(id(rows)), 'tone': colours.get(key), 'year': year, 'pots': note['pots'], 'style': note['style'], 'rows': rows, 'floors': village.floors(g['walls'])})
         pairs = pairs + filmed
-        count['front seen in a video'] += len(filmed)
         count['photo' if pairs else 'plot without photo' if len(key) == 14 and '-' not in key else 'no plot'] += 1
         for g in groups:
             if not any(g is h for h, _ in pairs):
@@ -459,10 +507,15 @@ def main():
     # the rest: a similar front nearby, of about the same age, not the same one twice in a row
     rnd, used = random.Random(1), []
     for t in todo:
+        t['style'] = t['style'] or styles.get(t['walls'][0][0])       # both sides of a corner house look alike
+        if t['side'] and t['span'] < 3:      # a corner cut or a step in the wall has no door, at most a window upstairs
+            n = max(1, t['floors'])
+            t.update(rows=['.'] * (n - 1) + ['n' if n > 1 and t['span'] > 2 else '.'], style=t['style'] or 'ce-', guess=True)
+            continue
         near = []
         for d in done:
             stretch = d['span'] / max(t['span'], 1)
-            if not 0.7 < stretch < 1.4 and t['span'] > 3.5:
+            if not 0.7 < stretch < 1.4 and (t['span'] > 3.5 or d['span'] > 4.5):
                 continue
             again = sum(1 for o, m in used if o is d and math.dist(m, t['mid']) < 90)
             near.append((unlike(d, t, stretch) + 150 * again + 25 * rnd.random(), id(d), d))
@@ -490,6 +543,11 @@ def main():
             f['b'] = g['rails']
         if g.get('panes'):
             f['x'], f['m'] = g['panes']
+        if g.get('metres'):
+            where, real = g['metres']
+            if any(where):
+                f['c'] = in_line([[list(k) for k in row] for row in where], g['rows'], g['span'], real)
+                f['z'] = as_text(real)
         if g.get('spot'):
             where = places_of(g['rows'], g['spot'])
             if where:
@@ -505,7 +563,7 @@ def main():
                             k[:] = [(a + z[0] * (b - a)) / g['span']]
                 f['c'] = in_line(where, g['rows'], g['span'], real)
                 if any(z for r in real for z in r):
-                    f['z'] = '/'.join(' '.join(','.join(str(round(v * 100)) for v in z[1:]) if z else '-' for z in r) for r in real)
+                    f['z'] = as_text(real)
             if g['spot'][4]:
                 f['s'] = g['spot'][4]
             if not g.get('guess'):

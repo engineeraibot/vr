@@ -53,7 +53,8 @@ export class FacadePlans {
         const code = this.parts.get(id + '/' + part) || this.houses[id];
         if (!code) return null;
         const walls = WALL[code[0]];
-        const st = { wall: walls[Math.floor(rng(id + 'w')() * walls.length)], shutters: SHUTTER[code[1]] };
+        // A part with a front of its own does not take the colours measured on another front of the house.
+        const st = { wall: walls[Math.floor(rng(id + 'w')() * walls.length)], shutters: SHUTTER[code[1]], tone: undefined, paint: undefined };
         if (BASE[code[2]]) st.base = BASE[code[2]];
         const [tone, paint] = this.tones[id] || [];
         if (tone && code === this.houses[id]) st.tone = '#' + tone;

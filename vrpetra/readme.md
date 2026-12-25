@@ -10,8 +10,8 @@ pavements stand above the street behind a kerb.
 Fronts are modelled from photographs: which doors, windows, balconies and garages stand on each floor, and the wall
 and shutter colours, measured in the photo of each house. The width, height and place of about 3,800 doors and windows are measured in the
 photos too; the others have the usual size of their kind. Older houses are more worn, with damp at the foot of the wall. Most come from the
-photo the Catastro publishes of each property, some from the videos of Televisió de Petra. About 70% of the length of the
-street fronts follows such a photo or video. The rest copies a similar house nearby, because there is no photo, the photo
+photo the Catastro publishes of each property, some from the videos of Televisió de Petra, and some from an aerial photo that
+shows walls from the side. About 74% of the length of the street fronts follows such a photo or video. The rest copies a similar house nearby, because there is no photo, the photo
 shows another side, or it does not fit the house. That neighbour has a similar wall height, width and age. The houses
 around the main square, the church, the convent and the monument were modelled one by one.
 
@@ -107,6 +107,12 @@ Then run `python tools/facades.py`, which writes `data/facades.json`.
 reference (`n`, `ne`, `e` and so on). They go before the photo of the Catastro. A line with only a reference and `ok`
 keeps a photo of the Catastro that a video confirms, although it does not fit the measured height or the colours.
 
+`tools/neighbours.txt` holds fronts without a photo of their own, read at the edge of the photo of another house. The camera of
+each photo was worked out from its house, which tells what other walls it shows and where. The places are in metres. The
+letters are explained at the top of the file. Its second part was read from the IDEIB aerial photo of 2023, 15 cm per pixel. High
+things lean to the south and east in that photo, by 0.2 to 0.5 m per metre of height, so walls that face north or west show. It
+gives the doors and windows, but the colours of those walls are still guessed.
+
 Some houses are missing from the plots of the map. `tools/numbers.json` gives the reference of 80 of them, worked out
 from the numbers of the houses on both sides (between 07 and 09 stands 08). If one of them looks wrong, delete its line.
 `tools/plots.json` holds the outline and reference of 98 more plots, traced from the town plan and numbered in the same way.
@@ -164,6 +170,7 @@ python facades.py          (writes facades.json from readings.txt and videos.txt
 - Building parts, heights, floors, pavements, lamps and palms: 1:1000 city map, © Govern de les Illes Balears
   (ICGIB, www.icgib.org), 2004. Garden walls: BTIB 2021. Building years: its copy of the Catastro
 - Ground, roofs and tree heights: PNOA-LiDAR 2024, CC BY 4.0 scne.es.
+- Walls seen from the air: orthophoto 2023 of the Balearic Islands, ICGIB / IDEIB (www.icgib.org). No part of it is in the project.
 - Aerial photo (colours of roofs, yards and streets, trees, fields; `data/aerial.jpg` is made from it): PNOA 2024,
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) scne.es
 - Terrain: MDT05, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) scne.es
