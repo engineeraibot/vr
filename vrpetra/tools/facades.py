@@ -285,6 +285,12 @@ def checked():
     return out
 
 
+def frames():
+    """{reference: colour of the dark stones around the openings}, see frames.txt."""
+    with open(os.path.join(HERE, 'frames.txt')) as f:
+        return dict(line.split() for line in f if line.strip() and line[0] != '#')
+
+
 def cables():
     """{reference: {number of the front: (cables, rain pipes)}}, see cables.txt."""
     out = {}
@@ -534,7 +540,7 @@ def unlike(d, t, stretch):
 
 def main():
     village, notes, seen, panes, rails, spots, exact, (videos, sure) = Village(), readings(), doors(), windows(), balconies(), places(), sizes(), watched()
-    edges, looked_at, wires = nearby(), checked(), cables()
+    edges, looked_at, wires, dark = nearby(), checked(), cables(), frames()
     paint = painted()
     done, todo, styles, tones = [], [], {}, {}
     colours = load('tools', 'colours.json')              # measured in the photos, see colours.py
@@ -602,6 +608,7 @@ def main():
         for g, rows in pairs:
             look = looked_at.get(key, {}).get(order[id(rows)])
             wire = wires.get(key, {}).get(order[id(rows)])
+            g['frame'] = dark.get(key)
             if look:
                 count['front compared with its photo'] += 1
                 share = [[[v / g['span'] for v in k] for k in row] for row in look[1]]
@@ -689,6 +696,8 @@ def main():
         tone = not g.get('guess') and g.get('tone')
         if tone and any(tone != tones.get(w[0]) for w in g['walls']):
             f.update({k: v for k, v in zip('kj', tone) if v})
+        if g.get('frame'):
+            f['q'] = g['frame']
         if g.get('wire'):
             lines, pipes = g['wire']
             f['u'] = '/'.join(' '.join(str(round(v * 100)) for v in c) for c in lines)

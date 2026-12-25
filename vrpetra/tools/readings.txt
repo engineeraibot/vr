@@ -532,7 +532,7 @@
 9749102ED0894N y g t W.R..G/W.B..W/w.w..w
 9749103ED0894N g g - ......|R.W/..W...|W.B/..w...|w.w
 9749104ED0894N w d d R.R..R./W..W..W
-9749106ED0894N s g - .W.nD.../.W....n.
+9749106ED0894N s g - .W.nD.W./.W..W.n.
 9749107ED0894N s y - .R..W/.R..W
 9749108ED0894N s b - .G......G.
 9749109ED0894N r g - G...D/.W..n
@@ -579,7 +579,7 @@
 9751201ED0895S c d - W.D.R..W|W/B.w.B..W|W/B.w.B..W|W
 9751202ED0895S t b a R.R..W/LL..W/OOOOO
 9751203ED0895S r g - P....M
-9751204ED0895S s d - ..R..R..R/..B..B..W/..w..w..w
+9751204ED0895S s d a D..R..R..R/W..B..B..W/w..w..w..w
 9751205ED0895S g g a W.R.W..G/W.LL.LL./W.w..w..
 9751206ED0895S g g - A.R.R..R.|R/W.BB..ww.ww|B/W.WW..WW..|W
 9751207ED0895S y g g D.A.W./W..W..

@@ -145,6 +145,34 @@ def standing(walls):
     return out, heights
 
 
+def level(height, track):
+    """Lowers the 5 m grid where its slopes would stick out through the bed of the railway."""
+    line, grid = np.array(track), height.copy()
+    n = grid.shape[0]
+    way = np.gradient(line[:, :2], axis=0)
+    way /= np.hypot(*way.T)[:, None]
+    spots = []
+    for k in np.arange(0, len(line) - 1, 0.125):
+        i = int(k)
+        p, w = line[i] + (line[i + 1] - line[i]) * (k - i), way[i]
+        # the station, 480 to 690 m from the start, has a second track to the north
+        for o in np.arange(-2, 7 if 60 <= k <= 86 else 2.1, 0.5):
+            spots.append((p[0] - w[1] * o, p[1] + w[0] * o, p[2] - 0.06))
+    for _ in range(12):
+        for x, y, z in spots:
+            fx, fy = (x + HALF) / CELL, (y + HALF) / CELL
+            i, j = int(fx), int(fy)
+            if not (0 <= i < n - 1 and 0 <= j < n - 1):
+                continue
+            u, v = fx - i, fy - j
+            at = [((j, i), 1 - u - v), ((j, i + 1), u), ((j + 1, i), v)] if u + v <= 1 else [((j + 1, i + 1), u + v - 1), ((j + 1, i), 1 - u), ((j, i + 1), 1 - v)]
+            over = sum(grid[q] * w for q, w in at) - z
+            if over > 0:
+                for q, w in at:
+                    grid[q] -= over * w / sum(w * w for _, w in at)
+    return grid
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     core = box(*CORE)
@@ -317,10 +345,13 @@ def main():
     border = unary_union([LineString(r.coords) for p in polygons(street) for r in [p.exterior, *p.interiors]])
     border = border.difference(built.buffer(0.3)).difference(churchyard.buffer(1.5)).intersection(detail)
     border = border.difference(CONVENT_DOOR.buffer(14))        # an open forecourt
+    track = json.load(open(os.path.join(HERE, 'railway.json')))['track']
+    railway = LineString([p[:2] for p in track])
+    railway = unary_union([railway.buffer(3.3), railway.intersection(Point(-110, 410).buffer(105)).buffer(8)])         # its fences are in src/railway.js
     by_hand = unary_union([Point(*p[:2]).buffer(p[2]) for p in seen['no_walls']])        # these walls are in src/serra.js
     border = border.difference(by_hand)
     # real walls and fences first; the rest of the street edge is closed with a plain wall
-    real = unary_union(official.walls()).intersection(AREA).difference(unary_union([built.buffer(0.7), street.buffer(-1), churchyard.buffer(2), CONVENT_DOOR.buffer(14), by_hand]))
+    real = unary_union(official.walls()).intersection(AREA).difference(unary_union([railway, built.buffer(0.7), street.buffer(-1), churchyard.buffer(2), CONVENT_DOOR.buffer(14), by_hand]))
     border = border.difference(real.buffer(1.4))
     town = built.buffer(14).buffer(-6)
     walls = [cm(ln.simplify(0.2).coords) for ln in lines(linemerge([x for x in lines(real)])) if ln.length > 1.2]
@@ -422,7 +453,7 @@ def main():
     steps = 2 * HALF // CELL + 1
     axis = np.linspace(-HALF, HALF, steps)
     gx, gy = np.meshgrid(axis, axis)            # rows go south to north
-    height = official.height(gx, gy)
+    height = level(official.height(gx, gy), track)
 
     # ------------------------------------------------ ground.png: distance fields (0.5 = the edge)
     k = 2 * HALF / MASK
@@ -486,6 +517,7 @@ def main():
         'pavement': [[cm(r.coords[:-1]) for r in [p.exterior, *p.interiors]] for p in pavement],
         'paving': aerial.paving(lit, HALF, pavement),
         'kerbs': kerbs,
+        'railway': [[round(x * 100), round(y * 100), round((z - zero) * 100)] for x, y, z in track],
         'walls': walls,
         'wallHeights': wall_heights,
         'hedges': [cm(h) for h in seen['hedges']],

@@ -1,7 +1,7 @@
 // Doors and windows with real depth: a wall is cut around its openings, and each opening gets a
 // recessed door or pane, the thickness of the wall, a stone frame, a sill and solid shutters.
 import { rgb } from './build.js';
-import { tileRect } from './textures.js';
+import { AVERAGE, tileRect } from './textures.js';
 
 const SANDSTONE = rgb('#e8dac2'), STONE = SANDSTONE;
 const WHITE = [1, 1, 1];
@@ -215,7 +215,7 @@ export class Facade {
     }
 
     // Everything that is only worth drawing from nearby. S = plastered or stone parts, M = the atlas.
-    detail(S, M, h, col, r, STONE = SANDSTONE, toothed = false) {
+    detail(S, M, h, col, r, STONE = SANDSTONE, toothed = false, dark = null) {
         const { a, b, y0, y1, d } = h, at = this.at, O = [0, 0], q = (p, o) => [p / 3, o / 3];
         const inner = col.map(v => v * 0.94), arched = h.rise > 0, spring = y1 - h.rise;
         const face = (A, B, C, D, w, t, c = inner) => S.quad(A, B, C, D, O, q(w, 0), q(w, t), q(0, t), c);
@@ -256,6 +256,17 @@ export class Facade {
             face(at(s0, z0, o), at(s1, z0, o), at(s1, z1, o), at(s0, z1, o), s1 - s0, z1 - z0, STONE);
         };
         const high = arched ? spring : y1;
+        if (dark && y1 - y0 > 1) {
+            // dark stones between the pale ones of the wall, and a fan of them over the opening, see tools/frames.txt
+            const c = rgb('#' + dark, 1 / AVERAGE), n = Math.max(2, Math.round((high - y0) / 0.62)), k = (high - y0) / (2 * n - 1), up = 0.75, m = 5;
+            for (let i = 0; i < n; i++) for (const [s0, s1] of [[a - 0.42, a], [b, b + 0.42]]) face(at(s0, y0 + 2 * i * k, o), at(s1, y0 + 2 * i * k, o), at(s1, y0 + (2 * i + 1) * k, o), at(s0, y0 + (2 * i + 1) * k, o), 0.42, k, c.map(v => v * (0.9 + r() * 0.2)));
+            const w = b - a;
+            for (let i = 0; i < m; i += 2) {
+                const p = i / m, q = (i + 1) / m, lean = t => (t - 0.5) * 0.5;
+                face(at(a + w * p, y1, o), at(a + w * q, y1, o), at(a + w * q + lean(q), y1 + up, o), at(a + w * p + lean(p), y1 + up, o), w / m, up, c.map(v => v * (0.9 + r() * 0.2)));
+            }
+            return;
+        }
         if (toothed && high - y0 > 1) {
             // cut stones, one long and one short in turn, as on the old stone houses
             const n = Math.max(3, Math.round((high - y0) / 0.32));
