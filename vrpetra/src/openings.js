@@ -133,7 +133,7 @@ export class Facade {
         this.at = (s, y, o) => [p[0] + this.ux * s + this.nx * o, y, p[1] + this.uz * s + this.nz * o];
     }
 
-    // Keeps the openings that fit under the roof and do not run into each other.
+    // Keeps the openings that fit under the roof, apart from each other.
     fit(list) {
         const kept = [];
         for (const h of list) {
@@ -147,7 +147,11 @@ export class Facade {
                 h.rise = Math.min(h.rise, 0.6);
             }
             if (h.a < 0.12 || h.b > this.l - 0.12) continue;
-            if (kept.some(k => k.a < h.b + 0.05 && k.b > h.a - 0.05 && k.y0 < h.y1 + 0.1 && k.y1 > h.y0 - 0.1)) continue;
+            // narrow fronts: what touches its neighbour is made narrower, as long as it still looks like a window
+            const near = kept.filter(k => k.a < h.b + 0.05 && k.b > h.a - 0.05 && k.y0 < h.y1 + 0.1 && k.y1 > h.y0 - 0.1);
+            for (const k of near) if (k.a + k.b < h.a + h.b) h.a = Math.max(h.a, k.b + 0.14); else h.b = Math.min(h.b, k.a - 0.14);
+            if (near.length && h.b - h.a < 0.5) continue;
+            h.rise = Math.min(h.rise, (h.b - h.a) / 2);
             kept.push(h);
         }
         return kept;

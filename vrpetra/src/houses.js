@@ -233,7 +233,10 @@ export class Houses {
         const roofY = p => H + rise - parapet - fall(p);
 
         const [doorPart, doorWall] = this.doorEdge(b, st.face), door = doorPart === v ? doorWall : -1;
-        const foot = st.base ? 1.05 : 0.55;
+        // How the top of a wall ends in the photo of the house (see tools/places.txt), when its roof was not changed
+        const part = b.v.indexOf(v), rim = i => own.roof || own.floors ? null : this.plans.wall(b.id, part, i)?.front.t;
+        // Height of the painted or stone band: measured for many houses, else about a metre
+        const foot = i => st.base ? Math.min(1.7, (!own.base && this.plans.wall(b.id, part, i)?.front.s || 10) / 10) : 0.55;
         const size = { plaster: 3, rubble: 3.4, stone: 4 }, s = size[wall.mat];
         const foundation = st.base && (BASES[st.base] || { mat: 'plaster', color: st.base });
         // frames: sandstone on stone walls, sandstone, cement or whitewash on plastered ones
@@ -247,7 +250,8 @@ export class Houses {
             const cross = !flat && a * c < -1e-4 ? l * a / (a - c) : 0;
             if (cross) ridge.push([p[0] + (q[0] - p[0]) * cross / l, p[1] + (q[1] - p[1]) * cross / l]);
             if (v.e[i] === 'x' || l < 0.02) continue;
-            const F = new Facade(p, q, (x, z) => W.height(x, z), foot, k => roofY(k) + parapet, cross);
+            const over = flat && rim(i) === 'r' ? 0.06 : parapet;      // a balustrade takes the place of the parapet
+            const F = new Facade(p, q, (x, z) => W.height(x, z), foot(i), k => roofY(k) + over, cross);
             const holes = detailed && open(i) && (v.e[i] === 's' ? l > 1.9 : l > 3.2) ? this.openings(b, v, st, floors, i, F, H, g0, i === door, out) : [];
             // Party walls too start at the ground: the map leaves slits between some houses.
             // A darker band at the foot of the others: rising damp and dust.
@@ -299,11 +303,18 @@ export class Houses {
             if (l < 0.9) continue;
             const ux = (q[0] - p[0]) / l, uz = (q[1] - p[1]) / l, nx = -uz, nz = ux;
             const parallel = Math.abs(ux * dx + uz * dz) > 0.94;
-            if (!flat && parallel) {
+            const end = rim(i), top = roofY(p) + parapet, level = Math.abs(roofY(p) - roofY(q)) < 0.25;
+            if (end === 'r' && level) {
+                this.balustrade(out, new Facade(p, q, () => 0, 0, () => 0, 0), l, Math.max(roofY(p), roofY(q)) + 0.04, col);
+            } else if (end === 'p' && !flat && level) {
+                new Facade(p, q, () => 0, 0, () => 0, 0).block(out.sills, 0, l, roofY(p) - 0.12, roofY(p) + 0.16, 0.03, col.map(k => k * 0.94), -0.16);
+            } else if (end && end !== 'p' && flat) {                    // a flat roof with a few rows of tiles along the street
+                this.eave(out, p, q, nx, nz, top, top, 0.3, l, col, edge, gutter, end);
+            } else if (!flat && parallel) {
                 const y0 = roofY(p), y1 = roofY(q);
                 // only where the roof falls towards this wall
                 const before = nx * ix + nz * iz < 0, slope = before ? s0 : s1;
-                if (slope > 0.02 && (depth(p) + depth(q) < 2 * mid) === before) this.eave(out, p, q, nx, nz, y0, y1, slope, l, col, edge, gutter);
+                if (slope > 0.02 && (depth(p) + depth(q) < 2 * mid) === before) this.eave(out, p, q, nx, nz, y0, y1, slope, l, col, edge, gutter, end);
             }
             if (v.e[i] === 's' && l > 3) this.meter(out, P, i, l, ux, uz, r);
             if (v.e[i] === 's' && l > 3 && H - g0 > 4.4) this.cable(out, p, l, ux, uz, nx, nz, roofY(p), r);
@@ -338,8 +349,38 @@ export class Houses {
         strip(0.08, -0.08, -0.08, -0.17);
     }
 
-    eave(out, p, q, nx, nz, y0, y1, slope, l, col, c, gutter) {
-        const o = EAVE, drop = slope * o, t = 0.09;
+    // Stone balusters between short pillars, along the top of a wall.
+    balustrade(out, F, l, y, col) {
+        const n = Math.max(1, Math.round(l / 2.6)), stone = even(rgb('#e4d9c4'));
+        for (let i = 0; i <= n; i++) {
+            const s = Math.min(l - 0.14, Math.max(0.14, l * i / n));
+            F.block(out.sills, s - 0.14, s + 0.14, y, y + 0.95, 0.03, col, -0.22);
+            F.block(out.sills, s - 0.18, s + 0.18, y + 0.95, y + 1.02, 0.07, stone, -0.26);
+        }
+        for (let i = 0; i < n; i++) F.railing(out.sills, out.leaves, l * i / n + 0.12, l * (i + 1) / n - 0.12, y, 0, 0, 0.88, 's', stone);
+    }
+
+    // Tiles that stick out over a wall. `end`: b rests them on wooden beams, c on a moulded cornice.
+    eave(out, p, q, nx, nz, y0, y1, slope, l, col, c, gutter, end) {
+        const ux = (q[0] - p[0]) / l, uz = (q[1] - p[1]) / l;
+        if (end === 'c') {
+            const F = new Facade(p, q, () => 0, 0, () => 0, 0), y = Math.min(y0, y1) - 0.1;
+            for (const [low, high, d] of [[0.46, 0.34, 0.07], [0.34, 0.2, 0.15], [0.2, 0.02, 0.25]]) F.block(out.sills, 0, l, y - low, y - high, d, even(rgb('#e4d9c4')));
+        }
+        if (end === 'b') {
+            gutter = null;
+            const n = Math.max(1, Math.round(l / 0.55)), wood = [0.3, 0.19, 0.11], o = 0.56;
+            for (let i = 0; i < n; i++) {
+                const s = l * (i + 0.5) / n, Y = y0 + (y1 - y0) * s / l - 0.09;
+                const at = (k, d, h) => [p[0] + ux * (s + k) + nx * d, Y - slope * d - h, p[1] + uz * (s + k) + nz * d], w = 0.05, O = [0, 0];
+                const f = (A, B, C, D) => out.sills.quad(A, B, C, D, O, [0.1, 0], [0.1, 0.1], [0, 0.1], wood);
+                f(at(-w, o, 0.12), at(w, o, 0.12), at(w, o, 0), at(-w, o, 0));
+                f(at(-w, 0, 0.12), at(w, 0, 0.12), at(w, o, 0.12), at(-w, o, 0.12));
+                f(at(-w, 0, 0.12), at(-w, o, 0.12), at(-w, o, 0), at(-w, 0, 0));
+                f(at(w, o, 0.12), at(w, 0, 0.12), at(w, 0, 0), at(w, o, 0));
+            }
+        }
+        const o = end === 'b' ? 0.66 : EAVE, drop = slope * o, t = 0.09;
         const a = [p[0] + nx * o, y0 - drop, p[1] + nz * o], b = [q[0] + nx * o, y1 - drop, q[1] + nz * o];
         const A = [p[0], y0, p[1]], B = [q[0], y1, q[1]];
         const T = out.eaves, dark = [c[0] * 0.55, c[1] * 0.5, c[2] * 0.45];
