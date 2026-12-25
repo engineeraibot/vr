@@ -22,7 +22,6 @@
 # The same video, Carrer des Sol from Carrer de Monterrei to the square, 8:20 to 8:41
 9952007ED0895S s y g d G..G.W.R.W/W..W..W..W
 9951201ED0895S n s e - ..W..D./.W...W.
-9951216ED0895S n y u - ..W...R..n.W..../..W...W....W....
 9851301ED0895S n w g - .W..R.n./.W..W...
 
 # GoPro Angels 2014 (6kWBJzy6i7k), Carrer Major going down to the convent, 0:16 to 0:56

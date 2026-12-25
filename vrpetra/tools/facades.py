@@ -29,6 +29,7 @@ CENTRE, SQUARE = (33, -20), 46         # the square, where the houses were model
 WIDTH = dict(zip('GMASOPaDRBLWwn', (2.2, 2.2, 2.0, 1.6, 1.5, 1.2, 1.2, 1.0, 1.0, 1.1, 1.0, 0.8, 0.7, 0.4)))   # narrowest, in metres
 
 MARK = re.compile(r'([LO]+|[A-Za-z])([\d.]+)(?:-([\d.]+))?(?::([\d.]+)x([\d.]+)(?:@([\d.]+))?)?(?:=(\S+))?')   # a word of neighbours.txt
+PANE = r'\d[a-z]?[A-Z]?'            # a word of windows.txt: size, state and colour
 
 
 def load(*path):
@@ -96,7 +97,7 @@ def windows_of(rows, noted):
     if not noted:
         return None
     marks = noted[0] + [''] * (len(rows) - len(noted[0]))
-    if any(len(re.findall(r'\d[a-z]?', m)) != sum(c in WINDOWS for c in r) for m, r in zip(marks, rows)):
+    if any(len(re.findall(PANE, m)) != sum(c in WINDOWS for c in r) for m, r in zip(marks, rows)):
         return None
     return '/'.join(marks), int(noted[1])
 
@@ -206,8 +207,8 @@ def watched():
 
 
 def nearby():
-    """What the photos of other houses show at their edges: {plot: [(angle, length, style, rows, places, sizes, doors, colours)]},
-    see neighbours.txt."""
+    """What the photos of other houses show at their edges: {plot: [(angle, length, style, rows, places, sizes, doors, balconies,
+    windows, colours)]}, see neighbours.txt."""
     out = collections.defaultdict(list)
     with open(os.path.join(HERE, 'neighbours.txt')) as f:
         for line in f:
@@ -215,23 +216,31 @@ def nearby():
             if not line:
                 continue
             ref, angle, length, style, floors = line.split(' ', 4)
-            length, rows, where, real, leaves = float(length), [], [], [], []
-            style, _, wall = style.partition(':')
+            length, rows, where, real, leaves, rails, panes = float(length), [], [], [], [], [], []
+            style, _, tone = style.partition(':')
+            wall, _, shutters = tone.partition('-')
             for floor in floors.split('/'):
-                row, spots, known = '', [], []
+                row, spots, known, marks = '', [], [], ''
                 for word in floor.split():
                     if word == '.':
                         continue
-                    kind, a, b, w, h, foot, leaf = MARK.fullmatch(word).groups()
+                    kind, a, b, w, h, foot, code = MARK.fullmatch(word).groups()
                     row += '.' * (kind[0] in 'LO' and row[-1:] == kind[0]) + kind       # two rows side by side stay apart
                     spots.append([float(k) / length for k in (a, b) if k])
                     known.append((spots[-1][0], float(w), float(h), float(foot) if foot else None) if w else None)
-                    if not rows and kind in DOORS:
-                        leaves.append(leaf or '~')
+                    if kind[0] in 'BLO':
+                        rails.append(code)
+                    elif kind in WINDOWS:
+                        marks += code or '?'
+                    elif not rows:
+                        leaves.append(code or '~')
                 rows.append(row or '.')
                 where.append(spots)
                 real.append(known)
-            out[ref].append((float(angle), length, style, rows, where, real, ' '.join(leaves), [wall, ''] if wall else None))
+                panes.append(marks)
+            panes = '/'.join(panes)
+            out[ref].append((float(angle), length, style, rows, where, real, ' '.join(leaves), None if None in rails else ' '.join(rails),
+                             None if '?' in panes else panes, [wall, shutters] if wall else None))
     return out
 
 
@@ -551,7 +560,7 @@ def main():
             done.append({**g, 'tone': tone, 'year': year, 'pots': False, 'style': style, 'rows': rows, 'floors': village.floors(g['walls'])})
             if not note:
                 note = {'style': style}
-        for angle, length, style, rows, where, known, leaf, tone in edges.pop(key, []):
+        for angle, length, style, rows, where, known, leaf, bars, marks, tone in edges.pop(key, []):
             g = min(groups, key=lambda g: (abs((g['angle'] - angle + 180) % 360 - 180) > 20, abs(g['span'] - length)))
             if any(g is h for h in moved):               # its own photo turned out to show this wall
                 continue
@@ -560,7 +569,7 @@ def main():
                 continue
             filmed.append((g, rows))
             count['front seen at the edge of a photo or from the air'] += 1
-            done.append({**g, 'doors': leaf, 'metres': (where, known), 'tone': tone, 'painted': tone and tone[0], 'year': year, 'pots': False, 'style': style, 'rows': rows, 'floors': village.floors(g['walls'])})
+            done.append({**g, 'doors': leaf, 'rails': bars, 'panes': marks and (marks, 0), 'metres': (where, known), 'tone': tone, 'painted': tone and tone[0], 'year': year, 'pots': False, 'style': style, 'rows': rows, 'floors': village.floors(g['walls'])})
             if not note:
                 note = {'style': style, 'tone': tone}
         for g, rows in pairs:
@@ -648,6 +657,10 @@ def main():
                 f['t'] = g['spot'][3]
         if g.get('painted'):
             f['k'] = g['painted']
+        # houses that share a building have each their own paint
+        tone = not g.get('guess') and g.get('tone')
+        if tone and any(tone != tones.get(w[0]) for w in g['walls']):
+            f.update({k: v for k, v in zip('kj', tone) if v})
         if g.get('guess'):
             f['g'] = 1
         if g.get('pots'):

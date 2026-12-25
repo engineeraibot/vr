@@ -22,7 +22,7 @@ from shapely.geometry.polygon import orient
 from shapely.ops import linemerge, polygonize, unary_union
 
 import aerial
-from official import Official, assign, edges, is_flat, read_lidar
+from official import Official, Properties, assign, edges, is_flat, read_lidar
 
 LAT0, LON0 = 39.6143884, 3.1121998
 CORE = (-640, -640, 640, 640)     # houses here get windows, doors, eaves...
@@ -205,6 +205,8 @@ def main():
     vtree = STRtree([v['poly'] for v in vols])
     plots = list(official.plots())
     ptree = STRtree([p for p, _ in plots])
+    with open(os.path.join(HERE, 'plots.json')) as f:
+        properties = Properties([p for p, _ in plots] + [Polygon(p).buffer(0) for p in json.load(f).values()], seen['one_house'])
     by_house = {}
     for i, o in enumerate(owner):
         by_house.setdefault(f'v{vols[i]["id"]}' if o is None else o, []).append(i)
@@ -227,7 +229,7 @@ def main():
         h['v'] = []
         for i in members:
             v = vols[i]
-            pts, flags = edges(vols, i, vtree, probe)
+            pts, flags = edges(vols, i, vtree, probe, properties)
             q = {'p': cm(pts), 'e': flags}
             if v['poly'].interiors:
                 q['h'] = [cm(list(x.coords)[:-1]) for x in v['poly'].interiors]
