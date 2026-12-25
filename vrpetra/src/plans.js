@@ -74,6 +74,7 @@ export class FacadePlans {
             all += l;
             top = Math.max(top, v.tall - 0.9);
         }
+        if (front.h) top = front.h - 0.25;             // measured, from the street to the edge of the roof
         front.ground = sum / all;
         const rows = front.r.length, low = rows > 1 && !/[^wnO.]/.test(front.r[rows - 1]);
         front.step = Math.min(3.4, Math.max(2.5, top / (rows - (low ? 0.35 : 0))));

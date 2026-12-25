@@ -36,7 +36,6 @@ export const FLOOR_H = 3.15;
 const CHUNK = 120;
 const FAR_CHUNK = 320;
 const EAVE = 0.38;
-const ROOF = rgb('#bfb2aa');        // the usual roof colour in the aerial photo
 
 const pick = (r, options) => {
     let t = r() * options.reduce((s, o) => s + o[1], 0);
@@ -158,13 +157,13 @@ export class Houses {
         c.group.clear();
         c.fine = [];                               // small parts, left out from far away
         const ground = (x, z) => this.world.height(x, z);
-        const out = { stone: new Mesher(), rubble: new Mesher(), plaster: new Mesher(), tiles: new Mesher(), openings: new Mesher(), eaves: new Mesher(), sills: new Mesher(), leaves: new Mesher() };
+        const out = { stone: new Mesher(), rubble: new Mesher(), plaster: new Mesher(), roofs: new Mesher(), terrace: new Mesher(), openings: new Mesher(), eaves: new Mesher(), sills: new Mesher(), leaves: new Mesher() };
         out.taken = [];                            // places along the walls where there is a door or window
         for (const b of c.list) { out.taken.length = 0; this.house(b, this.style(b), out); }
         delete out.taken;
         for (const k in out) {
             if (out[k].empty) continue;
-            const m = out[k].mesh(this.materials[{ eaves: 'tiles', sills: 'plaster', leaves: 'openings' }[k] || k]);
+            const m = out[k].mesh(this.materials[{ eaves: 'edges', sills: 'plaster', leaves: 'openings' }[k] || k]);
             m.userData.houses = true;
             if (k === 'stone' || k === 'rubble' || k === 'plaster') m.geometry.setAttribute('wear', out[k].wearAbove(ground));
             if (k === 'leaves' || k === 'eaves' || k === 'sills') c.fine.push(m);
@@ -263,10 +262,10 @@ export class Houses {
         }
 
         // Roof
-        const tileTint = [0.9, 0.85, 0.8];
+        const tileTint = [0.9, 0.85, 0.8], edge = [0.42 * shade, 0.36 * shade, 0.3 * shade];      // edge: tiles along the eaves and the ridge
         if (flat) {
             const holes = (v.h || []).map(toPoints);
-            this.roofPart([P, ...holes], () => H, out.plaster, p => [p[0] / 3, p[1] / 3], v.q ? rgb('#' + v.q) : rgb('#c9a07c', shade));
+            this.roofPart([P, ...holes], () => H, out.terrace, p => [p[0] / 3, p[1] / 3], [shade, shade, shade]);
             for (const h of holes) {
                 const q = polygonArea(h) > 0 ? h.slice().reverse() : h;
                 for (let i = 0; i < q.length; i++) {
@@ -275,11 +274,11 @@ export class Houses {
                 }
             }
         } else {
-            const tile = [shade, shade * (0.95 + r() * 0.06), shade * 0.97];
-            if (v.q) rgb('#' + v.q).forEach((c, i) => { tile[i] = Math.min(1.7, 0.2 + 0.8 * c / ROOF[i]); });
+            const tile = [shade, shade * (0.95 + r() * 0.06), shade * 0.97];           // on top of the colour in the aerial photo
+            if (v.q) rgb('#' + v.q).forEach((c, i) => { edge[i] = tile[i] * c; });
             const along = p => (p[0] - A[0]) * dx + (p[1] - A[1]) * dz;
-            this.roofPart([clip(P, p => mid - depth(p))], roofY, out.tiles, p => [along(p) / 1.8, -(depth(p) - d0) * Math.hypot(1, s0) / 1.8], tile);
-            if (mid < d1) this.roofPart([clip(P, p => depth(p) - mid)], roofY, out.tiles, p => [-along(p) / 1.8, (depth(p) - d1) * Math.hypot(1, s1) / 1.8], tile);
+            this.roofPart([clip(P, p => mid - depth(p))], roofY, out.roofs, p => [along(p) / 1.8, -(depth(p) - d0) * Math.hypot(1, s0) / 1.8], tile);
+            if (mid < d1) this.roofPart([clip(P, p => depth(p) - mid)], roofY, out.roofs, p => [-along(p) / 1.8, (depth(p) - d1) * Math.hypot(1, s1) / 1.8], tile);
         }
         if (!b.c || v.s) return;
 
@@ -290,7 +289,7 @@ export class Houses {
                 out.eaves.box(p[0], roofY(p) + 0.95, p[1], 0.75, 0.08, 0.6, 1.8, tileTint, Math.atan2(-dz, dx));
             }
         }
-        if (ridge.length === 2) this.ridge(out, ridge, roofY, shade);
+        if (ridge.length === 2) this.ridge(out, ridge, roofY, edge);
         // Eaves and cables. Most street fronts have a gutter: zinc, painted or copper brown
         const pipe = rng(b.id + 'pipe'), gutter = pipe() < 0.7 && [[0.4, 0.4, 0.39], [0.3, 0.31, 0.31], [0.36, 0.22, 0.15]][Math.floor(pipe() * 3)];
         for (let i = 0; i < n; i++) {
@@ -304,18 +303,18 @@ export class Houses {
                 const y0 = roofY(p), y1 = roofY(q);
                 // only where the roof falls towards this wall
                 const before = nx * ix + nz * iz < 0, slope = before ? s0 : s1;
-                if (slope > 0.02 && (depth(p) + depth(q) < 2 * mid) === before) this.eave(out, p, q, nx, nz, y0, y1, slope, l, col, shade, gutter);
+                if (slope > 0.02 && (depth(p) + depth(q) < 2 * mid) === before) this.eave(out, p, q, nx, nz, y0, y1, slope, l, col, edge, gutter);
             }
             if (v.e[i] === 's' && l > 3) this.meter(out, P, i, l, ux, uz, r);
             if (v.e[i] === 's' && l > 3 && H - g0 > 4.4) this.cable(out, p, l, ux, uz, nx, nz, roofY(p), r);
-            if (!flat && !parallel) this.verge(out, p, q, nx, nz, roofY, mid, depth, shade);
+            if (!flat && !parallel) this.verge(out, p, q, nx, nz, roofY, mid, depth, edge);
         }
     }
 
     // Row of tiles along the sloping edge of a gable, a little beyond the wall.
-    verge(out, p, q, nx, nz, roofY, mid, depth, shade) {
+    verge(out, p, q, nx, nz, roofY, mid, depth, col) {
         const a = depth(p) - mid, c = depth(q) - mid, t = a * c < 0 ? a / (a - c) : 0;
-        const m = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], col = [shade, shade, shade];
+        const m = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
         for (const [A, B] of t ? [[p, m], [m, q]] : [[p, q]]) {
             const l = Math.hypot(B[0] - A[0], B[1] - A[1]) / 1.8;
             const at = (k, y, o) => [k[0] + nx * o, roofY(k) + y, k[1] + nz * o];
@@ -328,10 +327,10 @@ export class Houses {
     }
 
     // Half-round tiles along the top of the roof.
-    ridge(out, [A, B], roofY, shade) {
+    ridge(out, [A, B], roofY, c) {
         const l = Math.hypot(B[0] - A[0], B[1] - A[1]);
         if (l < 0.5) return;
-        const nx = -(B[1] - A[1]) / l, nz = (B[0] - A[0]) / l, c = [shade, shade, shade], y = Math.max(roofY(A), roofY(B));
+        const nx = -(B[1] - A[1]) / l, nz = (B[0] - A[0]) / l, y = Math.max(roofY(A), roofY(B));
         const at = (k, h, o) => [k[0] + nx * o, y + h, k[1] + nz * o], v = l / 1.8;
         const strip = (h0, o0, h1, o1) => out.eaves.quad(at(A, h0, o0), at(B, h0, o0), at(B, h1, o1), at(A, h1, o1), [0, 0], [0, v], [0.12, v], [0.12, 0], c);
         strip(-0.08, 0.17, 0.08, 0.08);
@@ -339,11 +338,11 @@ export class Houses {
         strip(0.08, -0.08, -0.08, -0.17);
     }
 
-    eave(out, p, q, nx, nz, y0, y1, slope, l, col, shade, gutter) {
+    eave(out, p, q, nx, nz, y0, y1, slope, l, col, c, gutter) {
         const o = EAVE, drop = slope * o, t = 0.09;
         const a = [p[0] + nx * o, y0 - drop, p[1] + nz * o], b = [q[0] + nx * o, y1 - drop, q[1] + nz * o];
         const A = [p[0], y0, p[1]], B = [q[0], y1, q[1]];
-        const T = out.eaves, c = [shade, shade, shade], dark = [shade * 0.55, shade * 0.5, shade * 0.45];
+        const T = out.eaves, dark = [c[0] * 0.55, c[1] * 0.5, c[2] * 0.45];
         const dn = v => [v[0], v[1] - t, v[2]];
         const u = l / 1.8, v = o / 1.8;
         T.quad(a, b, B, A, [0, 0], [u, 0], [u, v], [0, v], c);

@@ -10,7 +10,7 @@ pavements stand above the street behind a kerb.
 Fronts are modelled from photographs: which doors, windows, balconies and garages stand on each floor, and the wall
 and shutter colours, measured in the photo of each house. Older houses are more worn, with damp at the foot of the wall. Most come from the photo the Catastro publishes of each property. About 60% of the length of the
 street fronts follows such a photo. The rest copies a similar house nearby, because there is no photo, the photo
-shows another side, or it does not fit the house. The houses around the main square, the church, the convent and the
+shows another side, or it does not fit the house. That neighbour has a similar wall height, width and age. The houses around the main square, the church, the convent and the
 monument were modelled one by one.
 
 ## Run
@@ -96,12 +96,13 @@ pip install pyarrow requests numpy scipy pillow shapely pyproj
 cd vrpetra/tools
 python fetch_data.py       (streets and names, to tools/cache)
 python fetch_official.py   (building heights, aerial photo, terrain, walls, trees, building years)
-python build_data.py       (writes petra.json, ground.png, kerb.png and fields.jpg in data/)
+python build_data.py       (writes petra.json, ground.png, kerb.png and aerial.jpg in data/)
 python facades.py          (writes facades.json from readings.txt)
 ```
 
 **Code**
 
+- `tools/aerial.py` colours of roofs, yards and streets, without the shadows, trees and cars of the photo
 - `src/world.js` map data, terrain height, collisions, street names, places to jump to
 - `src/houses.js` houses from their measured parts: walls, roofs, doors, windows, cables
 - `src/plans.js` fronts read from photos: what stands where on each wall
@@ -121,7 +122,7 @@ python facades.py          (writes facades.json from readings.txt)
 - Building parts, heights, floors, pavements, lamps and palms: 1:1000 city map, © Govern de les Illes Balears
   (ICGIB, www.icgib.org), 2004. Garden walls: BTIB 2021. Building years: its copy of the Catastro
 - Ground, roofs and tree heights: PNOA-LiDAR 2024, CC BY 4.0 scne.es.
-- Aerial photo (roof colours, trees, fields): PNOA 2024,
+- Aerial photo (colours of roofs, yards and streets, trees, fields; `data/aerial.jpg` is made from it): PNOA 2024,
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) scne.es
 - Terrain: MDT05, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) scne.es
 - Outlines of missing plots: plan PI-04 of the draft special plan for the historic centre, Ajuntament de Petra, 2024

@@ -21,6 +21,7 @@ from shapely.geometry import LineString, Point, Polygon, box
 from shapely.geometry.polygon import orient
 from shapely.ops import linemerge, polygonize, unary_union
 
+import aerial
 from official import Official, assign, edges, is_flat, read_lidar
 
 LAT0, LON0 = 39.6143884, 3.1121998
@@ -235,7 +236,7 @@ def main():
                     q['f'] = int(row['num_floors'])
             if 'colour' in v:
                 q['t'] = round((v['top'] - zero) * 100)
-                q['q'] = '%02x%02x%02x' % tuple(int(x) for x in v['colour'])
+                q['q'] = '%02x%02x%02x' % tuple(int(x) for x in aerial.clear(v['colour']))
                 if v['floors']:
                     q['f'] = v['floors']
                 if v['flat']:
@@ -401,7 +402,8 @@ def main():
         p = orient(p)
         for ring in [p.exterior, *p.interiors]:
             kerbs += [cm(ln.coords) for ln in lines(LineString(ring.coords).intersection(inner)) if ln.length > 0.3]
-    Image.fromarray(official.photo).resize((2048, 2048), Image.LANCZOS).save(os.path.join(OUT, 'fields.jpg'), quality=72)
+    roofs = [v for v in vols if 'colour' in v]
+    lit = aerial.paint(official.photo, HALF, roofs, street, built, paved, os.path.join(OUT, 'aerial.jpg'))
 
     rect = church.minimum_rotated_rectangle
     data = {
@@ -415,6 +417,7 @@ def main():
         'buildings': out,
         'streets': [{'p': cm(ln.simplify(0.2).coords), **({'n': name} if name else {}), 'k': c} for ln, c, name in roads],
         'pavement': [[cm(r.coords[:-1]) for r in [p.exterior, *p.interiors]] for p in pavement],
+        'paving': aerial.paving(lit, HALF, pavement),
         'kerbs': kerbs,
         'walls': walls,
         'hedges': [cm(h) for h in seen['hedges']],

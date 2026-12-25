@@ -20,6 +20,7 @@ LIDAR_CELL, LIDAR_BASE = 5, 80      # terrain grid of lidar.py: metres between p
 LIDAR_OFFSET = 0.37                 # the 2004 survey lies this much lower
 
 
+SHADE = 2.35                        # sunlit ground is this much brighter than shade, see aerial.py
 PARAPET = 0.45                      # as in src/houses.js
 
 
@@ -129,6 +130,9 @@ class Official:
         if len(px) != len(inside) or not inside.any():
             return np.array([170, 150, 130]), 0
         px = px[inside].astype(float)
+        dark = (px.mean(1) < 92) & (2 * px[:, 1] - px[:, 0] - px[:, 2] < 9)
+        if dark.mean() > 0.6:
+            px = px[dark] * SHADE                            # the whole roof lies in the shadow of a neighbour
         lum = px.mean(1)
         bright = px[lum >= np.percentile(lum, 35)]           # leave the shaded part out
         return np.median(bright, 0), lum.std()
