@@ -119,6 +119,8 @@ ends and the next begins, so that each house gets its own front. A single house 
 `tools/cables.txt` has the electricity cables and rain pipes of each front, found in its straightened photo. Fronts without a
 photo get the usual ones.
 
+`tools/walls.txt` has the material and colour of walls whose colour was a guess, read in the photo of another house that shows them.
+
 `tools/neighbours.txt` holds fronts without a photo of their own, read at the edge of the photo of another house. The camera of
 each photo was worked out from its house, which tells what other walls it shows and where. The places are in metres. The
 letters are explained at the top of the file. Its second part was read from the IDEIB aerial photo of 2023, 15 cm per pixel. High

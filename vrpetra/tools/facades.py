@@ -297,6 +297,17 @@ def cables():
     return out
 
 
+def painted():
+    """{plot or building: [(direction, length, letter, colour)]} of walls seen in the photo of another house, see walls.txt."""
+    out = {}
+    with open(os.path.join(HERE, 'walls.txt')) as f:
+        for line in f:
+            if line.split('#')[0].strip():
+                key, angle, length, letter, colour = line.split('#')[0].split()
+                out.setdefault(key, []).append((float(angle), float(length), letter, colour))
+    return out
+
+
 def tidy(rows):
     """Rows from the ground up, without empty floors on top. None when that front is not in the photo."""
     while rows and not rows[-1].strip('.'):
@@ -524,6 +535,7 @@ def unlike(d, t, stretch):
 def main():
     village, notes, seen, panes, rails, spots, exact, (videos, sure) = Village(), readings(), doors(), windows(), balconies(), places(), sizes(), watched()
     edges, looked_at, wires = nearby(), checked(), cables()
+    paint = painted()
     done, todo, styles, tones = [], [], {}, {}
     colours = load('tools', 'colours.json')              # measured in the photos, see colours.py
     count, doubtful = collections.Counter(), []
@@ -535,6 +547,9 @@ def main():
         groups, note = fronts(walls), notes.get(key)
         for g in groups:
             g['tall'], g['side'] = village.wall_height(g['walls']), g is not groups[0]
+            for angle, length, letter, colour in paint.get(key, []):
+                if abs((g['angle'] - angle + 180) % 360 - 180) < 20 and abs(g['span'] - length) < 0.5:
+                    g['wall'] = letter, colour
         found = list(seen.get(key, []))
         leaves = {id(rows): doors_of(rows, found) for rows in note['fronts']} if note else {}
         out_there = list(rails.get(key, []))
@@ -679,6 +694,10 @@ def main():
             f['u'] = '/'.join(' '.join(str(round(v * 100)) for v in c) for c in lines)
             if pipes:
                 f['o'] = ' '.join(f'{min(round(x * 100), round(g["span"] * 100))}:{c}' for x, c in pipes)
+        if g.get('wall'):
+            letter, colour = g['wall']
+            f['w'], f['k'] = letter + f['w'][1:], colour
+            count['wall seen in the photo of another house'] += 1
         if g.get('guess'):
             f['g'] = 1
         if g.get('pots'):
