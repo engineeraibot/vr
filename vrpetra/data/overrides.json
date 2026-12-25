@@ -1,16 +1,4 @@
 {
  "78fb95aa-e148": {"wall": "Ochre plaster", "shutters": "blue", "door": "glassDoor", "base": "#8c929c", "face": "N"},
- "b4d41057-8d52": {"wall": "Sandstone", "shutters": "brown", "door": "portalWood", "face": "N", "balcony": true},
- "605bffca-bad7": {"wall": "Cream plaster", "shutters": "green", "door": "persiana", "face": "W", "attic": true},
- "79010847-4ee8": {"wall": "Cream plaster", "shutters": "green", "door": "shopArch", "base": "#a3a7a8", "face": "E", "balcony": true},
- "f903c574-3eaf": {"wall": "Cream plaster", "shutters": "green", "door": "shopArch", "face": "N"},
- "be6e3316-324b": {"wall": "Ochre plaster", "shutters": "green", "door": "glassDoor", "base": "#2f5a44", "face": "N"},
- "22df5236-b81b": {"wall": "Pink plaster", "shutters": "brown", "door": "glassDoor", "base": "#6b3a38", "face": "N", "balcony": true},
- "55100e17-d203": {"wall": "White plaster", "shutters": "green", "door": "glassDoor", "base": "#b0403a", "face": "S"},
- "b585b9cb-8b70": {"wall": "Sandstone", "shutters": "green", "door": "door", "face": "S", "balcony": true},
- "15a64ffa-4c4e": {"wall": "Rubble stone", "shutters": "green", "door": "shopArch", "face": "W"},
- "8928444e-de3f": {"wall": "Ochre plaster", "shutters": "brown", "door": "door", "base": "#8f8f8c", "face": "N"},
- "0e01472b-e550": {"wall": "Cream plaster", "shutters": "green", "door": "garage", "face": "S", "balcony": true},
- "b233fb1a-b0dc": {"wall": "Ochre plaster", "shutters": "green", "face": "S"},
  "83d6214c-bd18": {"wall": "White plaster", "shutters": "brown", "face": "N"}
 }

@@ -393,7 +393,7 @@ function instances(geometry, material, matrices, colors) {
 export function palmTrees(world, list, materials) {
     const T = new Mesher(), F = new Mesher();
     const r = rng('palm');
-    for (let i = 0; i < 10; i++) T.prism(0, i * 0.1, 0, 1, i === 9 ? 0.95 : 0.82, 0.1, 9, 3, rgb(i % 2 ? '#7d6448' : '#8d7352'), i * 0.4);
+    for (let i = 0; i < 30; i++) T.prism(0, i / 30, 0, i ? 0.86 : 1.15, 0.95, 1 / 30, 10, 3, rgb(['#6b5646', '#76604d', '#645040'][i % 3]));     // rings of old leaf stalks
     T.prism(0, 0.9, 0, 1.0, 1.7, 0.1, 9, 3, rgb('#6f5a3a'));
     for (let i = 0; i < 30; i++) {
         const a = i * 2.4, up = 1.15 - i / 30 * 1.5, len = 2.9 + r() * 0.6;

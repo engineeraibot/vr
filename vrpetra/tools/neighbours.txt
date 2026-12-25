@@ -76,7 +76,6 @@ fe482145-7ecc -157 9.3 gbg D4.7 / .
 9850008ED0895S -159 6.3 sb- G4.3:2x2.6
 9950801ED0895S -162 4.9 rg- R1.4 W3.3 / W3.2
 9851020ED0895S -164 10.3 gd- W0.7 G3.5:2.3x2.8 n6 D7.8 / W2.5 W7
-9851002ED0895S -163 5.9 cb- G3:2.8x3 / LL0.7-5.2
 66bddf93-e2a5 -160 4.3 se- .
 5c0457aa-104d -176 19.9 ybg w15.5 D18 / . / w3.3:2.8x0.9 w10.2:2.8x0.9 w16.8:2.8x0.9
 083c82ff-7a77 -160 16.8 rd- W4.1 D8.8:1.9x2.7 W13.4 / w5.4 w8.8 w12.4
@@ -287,8 +286,7 @@ cfd50383-7044 16 10.9 ge- G2.6:3.2x2.3
 9847445ED0894N 122 8.0 gd- W2 D4.1:1.2x2.2 / .
 ace923af-5314 16 9.0 rb- G4.1:3x2.2
 149f5c3a-7ec8 -70 10.0 ce- W1.3 D3.7 G6.8:2.2x2.4 D8.8 / w1.6 w4.5 w7
-9953308ED0895S 112 20.0 yd- n5.6 D8.9:1x2.4 n12.1 n14.9 G18.6:2.4x2
-9953308ED0895S 20 10.1 yd- w5.3 w8.6
+9953308ED0895S 112 20.0 wd- n5.6 D8.9:1x2.4 n12.1 n14.9 G18.6:2.4x2
 def358d7-be96 116 10.0 ged G3.6:3.2x2.3
 0055510ED1805S 109 9.6 wd- . / W5 W7.9
 b241825c-985d 106 10.7 td- W3 W9.4:2.2x1.2
@@ -457,3 +455,8 @@ v910053 109 13.5 wbg:f1f0ea G3.35:3.1x2.6=xb n7.0:0.7x0.6@1.5 D11.3:0.9x2.4=kb  
 # The seventh part: fronts found in photos on the web by the name of the house.
 # Ca n'Oms, from the page of the restaurant on visitpetramallorca.com; measured with the width of its arched door
 9653501ED0895S 32 20.1 oea:e9cba2 n4.8:0.6x0.4@2.3=7 n9.6:0.4x0.9@1.0=6s P11.3:1.25x2.7=ok / B6.2:1.05x3.7@3.1=sf W10.5:0.95x1.5@4.3=2oK B13.9:1.05x3.7@3.1=sf
+# The north side of Plaça de Ramon Llull, from a photograph across the square. An f at the end: stone frames round the windows.
+9852705ED0895S 19 10.7 yg-:f0d8b0-3f8f35 R3.5:1.6x2.35=lg+ R9.05:1.6x2.35=lg+ / B3.5:1.56x2.4@3.5=ip B8.84:1.56x2.4@3.5=ip / w3.5:1.5x0.75@7.1=4a w8.84:1.5x0.75@7.1=4a f
+9852704ED0895S 19 9.25 pd-:e2bfa8-2f3336 D0.8:0.85x1.95=ky R3.03:1.4x2.2=ob R7.2:1.6x2.4=ob / W3.58:1.1x2.25@4.1=3o B7.2:1.1x2.5@3.95=if / n3.44:0.7x0.4@6.9=0h n7.2:0.7x0.4@6.9=0h f
+9852703ED0895S 19 10.4 cd-:e8d6b8-2f3336 R1.94:1.5x2.3=ob G5:3.2x2.3=vk R8.4:1.2x2.2=vk / B1.63:1x2.2@4.1=ip W4.95:1.2x1.3@5=4o W7.78:0.9x1.5@4.9=2o / n1.63:0.6x0.38@7=0h n4.95:0.6x0.38@7=0h n7.78:0.6x0.38@7.05=0h f
+9851002ED0895S -163 5.9 cd-:efe6cc-3a342e A2.9:4x3.1=vk / W1.6:1x1.4@4.2 W4.3:1x1.4@4.2 f  # 9851027ED0895S

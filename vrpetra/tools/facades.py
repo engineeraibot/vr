@@ -25,7 +25,6 @@ EAVES = 5.35, 7.9, 10.7                # walls higher than this usually have 2, 
 DOORS = 'DRPAaGMS'
 WINDOWS = 'Wwn'
 FACES = dict(n=180, nw=225, w=270, sw=315, s=0, se=45, e=90, ne=135)      # direction of a wall whose front faces that way
-CENTRE, SQUARE = (33, -20), 46         # the square, where the houses were modelled one by one
 WIDTH = dict(zip('GMASOPaDRBLWwn', (2.2, 2.2, 2.0, 1.6, 1.5, 1.2, 1.2, 1.0, 1.0, 1.1, 1.0, 0.8, 0.7, 0.4)))   # narrowest, in metres
 
 MARK = re.compile(r'([LO]+|[A-Za-z])([\d.]+)(?:-([\d.]+))?(?::([\d.]+)x([\d.]+)(?:@([\d.]+))?)?(?:=(\S+))?')   # a word of neighbours.txt
@@ -216,6 +215,7 @@ def nearby():
             if not line:
                 continue
             ref, angle, length, style, floors = line.split(' ', 4)
+            framed, floors = floors.endswith(' f'), floors.removesuffix(' f')
             length, rows, where, real, leaves, rails, panes = float(length), [], [], [], [], [], []
             style, _, tone = style.partition(':')
             wall, _, shutters = tone.partition('-')
@@ -240,7 +240,7 @@ def nearby():
                 panes.append(marks)
             panes = '/'.join(panes)
             out[ref].append((float(angle), length, style, rows, where, real, ' '.join(leaves), None if None in rails else ' '.join(rails),
-                             None if '?' in panes else panes, [wall, shutters] if wall else None))
+                             None if '?' in panes else (panes, int(framed)), [wall, shutters] if wall else None))
     return out
 
 
@@ -545,11 +545,7 @@ def main():
     done, todo, styles, tones = [], [], {}, {}
     colours = load('tools', 'colours.json')              # measured in the photos, see colours.py
     count, doubtful = collections.Counter(), []
-    kept = keep_square(village)
     for key, walls in village.street_walls().items():
-        walls = [w for w in walls if w[0] not in kept]
-        if not walls:
-            continue
         groups, note = fronts(walls), notes.get(key)
         for g in groups:
             g['tall'], g['side'] = village.wall_height(g['walls']), g is not groups[0]
@@ -602,7 +598,7 @@ def main():
                 continue
             filmed.append((g, rows))
             count['front seen at the edge of a photo or from the air'] += 1
-            done.append({**g, 'doors': leaf, 'rails': bars, 'panes': marks and (marks, 0), 'metres': (where, known), 'tone': tone, 'painted': tone and tone[0], 'year': year, 'pots': False, 'style': style, 'rows': rows, 'floors': village.floors(g['walls'])})
+            done.append({**g, 'doors': leaf, 'rails': bars, 'panes': marks, 'metres': (where, known), 'tone': tone, 'painted': tone and tone[0], 'year': year, 'pots': False, 'style': style, 'rows': rows, 'floors': village.floors(g['walls'])})
             if not note:
                 note = {'style': style, 'tone': tone}
         for g, rows in pairs:
@@ -721,18 +717,6 @@ def main():
     for f, g in zip(out, done + [t for t in todo if t.get('rows')]):
         metres['guess' if 'g' in f else 'photo'] += g['len']
     print(dict(count), {k: round(v) for k, v in metres.items()}, 'metres;', len(out), 'fronts')
-
-
-def keep_square(village):
-    """Houses around the square and those with a sign, already modelled one by one in overrides.json."""
-    out = {f['house'] for f in load('data', 'fronts.json')}
-    for i, o in load('data', 'overrides.json').items():
-        b = village.buildings.get(i)
-        if b and 'face' in o:
-            p = points(b['v'][0])
-            if math.hypot(p[0][0] - CENTRE[0], p[0][1] - CENTRE[1]) < SQUARE:
-                out.add(i)
-    return out
 
 
 if __name__ == '__main__':
