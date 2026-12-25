@@ -107,11 +107,16 @@ export class Survey {
                 if (v.s) return;
                 v.pts.forEach((p, i) => {
                     if (v.e[i] !== 's' || !v.tops?.[i]) return;
-                    const front = houses.plans.wall(b.id, part, i)?.front, seen = front && !front.g || world.overrides[b.id]?.face;
+                    const front = houses.plans.wall(b.id, part, i)?.front, seen = front && !front.g || world.handmade.has(`${b.id}/${part}/${i}`);
                     out.push({ id: b.id, a: p, b: v.pts[(i + 1) % v.pts.length], y: v.tops[i], kind: mine.has(b.id) ? 'mine' : seen ? 'real' : 'guess' });
                 });
             });
         }
+        // the church, the convent and the other buildings that were modelled one by one from photos
+        for (const b of world.data.buildings) if (b.k) for (const v of b.v) v.pts.forEach((a, i) => {
+            const y = v.t ? v.t / 100 : world.height(...a) + 8;
+            if (v.e[i] === 's' && !v.s) out.push({ id: b.id, a, b: v.pts[(i + 1) % v.pts.length], y: [y, y], kind: 'real' });
+        });
         return out;
     }
 

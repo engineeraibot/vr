@@ -9,6 +9,7 @@ const HOUSE = '3fab23c6-a7fe', WOOD = rgb('#4b2c1c');
 export function buildCasino(world, materials) {
     const group = new THREE.Group(), b = world.data.buildings.find(k => k.id === HOUSE), v = b?.v.find(k => k.pts.length > 12);
     if (!v) return group;
+    for (let i = 0; i < 10; i++) world.handmade.add(`${HOUSE}/${b.v.indexOf(v)}/${i}`);
     // the curve: s metres from its middle, to the right seen from the street, o metres outwards
     const P = v.pts, length = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]), turn = i => Math.atan2(P[i + 1][1] - P[i][1], P[i + 1][0] - P[i][0]);
     const at = [0];
