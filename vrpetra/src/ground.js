@@ -1,10 +1,11 @@
 // Terrain, streets and sky. Streets are not separate meshes: data/ground.png stores the distance
 // to the edge of streets, paving and houses, and the shader uses it to mix the surfaces.
 import * as THREE from 'three';
-import { Mesher } from './build.js';
+import { Mesher, rgb } from './build.js';
+import { evenly } from './textures.js';
 import { KERB, toPoints } from './world.js';
 
-export function buildGround(world, tex) {
+export function buildGround(world, tex, photo) {
     const { n, cell, half, h } = world;
     const pos = new Float32Array(n * n * 3), index = [];
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
@@ -29,37 +30,35 @@ export function buildGround(world, tex) {
     kerb.generateMipmaps = false;
     kerb.minFilter = THREE.LinearFilter;
     kerb.needsUpdate = true;
-    const photo = new THREE.Texture(world.fieldImage);
-    photo.colorSpace = THREE.SRGBColorSpace;
-    photo.anisotropy = 4;
-    photo.needsUpdate = true;
 
     const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
     mat.onBeforeCompile = s => {
         Object.assign(s.uniforms, {
-            tMask: { value: mask }, tAsphalt: { value: tex.asphalt }, tPaving: { value: tex.paving }, tSoil: { value: tex.soil }, tKerb: { value: kerb }, tPhoto: { value: photo }, uHalf: { value: half },
+            tMask: { value: mask }, tAsphalt: { value: tex.asphalt }, tPaving: { value: tex.paving }, tSoil: { value: tex.soil }, tKerb: { value: kerb }, tPhoto: { value: photo }, uHalf: { value: half }, uAsphalt: { value: evenly('asphalt') }, uPaving: { value: evenly('paving') },
         });
         s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;')
             .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position;');
         s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
             varying vec3 vW;
             uniform sampler2D tMask, tAsphalt, tPaving, tSoil, tKerb, tPhoto;
-            uniform float uHalf;`)
+            uniform float uHalf;
+            uniform vec3 uAsphalt, uPaving;`)
             .replace('#include <map_fragment>', `
             vec3 m = texture2D(tMask, vec2(vW.x + uHalf, uHalf - vW.z) / (2.0 * uHalf)).rgb * 8.0 - 4.0;
-            vec3 asphalt = texture2D(tAsphalt, vW.xz / 4.5).rgb;
+            vec3 asphalt = texture2D(tAsphalt, vW.xz / 4.5).rgb * uAsphalt;
             // the streets are laid out about 17 degrees off north, and so is the paving
             vec2 q = vec2(vW.x * 0.954 - vW.z * 0.301, vW.x * 0.301 + vW.z * 0.954);
-            vec3 paving = texture2D(tPaving, q / 4.0).rgb;
-            // the two squares have dark grey slabs, the churchyard pale sandstone
-            vec3 slabs = vW.x > -60.0 && vW.z < 100.0 ? vec3(dot(paving, vec3(0.3, 0.5, 0.2))) * vec3(0.70, 0.69, 0.67) : paving;
+            vec3 paving = texture2D(tPaving, q / 4.0).rgb * uPaving;
             float w = clamp(fwidth(m.r) * 0.7, 0.05, 2.0);
-            // yards and fields take their colour from the aerial photo and their grain from the soil texture
+            // everything takes its colour from the aerial photo; yards and fields get the grain of the soil texture
             vec2 at = vec2(vW.x + uHalf, uHalf - vW.z) / (2.0 * uHalf);
             vec3 soil = texture2D(tSoil, vW.xz / 3.7).rgb, photo = texture2D(tPhoto, at).rgb;
-            // the shadows in the photo are lightened: the model casts its own
-            photo = mix(photo, vec3(0.42, 0.36, 0.26), 0.35 + 0.4 * smoothstep(0.12, 0.02, photo.g));
-            vec3 yard = photo * (0.2 + 2.6 * dot(soil, vec3(0.33)));
+            // pale grey or pink ground is a paved patio or terrace: smoother than earth and grass
+            float patio = smoothstep(0.24, 0.36, photo.g) * smoothstep(0.55, 0.75, photo.b / max(photo.r, 0.01)) * smoothstep(0.02, -0.03, photo.g - photo.r);
+            vec3 yard = photo * mix(0.2 + 2.6 * dot(soil, vec3(0.33)), dot(paving, vec3(0.33)), patio);
+            asphalt *= photo;
+            // the two squares have grey slabs, the churchyard pale sandstone
+            vec3 slabs = vW.x > -60.0 && vW.z < 100.0 ? vec3(dot(paving, vec3(0.33))) * photo : paving * photo;
             vec3 col = yard;
             col = mix(col, asphalt, smoothstep(-w, w, m.r));
             // pavements between the houses and the surveyed kerb line
@@ -67,7 +66,7 @@ export function buildGround(world, tex) {
             float side = smoothstep(-w, w, block - 0.12) * smoothstep(-0.6, 0.0, m.r);
             float kerb = smoothstep(-w, w, block + 0.05) * smoothstep(-0.6, 0.0, m.r);
             col = mix(col, asphalt * 0.62, kerb * (1.0 - side));
-            col = mix(col, paving * 0.94, side);
+            col = mix(col, paving * photo, side);
             col = mix(col, slabs, smoothstep(-w, w, m.g));
             // less light reaches the foot of the walls
             diffuseColor.rgb *= col * mix(0.7, 1.0, smoothstep(-0.2, 1.3, -m.b));`);
@@ -109,6 +108,8 @@ function drape(world, tri, draw) {
     for (const p of parts) for (let i = 1; i + 1 < p.length; i++) draw(p[0], p[i], p[i + 1]);
 }
 
+const median = list => [0, 1, 2].map(i => list.map(c => c[i]).sort((a, b) => a - b)[list.length >> 1] || 1);
+
 // Pavements stand a step above the roadway, edged with kerb stones.
 function pavements(world, tex) {
     const blocks = new Map(), S = 160;
@@ -117,19 +118,24 @@ function pavements(world, tex) {
         if (!blocks.has(k)) blocks.set(k, [new Mesher(), new Mesher()]);
         return blocks.get(k);
     };
-    const white = [0.94, 0.94, 0.94], stone = [0.62, 0.6, 0.56];
+    // paving in the colour seen from the air, where the pavement is wide enough
+    const usual = median(world.data.paving.filter(Boolean).map(c => rgb('#' + c)));
+    const even = evenly('paving').toArray();
+    const tint = c => (c ? rgb('#' + c) : usual).map((v, i) => v * even[i]);
+    const stone = [0.62, 0.6, 0.56];
     const uv = p => [(p[0] * 0.954 - p[1] * 0.301) / 4, (p[0] * 0.301 + p[1] * 0.954) / 4];
     const up = (p, h = KERB) => [p[0], world.height(p[0], p[1]) + h, p[1]];
-    for (const rings of world.data.pavement) {
+    world.data.pavement.forEach((rings, n) => {
+        const color = tint(world.data.paving[n]);
         const R = rings.map(r => toPoints(r).map(p => new THREE.Vector2(p[0], p[1])));
         const all = R.flat().map(p => [p.x, p.y]);
         for (const t of THREE.ShapeUtils.triangulateShape(R[0], R.slice(1))) {
             const [a, b, c] = t.map(i => all[i]);
             const flip = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0;
             const [M] = at(a[0], a[1]);
-            drape(world, flip ? [a, c, b] : [a, b, c], (p, q, r) => M.tri(up(p), up(q), up(r), uv(p), uv(q), uv(r), white));
+            drape(world, flip ? [a, c, b] : [a, b, c], (p, q, r) => M.tri(up(p), up(q), up(r), uv(p), uv(q), uv(r), color));
         }
-    }
+    });
     for (const line of world.data.kerbs) {
         const p = toPoints(line);
         for (let i = 0; i + 1 < p.length; i++) {

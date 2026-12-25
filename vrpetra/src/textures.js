@@ -20,7 +20,7 @@ function texture(c, repeat = true) {
 
 // Walls of every texture get the same average brightness: the colour laid on top decides what they look like.
 export const AVERAGE = 0.83;
-const MEAN = { stone: [0.706, 0.62, 0.55], rubble: [0.58, 0.455, 0.385], plaster: [0.869, 0.861, 0.845] };
+const MEAN = { stone: [0.706, 0.62, 0.55], rubble: [0.58, 0.455, 0.385], plaster: [0.869, 0.861, 0.845], tiles: [0.303, 0.219, 0.151], asphalt: [0.234, 0.219, 0.194], paving: [0.458, 0.379, 0.261] };
 export const evenly = name => new THREE.Color(...MEAN[name].map(v => AVERAGE / v));
 
 const grey = (v, a = 1) => `rgba(${v},${v},${v},${a})`;
@@ -171,6 +171,22 @@ function weather(g, w, h, r) {
 // Adds the stains to a material: two small picture reads per pixel, so a phone can afford it.
 // House walls also carry `wear` (height above the street, and how worn the house is): damp climbs from the
 // ground with a ragged edge, dirt gathers there, and on plaster (`peel`) pieces have come off.
+// Roofs take their colour, stains, patches and solar panels from the aerial photo.
+export function fromAbove(material, photo, half) {
+    const first = material.onBeforeCompile;
+    material.onBeforeCompile = s => {
+        first(s);
+        s.uniforms.tAbove = { value: photo };
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vAbove;')
+            .replace('#include <begin_vertex>', `#include <begin_vertex>\nvAbove = vec2(position.x + ${half.toFixed(1)}, ${half.toFixed(1)} - position.z) / ${(2 * half).toFixed(1)};`);
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vAbove;\nuniform sampler2D tAbove;')
+            .replace('#include <map_fragment>', `vec3 above = texture2D(tAbove, vAbove).rgb;\n#include <map_fragment>
+                diffuseColor.rgb = mix(vec3(${AVERAGE}), diffuseColor.rgb, 0.7) * above;`);
+    };
+    material.customProgramCacheKey = () => 'above';
+    return material;
+}
+
 export function weathered(material, picture, dark, peel = 0) {
     material.onBeforeCompile = s => {
         s.uniforms.stains = { value: picture };

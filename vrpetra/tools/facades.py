@@ -20,6 +20,7 @@ from shapely.strtree import STRtree
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 TO_VILLAGE = Transformer.from_crs(25831, '+proj=tmerc +lat_0=39.6143884 +lon_0=3.1121998 +ellps=GRS80', always_xy=True).transform
+EAVES = 5.35, 7.9, 10.7                # walls higher than this usually have 2, 3 and 4 floors (from the photos)
 CENTRE, SQUARE = (33, -20), 46         # the square, where the houses were modelled one by one
 WIDTH = dict(zip('GMASOPaDRBLWwn', (2.2, 2.2, 2.0, 1.6, 1.5, 1.2, 1.2, 1.0, 1.0, 1.1, 1.0, 0.8, 0.7, 0.4)))   # narrowest, in metres
 
@@ -98,27 +99,41 @@ class Village:
         return max(self.floors_of(self.buildings[w[0]]['v'][w[1]], w[3]) for w in walls)
 
     def floors_of(self, v, at):
-        tall = self.tall(v, at)
-        return v.get('f') or (min(4, max(1, round((tall - 0.6) / 3))) if tall else 2)
+        """Floors counted by the survey of 2004, unless the wall measured in 2024 is too low or too high for that."""
+        f, eave = v.get('f'), self.eave(v, at)
+        if eave is None or f and f * 2.15 < eave < f * 3.4 + 2.2:
+            return f or 2
+        return 1 + sum(eave > e for e in EAVES)
 
-    def tall(self, v, at):
-        """Measured height above the street in metres, or None."""
+    def eave(self, v, at):
+        """Measured height of the wall at a point, from the street to the edge of the roof, or None."""
         if 't' not in v:
             return None
         n = round(2 * self.half / self.cell) + 1
         i, j = round((at[0] + self.half) / self.cell), round((at[1] + self.half) / self.cell)
-        ground = self.height[min(max(j, 0), n - 1) * n + min(max(i, 0), n - 1)] / 100
-        return v['t'] / 100 - ground
+        top = v['t'] / 100 - self.height[min(max(j, 0), n - 1) * n + min(max(i, 0), n - 1)] / 100
+        if 'o' in v:
+            _, x, y, turn, before, after = v['o']
+            t = (at[1] - y / 100) * math.cos(math.radians(turn)) - (at[0] - x / 100) * math.sin(math.radians(turn))
+            return top - (-t * before if t < 0 else t * after)
+        shape = Polygon(points(v))
+        return top - (0.45 if v.get('r') else min(1.9, 0.54 * shape.area / shape.length))      # flat: the parapet
+
+    def wall_height(self, walls):
+        """Height of a front in metres: its highest wall, short pieces left out."""
+        found = []
+        for b, part, _, p, q in walls:
+            v = self.buildings[b]['v'][part]
+            if 't' in v:
+                found.append((math.dist(p, q), (self.eave(v, p) + self.eave(v, q)) / 2))
+        return max((h for l, h in found if l > 0.35 * max(found)[0]), default=None)
 
     def doubt(self, g, rows):
         """Some photos of the Catastro show another house. Why this one does not fit the measured front."""
-        parts = [(self.buildings[w[0]]['v'][w[1]], w[3]) for w in g['walls']]
-        tall = max((self.tall(v, at) or 0 for v, at in parts), default=0)
-        low = len(rows) > 1 and not set(rows[-1]) - set('wnO.')
-        floors = len(rows) - (0.35 if low else 0)
-        if tall and tall < floors * 2.2 and max(v.get('f') or 0 for v, _ in parts) < len(rows):
+        tall, floors = g['tall'] or 0, storeys(rows)
+        if tall and tall < floors * 2.1 and max(self.buildings[w[0]]['v'][w[1]].get('f') or 0 for w in g['walls']) < len(rows):
             return f'the photo shows {len(rows)} floors, the measured height is {tall:.1f} m'
-        if tall > floors * 3.4 + 4:
+        if tall > floors * 3.4 + 3.2:
             return f'the photo shows {len(rows)} floor{"s" if len(rows) > 1 else ""}, the measured height is {tall:.1f} m'
         need = max(sum(WIDTH.get(c, 0) for c in r) for r in rows)
         if need > g['span'] * 1.15:
@@ -147,6 +162,11 @@ class Village:
 
 def points(v):
     return [(v['p'][i] / 100, v['p'][i + 1] / 100) for i in range(0, len(v['p']), 2)]
+
+
+def storeys(rows):
+    """Floors of a front; a low one under the roof, with small windows only, counts for less."""
+    return len(rows) - (0.35 if len(rows) > 1 and not set(rows[-1]) - set('wnO.') else 0)
 
 
 def fronts(walls):
@@ -193,6 +213,18 @@ def match(groups, seen, floors):
     return [(min(long, key=lambda g: abs(floors(g['walls']) - len(rows))), rows)]
 
 
+def unlike(d, t, stretch):
+    """How badly the front d, seen in a photo, fits the front t, which was not. The weights were chosen by
+    hiding each photo in turn and guessing its front from the others."""
+    age = min(60, abs(d['year'] - t['year'])) if d['year'] and t['year'] else 15
+    out = math.dist(d['mid'], t['mid']) + age + 60 * abs(d['floors'] - t['floors']) + 80 * abs(stretch - 1)
+    if d['tall'] and t['tall']:
+        out += 40 * abs(d['tall'] - t['tall'])
+        floor = t['tall'] / storeys(d['rows'])
+        out += 120 * max(0, 2.3 - floor, floor - 4.2)           # would leave bare wall on top, or not fit under the roof
+    return out
+
+
 def main():
     village, notes = Village(), readings()
     done, todo, styles, tones = [], [], {}, {}
@@ -204,6 +236,8 @@ def main():
         if not walls:
             continue
         groups, note = fronts(walls), notes.get(key)
+        for g in groups:
+            g['tall'] = village.wall_height(g['walls'])
         year = village.buildings[walls[0][0]].get('y') or village.years.get(key)
         pairs = match(groups, note['fronts'], village.floors) if note else []
         doubts = [(g, village.doubt(g, rows) or village.clash(walls, note['style'])) for g, rows in pairs]
@@ -231,17 +265,14 @@ def main():
             stretch = d['span'] / max(t['span'], 1)
             if not 0.7 < stretch < 1.4 and t['span'] > 3.5:
                 continue
-            far = math.dist(d['mid'], t['mid'])
             again = sum(1 for o, m in used if o is d and math.dist(m, t['mid']) < 90)
-            age = min(60, abs(d['year'] - t['year'])) if d['year'] and t['year'] else 0
-            near.append((far + age + 60 * abs(d['floors'] - t['floors']) + 80 * abs(stretch - 1) + 150 * again + 25 * rnd.random(), id(d), d))
+            near.append((unlike(d, t, stretch) + 150 * again + 25 * rnd.random(), id(d), d))
         d = min(near)[2] if near else None
         if not d:
             count['walls left to the rules'] += 1
             continue
         used.append((d, t['mid']))
-        done_rows = d['rows'][:max(1, t['floors'])]
-        t.update(rows=done_rows, style=t['style'] or d['style'], guess=True)
+        t.update(rows=d['rows'], style=t['style'] or d['style'], guess=True)
         for w in t['walls']:
             if w[0] not in styles:
                 styles[w[0]], tones[w[0]] = t['style'], d['tone']
@@ -250,6 +281,8 @@ def main():
     for g in done + [t for t in todo if t.get('rows')]:
         f = {'w': g['style'], 'r': g['rows'], 'l': round(g['span'], 2),
              'e': [[w[0], w[1], w[2], round(at, 2)] for w, at in zip(g['walls'], g['at'])]}
+        if g['tall']:
+            f['h'] = round(g['tall'], 1)
         if g.get('guess'):
             f['g'] = 1
         if g.get('pots'):

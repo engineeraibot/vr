@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { World, PLACES } from './world.js';
-import { evenly, makeTextures, weathered } from './textures.js';
+import { evenly, fromAbove, makeTextures, weathered } from './textures.js';
 import { buildGround, Sky, drawMap } from './ground.js';
 import { Houses } from './houses.js';
 import { buildChurch } from './church.js';
@@ -41,12 +41,16 @@ class App {
         this.scene.add(this.rig);
 
         const tex = makeTextures();
+        const aerial = this.aerial(world.aerialImage);
         const lam = o => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
         this.materials = {
             stone: weathered(lam({ map: tex.stone, color: evenly('stone') }), tex.weather, '#cdc6bb'),
             plaster: weathered(lam({ map: tex.plaster, color: evenly('plaster') }), tex.weather, '#c6c0b6', 1),
             rubble: weathered(lam({ map: tex.rubble, color: evenly('rubble') }), tex.weather, '#cbc5bb'),
             tiles: weathered(lam({ map: tex.tiles }), tex.weather, '#c6bfae'),
+            roofs: fromAbove(weathered(lam({ map: tex.tiles, color: evenly('tiles') }), tex.weather, '#c6bfae'), aerial, world.half),
+            edges: weathered(lam({ map: tex.tiles, color: evenly('tiles') }), tex.weather, '#c6bfae'),
+            terrace: fromAbove(weathered(lam({ map: tex.plaster, color: evenly('plaster') }), tex.weather, '#c6c0b6'), aerial, world.half),
             openings: lam({ map: tex.openings, alphaTest: 0.5 }),
             plain: lam({}),
             dark: new THREE.MeshBasicMaterial({ vertexColors: true }),
@@ -57,7 +61,7 @@ class App {
         this.sky = new Sky(this.scene, r);
         this.editor = new Editor(this);            // loads saved changes before the houses are built
         this.houses = new Houses(world, this.materials);
-        this.scene.add(buildGround(world, tex), this.houses.group, buildChurch(world, this.materials), buildConvent(world, this.materials),
+        this.scene.add(buildGround(world, tex, aerial), this.houses.group, buildChurch(world, this.materials), buildConvent(world, this.materials),
             buildFronts(world, this.houses, this.materials), buildProps(world, this.materials, tex));
 
         this.trees = this.scene.getObjectsByProperty('name', 'trees');
@@ -88,6 +92,21 @@ class App {
         if (!this.fromHash()) this.goTo(0);
         this.onResize();
         r.setAnimationLoop((t, frame) => this.frame(frame));
+    }
+
+    // The aerial photo as a texture, smaller on phones to save memory.
+    aerial(image) {
+        let source = image;
+        if (this.isPhone) {
+            source = document.createElement('canvas');
+            source.width = source.height = 2048;
+            source.getContext('2d').drawImage(image, 0, 0, 2048, 2048);
+        }
+        const t = new THREE.Texture(source);
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = 4;
+        t.needsUpdate = true;
+        return t;
     }
 
     get inVR() { return this.renderer.xr.isPresenting || this.stereo.active; }
