@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { World, PLACES } from './world.js';
 import { evenly, fromAbove, makeTextures, weathered } from './textures.js';
+import { buildAround } from './around.js';
 import { buildGround, Sky, drawMap } from './ground.js';
 import { Houses } from './houses.js';
 import { buildChurch } from './church.js';
@@ -37,7 +38,7 @@ class App {
         document.body.prepend(r.domElement);
 
         this.scene = new THREE.Scene();
-        this.camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.08, 9000);
+        this.camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.08, 80000);
         this.rig = new THREE.Group();
         this.rig.add(this.camera);
         this.scene.add(this.rig);
@@ -69,6 +70,7 @@ class App {
         this.scene.add(buildGround(world, tex, aerial, m => shaded(m, open, world)), this.houses.group, buildChurch(world, this.materials), buildConvent(world, this.materials),
             buildFronts(world, this.houses, this.materials), buildProps(world, this.materials, tex));
 
+        buildAround(world, tex, './data/', this.isPhone).then(g => this.scene.add(g)).catch(e => console.warn('no surroundings', e));
         this.trees = this.scene.getObjectsByProperty('name', 'trees');
         this.motion = new BodyMotion();
         this.phoneHead = new PhoneHead();

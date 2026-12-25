@@ -55,6 +55,13 @@ export function buildGround(world, tex, photo, shade) {
             vec3 soil = texture2D(tSoil, vW.xz / 3.7).rgb, photo = texture2D(tPhoto, at).rgb;
             // pale grey or pink ground is a paved patio or terrace: smoother than earth and grass
             float patio = smoothstep(0.24, 0.36, photo.g) * smoothstep(0.55, 0.75, photo.b / max(photo.r, 0.01)) * smoothstep(0.02, -0.03, photo.g - photo.r);
+            // but only next to a house; pale fields are fields
+            float house = m.b;
+            for (int i = 0; i < 6; i++) {
+                float t = float(i) * 1.0472;
+                house = max(house, texture2D(tMask, at + vec2(cos(t), sin(t)) * 9.0 / (2.0 * uHalf)).b * 8.0 - 4.0);
+            }
+            patio *= smoothstep(-3.9, -1.0, house);
             vec3 yard = photo * mix(0.2 + 2.6 * dot(soil, vec3(0.33)), dot(paving, vec3(0.33)), patio);
             asphalt *= photo;
             // the shadows of the trees that the aerial photo still has on the squares
@@ -77,7 +84,7 @@ export function buildGround(world, tex, photo, shade) {
     const mesh = new THREE.Mesh(g, shade(mat));
     mesh.receiveShadow = true;
     const group = new THREE.Group();
-    group.add(mesh, distance(world), ...pavements(world, tex, shade));
+    group.add(mesh, ...pavements(world, tex, shade));
     return group;
 }
 
@@ -159,45 +166,6 @@ function pavements(world, tex, shade) {
     return [...blocks.values()].flatMap(([M, K]) => [[M, top], [K, edge]]).filter(([m]) => !m.empty).map(([m, mat]) => m.mesh(mat, false));
 }
 
-// Countryside beyond the mapped square: a skirt rising to low hills.
-function distance(world) {
-    const { n, half } = world;
-    const pos = [], col = [], index = [];
-    const border = [];
-    const step = 4;
-    for (let i = 0; i < n - 1; i += step) border.push([i, 0]);
-    for (let j = 0; j < n - 1; j += step) border.push([n - 1, j]);
-    for (let i = n - 1; i > 0; i -= step) border.push([i, n - 1]);
-    for (let j = n - 1; j > 0; j -= step) border.push([0, j]);
-    const rings = [1, 1.35, 2, 3.2, 5, 7];
-    const a = new THREE.Color('#8f8a52'), b = new THREE.Color('#6f7f49'), c = new THREE.Color();
-    for (let r = 0; r < rings.length; r++) {
-        for (const [i, j] of border) {
-            const x = -half + i * world.cell, z = half - j * world.cell;
-            const h = world.h[j * n + i];
-            const t = Math.atan2(z, x);
-            // Puig de Bonany stands to the south-west
-            const bonany = Math.exp(-(((t - 2.45) / 0.33) ** 2)) * 170;
-            const hills = Math.max(0, 14 * Math.sin(t * 3 + 1) + 10 * Math.sin(t * 7 + 2) + 8) + bonany;
-            const f = Math.max(0, (rings[r] - 1.35) / 5.65);
-            pos.push(x * rings[r], h * Math.max(0, 1 - (rings[r] - 1) / 1.5) - (r ? 1 : 0.3) + hills * Math.pow(f, 1.4), z * rings[r]);
-            c.lerpColors(a, b, 0.5 + 0.5 * Math.sin(t * 23 + r * 2.1));
-            col.push(c.r, c.g, c.b);
-        }
-    }
-    const m = border.length;
-    for (let r = 0; r + 1 < rings.length; r++) for (let i = 0; i < m; i++) {
-        const p = r * m + i, q = r * m + (i + 1) % m;
-        index.push(p, p + m, q, q, p + m, q + m);
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    g.setIndex(index);
-    g.computeVertexNormals();
-    return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-}
-
 export const HOURS = [
     { name: 'Morning', sun: [70, 34], light: '#fff0d8', power: 3.5, sky: '#4f8fd0', haze: '#dfe6e2', fill: 2.0 },
     { name: 'Midday', sun: [165, 62], light: '#fff6e2', power: 3.6, sky: '#3f86d2', haze: '#d5e4ee', fill: 2.0 },
@@ -248,7 +216,7 @@ export class Sky {
         this.wide.color.set(0);
         this.at = new THREE.Vector3(1e6, 0, 0);
         scene.add(this.hemi);
-        scene.fog = new THREE.Fog(0xffffff, 250, 4200);
+        scene.fog = new THREE.FogExp2(0xffffff, 1 / 24000)          // the mountains 30 km away are pale, the next village is not;
         this.set(1);
     }
 
