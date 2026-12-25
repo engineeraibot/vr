@@ -6,7 +6,7 @@ import { Mesher, finer, rgb } from './build.js';
 import { tileUV } from './textures.js';
 import { toPoints } from './world.js';
 
-const LEN = 44.2, WID = 17.4, EAVES = 14.4, RISE = 4.2, LOW = 7.2;
+const LEN = 43.6, WID = 18.9, EAVES = 14.8, RISE = 3.65, LOW = 7.2;
 
 export function buildConvent(world, materials) {
     const b = world.data.buildings.find(k => k.k === 'convent');
@@ -68,6 +68,10 @@ export function buildConvent(world, materials) {
         D.box(x + 3.6, 9.8, z0 - 0.05, 0.8, 1.9, 0.1, 1, dark);
     }
 
+    // high plain wall that closes the nave at the east end
+    R.box(x1 - 0.6, EAVES - 1, 7.5, 1.3, 4.4, 14, 3, rough);
+    S.box(x1 - 0.6, EAVES + 3.4, 7.5, 1.6, 0.2, 14.3, 4, pale);
+
     // --- front: arched doorway with steps, round window, small gable cross
     const [u0, u1, v0, v1] = tileUV('portalWood');
     O.quad([x0 - 0.05, 0.35, mid - 2.1], [x0 - 0.05, 0.35, mid + 2.1], [x0 - 0.05, 4.6, mid + 2.1], [x0 - 0.05, 4.6, mid - 2.1], [u0, v0], [u1, v0], [u1, v1], [u0, v1], [1, 1, 1]);
@@ -80,14 +84,14 @@ export function buildConvent(world, materials) {
     S.box(x0 + 0.3, top + 0.75, mid, 0.18, 0.18, 0.8, 4, pale);
 
     // --- bell tower beside the apse
-    const tx = 42.2, tz = 16.6, tw = 4.4, belfry = 20.4, tt = 25.2;
+    const tx = 40.8, tz = 17.3, tw = 4.7, belfry = 20.8, tt = 25.7;
     R.box(tx, sink, tz, tw, belfry - sink, tw, 3, rough);
     S.box(tx, belfry, tz, tw + 0.4, 0.3, tw + 0.4, 4, pale);
     for (const [a, d] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) S.box(tx + a * (tw / 2 - 0.6), belfry + 0.3, tz + d * (tw / 2 - 0.6), 1.2, tt - belfry - 0.3, 1.2, 4, stone);
     D.box(tx, belfry + 0.31, tz, tw - 1.0, 0.02, tw - 1.0, 1, [0.12, 0.1, 0.08]);
     S.box(tx, tt - 0.9, tz, tw, 0.9, tw, 4, stone);
     S.box(tx, tt, tz, tw + 0.5, 0.35, tw + 0.5, 4, pale);
-    T.prism(tx, tt + 0.35, tz, tw * 0.74, 0.05, 4.4, 4, 1.8, tile, Math.PI / 4, false);
+    T.prism(tx, tt + 0.35, tz, tw * 0.74, 0.05, 4.0, 4, 1.8, tile, Math.PI / 4, false);
     D.prism(tx, belfry + 1.5, tz, 0.55, 0.28, 0.9, 12, 1, [0.09, 0.07, 0.03]);
     D.box(tx, belfry + 2.4, tz, 0.12, 1.2, 0.12, 1, dark);
 

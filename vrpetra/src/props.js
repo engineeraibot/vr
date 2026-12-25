@@ -17,17 +17,20 @@ export function buildProps(world, materials, tex) {
     // ---- trees: position and crown size [x, z, radius] seen in the 2024 aerial photo
     const D = world.data, trees = [];
     for (let i = 0; i < D.trees.length; i += 3) trees.push([D.trees[i] / 10, -D.trees[i + 1] / 10, D.trees[i + 2] / 10, D.tall?.[i / 3] / 10]);
-    const inSquare = ([x, z]) => Math.hypot(x, z) < 21 || Math.hypot(x - 41, z - 20.6) < 19 || (x < -112 && x > -160 && z < -50 && z > -118);
-    // four broad trees around the monument, olives around the fountain, small trees by the church
-    const broad = [[-7.6, -6, 5.2], [4.7, -10, 5.2], [-4.2, 8, 5.4], [9.7, 5, 4.7]];
-    const olives = [[30.5, 14, 2.4], [30, 20.5, 2.3], [31.5, 27, 2.5], [36, 31.5, 2.5], [43, 33, 2.4], [49, 29.5, 2.3], [35.5, 10.8, 2.4], [41.5, 9, 2.4], [47.5, 11.5, 2.1]];
-    const byChurch = [[-122, -57, 2], [-108, -61.5, 1.9], [-140, -57, 1.8], [-146, -66, 1.5], [-129, -106, 2.6], [-120, -111, 2.4]];
-    const cypress = [[-134, -97, 8.5], [-139, -99, 7.5], [-127, -101, 9], [-91, -113, 8]];
-    const palms = [];
+    const inSquare = ([x, z]) => Math.hypot(x, z) < 21 || Math.hypot(x - 41, z - 20.6) < 19 || (x < -112 && x > -160 && z < -50 && z > -118) || (x < -78 && x > -113 && z < -60 && z > -80);
+    // four broad trees around the monument, trees and tall palms around the fountain, and the churchyard: olives in
+    // front, cypresses on the north side, old pines along the south wall. Places and heights are from the laser survey.
+    const broad = [[-8.4, -5.2, 5.2, 4.7], [3, -9.8, 5.2, 4.6], [-5.2, 8.2, 5.4, 4.8], [7.8, 6.2, 4.9, 4.7]];
+    const olives = [[49.8, 25.4, 2.6, 5.4], [47, 29.8, 2.3, 5.5], [37, 32.2, 2.5, 6], [43, 31.4, 2.4, 5.7], [45.4, 10.6, 3.2, 4.9], [40, 10.4, 3, 4.7], [31, 29.4, 2.3, 5.8],
+        [35, 12.6, 3, 4.5], [29.8, 23, 2, 4.6], [30.2, 13.4, 2.2, 4.1], [29.4, 18.6, 1.9, 4.4], [51, 17, 2.7, 4.1], [51.4, 8.6, 2, 2.6],
+        [-144.2, -77.8, 3.1, 5.1], [-141.3, -67.4, 3.7, 5.6], [-139.4, -59.4, 3.3, 5.5], [-154.6, -64.6, 2.2, 4.4], [-151.8, -110, 2.7, 3.6]];
+    const byChurch = [[-140.2, -93.8, 3.7, 9.3], [-131, -52.6, 3.3, 7], [-125, -53, 3, 6.4]];
+    const cypress = [[-132.6, -98.6, 16, 2], [-124.6, -94.6, 19, 2.4], [-126.6, -101, 10, 1.5]];
+    const pine = [[-126.2, -58.2, 3.9, 11.8], [-116.6, -60.4, 3.9, 16], [-112.8, -62.4, 3.4, 15], [-99.6, -65.4, 3.6, 16.2], [-93, -70.6, 3.6, 19], [-89, -69.6, 3.1, 18.2], [-88, -74.6, 2.9, 18.2], [-83, -77.4, 2.8, 17.4]];
+    const palms = [[34.6, 18.6, 11.4], [42.4, 15.6, 11.4], [36.2, 26.6, 11.2], [45.4, 24.2, 11.3]];
     for (const [x, z] of toPoints(D.palms)) if (!inSquare([x, z])) palms.push([x, z, 4 + r() * 4]);
-    palms.push([-146, -76, 4.0]);
-    for (const [x, z] of [...palms, ...broad, ...olives, ...byChurch, ...cypress]) world.addCircle(x, z, 0.35);
-    group.add(palmTrees(world, palms, materials), crowns(world, broad, '#6f9440', materials), crowns(world, olives, '#93a083', materials), crowns(world, byChurch, '#6f9440', materials));
+    for (const [x, z] of [...palms, ...broad, ...olives, ...byChurch, ...cypress, ...pine]) world.addCircle(x, z, 0.35);
+    group.add(palmTrees(world, palms, materials), crowns(world, broad, '#6f9440', materials), crowns(world, olives, '#93a083', materials), crowns(world, byChurch, '#6f9440', materials), pines(world, pine, materials));
     // the rest in blocks of 160 m, so that only the blocks in view are drawn
     const blocks = new Map();
     for (const t of trees) {
@@ -43,10 +46,11 @@ export function buildProps(world, materials, tex) {
         g.userData = { x: (+i + 0.5) * 160, z: (+j + 0.5) * 160 };
         group.add(g);
     }
-    for (const [x, z, h] of cypress) {
-        G.prism(x, y(x, z) + 0.5, z, 0.9, 1.05, h * 0.35, 9, 1.5, rgb('#3f5c30'));
-        G.prism(x, y(x, z) + 0.5 + h * 0.35, z, 1.05, 0.05, h * 0.65, 9, 1.5, rgb('#46653a'), 0, false);
-        P.prism(x, y(x, z) - 0.2, z, 0.16, 0.16, 1, 6, 1, WOOD);
+    for (const [x, z, h, w] of cypress) {
+        G.prism(x, y(x, z) + 0.8, z, w * 0.55, w, h * 0.3, 9, 1.5, rgb('#3f5c30'));
+        G.prism(x, y(x, z) + 0.8 + h * 0.3, z, w, w * 0.62, h * 0.35, 9, 1.5, rgb('#46653a'), 0, false);
+        G.prism(x, y(x, z) + 0.8 + h * 0.65, z, w * 0.62, 0.05, h * 0.35 - 0.8, 9, 1.5, rgb('#46653a'), 0, false);
+        P.prism(x, y(x, z) - 0.2, z, 0.2, 0.2, 1.1, 6, 1, WOOD);
     }
 
     // ---- clipped hedges along the old railway line
@@ -78,6 +82,22 @@ export function buildProps(world, materials, tex) {
             S.box(x, y(x, z) + 1.7, z, 0.9, 0.16, 0.9, 4, PALE, ang);
             S.prism(x, y(x, z) + 1.86, z, 0.5, 0.02, 0.55, 4, 4, STONE, ang + Math.PI / 4, false);
         }
+    }
+
+    // the south garden: a low wall with square pillars along the street, oleanders behind it
+    {
+        const a = Math.atan2(15.12, 47.99), at = (u, v) => [-130.4 + Math.cos(a) * u + Math.sin(a) * v, -66 - Math.sin(a) * u + Math.cos(a) * v];
+        const p = at(38, 13), q = at(54.6, 13);
+        gardenWall(world, S, p, q, 0.75, 0.4, rgb('#dfc99e'));
+        world.addLine(...p, ...q);
+        for (let u = 38; u < 55; u += 5.5) {
+            const [x, z] = at(u, 13);
+            S.box(x, y(x, z) - 0.3, z, 0.85, 1.85, 0.85, 4, rgb('#cdb286'), a);
+            S.box(x, y(x, z) + 1.5, z, 1.02, 0.12, 1.02, 4, STONE, a);
+        }
+        const bushes = [];
+        for (let u = 41; u < 54; u += 2.9) bushes.push([...at(u, 11.5), 0.95 + r() * 0.35]);
+        group.add(shrubs(world, bushes, materials));
     }
 
     // ---- cafe terraces on both squares
@@ -308,20 +328,7 @@ function crowns(world, list, color, materials, simple = false) {
             T.add(new THREE.CylinderGeometry(0.035, 0.075, 1.9, 5).translate(0, 0.95, 0).rotateZ(-0.75).rotateY(a), new THREE.Matrix4().makeTranslation(0, trunkH - 0.1, 0), rgb('#6d5a45'));
         }
     }
-    C.add(new THREE.IcosahedronGeometry(1, simple ? 0 : 1).scale(rx * 0.72, ry * 0.7, rx * 0.72), new THREE.Matrix4().makeTranslation(0, cy, 0), [0.4, 0.42, 0.36], 0.5);
-    const n = simple ? 20 : 120, size = simple ? 1.55 : 0.82;
-    const v = new THREE.Vector3(), q = new THREE.Quaternion(), p = new THREE.Vector3(), nor = new THREE.Vector3();
-    for (let i = 0; i < n; i++) {
-        const h = 1 - 1.75 * (i + 0.5) / n, a = i * 2.39996, k = Math.sqrt(1 - h * h), f = 0.72 + r() * 0.24;
-        nor.set(Math.cos(a) * k, h, Math.sin(a) * k);
-        p.set(nor.x * rx * f, cy + nor.y * ry * f, nor.z * rx * f);
-        q.setFromUnitVectors(new THREE.Vector3(0, 0, 1), v.set(nor.x + r() - 0.5, nor.y + r() * 0.9 - 0.1, nor.z + r() - 0.5).normalize());
-        q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), r() * 6.283));
-        const s = size * (0.8 + r() * 0.45), at = (x, y) => p.clone().add(v.set(x * s, y * s, 0).applyQuaternion(q)).toArray();
-        const from = F.nor.length, light = 0.72 + 0.34 * (h * 0.5 + 0.5) + r() * 0.1;
-        F.quad(at(-1, -1), at(1, -1), at(1, 1), at(-1, 1), [0, 0], [1, 0], [1, 1], [0, 1], [light, light, light]);
-        for (let j = from; j < F.nor.length; j += 3) { F.nor[j] = nor.x; F.nor[j + 1] = nor.y * 0.8 + 0.3; F.nor[j + 2] = nor.z; }
-    }
+    leafBall(C, F, r, cy, rx, ry, simple);
     const ms = [], cs = [], base = new THREE.Color(color);
     for (const [x, z, rad, tall] of list) {
         let s = rad / rx, t = Math.min(1.7, 0.45 + s * 0.45);
@@ -335,5 +342,77 @@ function crowns(world, list, color, materials, simple = false) {
     }
     const g = new THREE.Group();
     g.add(instances(T.geometry(), materials.plain, ms), instances(C.geometry(), materials.leaves, ms, cs), instances(F.geometry(), materials.foliage, ms, cs));
+    return g;
+}
+
+// A ball of leaves at height cy: a dark core in C, clusters of leaves around it in F.
+function leafBall(C, F, r, cy, rx, ry, simple, size = simple ? 1.55 : 0.82) {
+    C.add(new THREE.IcosahedronGeometry(1, simple ? 0 : 1).scale(rx * 0.72, ry * 0.7, rx * 0.72), new THREE.Matrix4().makeTranslation(0, cy, 0), [0.4, 0.42, 0.36], 0.5);
+    const n = simple ? 20 : 120;
+    const v = new THREE.Vector3(), q = new THREE.Quaternion(), p = new THREE.Vector3(), nor = new THREE.Vector3();
+    for (let i = 0; i < n; i++) {
+        const h = 1 - 1.75 * (i + 0.5) / n, a = i * 2.39996, k = Math.sqrt(1 - h * h), f = 0.72 + r() * 0.24;
+        nor.set(Math.cos(a) * k, h, Math.sin(a) * k);
+        p.set(nor.x * rx * f, cy + nor.y * ry * f, nor.z * rx * f);
+        q.setFromUnitVectors(new THREE.Vector3(0, 0, 1), v.set(nor.x + r() - 0.5, nor.y + r() * 0.9 - 0.1, nor.z + r() - 0.5).normalize());
+        q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), r() * 6.283));
+        const s = size * (0.8 + r() * 0.45), at = (x, y) => p.clone().add(v.set(x * s, y * s, 0).applyQuaternion(q)).toArray();
+        const from = F.nor.length, light = 0.72 + 0.34 * (h * 0.5 + 0.5) + r() * 0.1;
+        F.quad(at(-1, -1), at(1, -1), at(1, 1), at(-1, 1), [0, 0], [1, 0], [1, 1], [0, 1], [light, light, light]);
+        for (let j = from; j < F.nor.length; j += 3) { F.nor[j] = nor.x; F.nor[j + 1] = nor.y * 0.8 + 0.3; F.nor[j + 2] = nor.z; }
+    }
+}
+
+// Old Aleppo pines: a crooked trunk that forks low, and flat dark tufts at the ends of the limbs.
+// list: [x, z, radius of the crown, height]
+function pines(world, list, materials) {
+    const T = new Mesher(), C = new Mesher(), F = new Mesher(), r = rng('pine'), bark = rgb('#a08d7c');
+    leafBall(C, F, r, 0, 1, 0.5, false, 0.52);
+    const limb = (a, b, w0, w1) => {
+        const n = 4, d = new THREE.Vector3().subVectors(b, a), up = new THREE.Vector3(0, 1, 0);
+        const bend = new THREE.Vector3(r() - 0.5, 0, r() - 0.5).multiplyScalar(d.length() * 0.22);
+        const p = t => a.clone().addScaledVector(d, t).addScaledVector(bend, Math.sin(t * Math.PI));
+        for (let i = 0; i < n; i++) {
+            const u = p(i / n), v = p((i + 1) / n), e = new THREE.Vector3().subVectors(v, u), l = e.length();
+            const m = new THREE.Matrix4().compose(u.clone().add(v).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(up, e.normalize()), new THREE.Vector3(1, 1, 1));
+            T.add(new THREE.CylinderGeometry(w0 + (w1 - w0) * (i + 1) / n, w0 + (w1 - w0) * i / n, l * 1.06, 7, 1, true), m, bark, 1);
+        }
+    };
+    const ms = [], cs = [], base = new THREE.Color('#5f7d3c');
+    for (const [x, z, rad, h] of list) {
+        const y = world.height(x, z), fork = h * (0.14 + r() * 0.12), turn = r() * 6.28;
+        const foot = new THREE.Vector3(x, y - 0.3, z), split = new THREE.Vector3(x + (r() - 0.5) * 0.8, y + fork, z + (r() - 0.5) * 0.8);
+        limb(foot, split, 0.34, 0.27);
+        const n = 7;
+        const knees = [0, 1].map(i => {
+            const a = turn + i * 2.7, k = new THREE.Vector3(x + Math.cos(a) * rad * 0.42, y + h * 0.6, z + Math.sin(a) * rad * 0.42);
+            limb(split, k, 0.21, 0.13);
+            return k;
+        });
+        for (let i = 0; i < n; i++) {
+            const a = turn + i * 2.4, d = i === n - 1 ? 0 : rad * (0.5 + 0.3 * r()), s = rad * (0.33 + 0.14 * r());
+            const tip = new THREE.Vector3(x + Math.cos(a) * d, y + h * (0.68 + 0.19 * r()), z + Math.sin(a) * d);
+            if (i === n - 1) tip.y = y + h - s * 0.6;
+            limb(knees[i % 2], tip, 0.1, 0.03);
+            for (let k = 0; k < 2; k++) {
+                ms.push(new THREE.Matrix4().compose(tip.clone().add(new THREE.Vector3((r() - 0.5) * s, k * s * 0.3, (r() - 0.5) * s)),
+                    new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), r() * 6.28), new THREE.Vector3(s, s, s)));
+                cs.push(base.clone().offsetHSL((r() - 0.5) * 0.04, 0, (r() - 0.5) * 0.08));
+            }
+        }
+    }
+    const g = new THREE.Group();
+    g.add(T.mesh(materials.plain), instances(C.geometry(), materials.leaves, ms, cs), instances(F.geometry(), materials.foliage, ms, cs));
+    return g;
+}
+
+// Bushes that touch the ground. list: [x, z, radius]
+function shrubs(world, list, materials) {
+    const C = new Mesher(), F = new Mesher(), r = rng('shrub');
+    leafBall(C, F, r, 0.75, 1, 0.95, false, 0.36);
+    const ms = list.map(([x, z, s]) => new THREE.Matrix4().compose(new THREE.Vector3(x, world.height(x, z), z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), r() * 6.28), new THREE.Vector3(s, s * 1.15, s)));
+    const cs = list.map(() => new THREE.Color('#5d7d3c').offsetHSL((r() - 0.5) * 0.04, 0, (r() - 0.5) * 0.08));
+    const g = new THREE.Group();
+    g.add(instances(C.geometry(), materials.leaves, ms, cs), instances(F.geometry(), materials.foliage, ms, cs));
     return g;
 }
