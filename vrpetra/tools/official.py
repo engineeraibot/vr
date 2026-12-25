@@ -252,9 +252,9 @@ class Official:
         return out
 
 
-def edges(vols, i, tree, street):
+def edges(vols, i, tree, street, properties):
     """Walls of volume i: 's' on a street, 'b' at the back, 'p' above a lower neighbour,
-    'x' hidden behind a higher one. Long walls are cut where that changes."""
+    'x' hidden behind a higher one. Long walls are cut where that changes, and where one house ends and the next begins."""
     v = vols[i]
     ring = list(v['poly'].exterior.coords)[:-1]
     if not v['poly'].exterior.is_ccw:
@@ -289,10 +289,40 @@ def edges(vols, i, tree, street):
                 parts[-1][2] = t1
             else:
                 parts.append([t0, kind, t1])
-        for t0, kind, _ in parts:
-            pts.append((a[0] + ux * t0, a[1] + uy * t0))
-            flags += kind
+        for t0, kind, t1 in parts:
+            for t in [t0] + (properties.ends(a, (ux, uy), t0, t1) if kind == 's' else []):
+                pts.append((a[0] + ux * t, a[1] + uy * t))
+                flags += kind
     return pts, flags
+
+
+class Properties:
+    """The survey draws houses of the same height side by side as one building. The plots of the cadastre tell them apart."""
+    NARROWEST = 2.2         # metres of street front; less than this is a plot drawn a little beside its house
+
+    def __init__(self, plots, together):
+        self.plots, self.tree = plots, STRtree(plots)
+        self.together = [Point(p) for p in together]        # fronts of a single house that stands on two plots
+
+    def at(self, x, y):
+        p = Point(x, y)
+        return next((j for j in self.tree.query(p) if self.plots[j].contains(p)), None)
+
+    def ends(self, a, u, t0, t1, step=0.1):
+        """Where the front from t0 to t1, along u from the corner a, passes from one property to the next."""
+        wall = LineString([(a[0] + u[0] * t, a[1] + u[1] * t) for t in (t0, t1)])
+        if t1 - t0 < 2 * self.NARROWEST or any(wall.distance(p) < 0.5 for p in self.together):
+            return []
+        runs = []
+        for k in range(round((t1 - t0) / step)):
+            t = t0 + (k + 0.5) * step
+            j = self.at(a[0] + u[0] * t - u[1] * 1.2, a[1] + u[1] * t + u[0] * 1.2)         # 1.2 m inside the wall
+            if j is not None and runs and runs[-1][0] == j:
+                runs[-1][2] = t + step / 2
+            elif j is not None:
+                runs.append([j, t - step / 2, t + step / 2])
+        runs = [r for r in runs if r[2] - r[1] > self.NARROWEST]
+        return [(p[2] + q[1]) / 2 for p, q in zip(runs, runs[1:]) if p[0] != q[0]]
 
 
 def assign(vols, polys):

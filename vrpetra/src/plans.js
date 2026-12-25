@@ -58,18 +58,18 @@ export class FacadePlans {
     // not built or painted alike.
     side(id, part, wall) {
         const front = this.wall(id, part, wall)?.front;
-        if (!front || !front.k && front.w === this.houses[id] && front.w === this.parts.get(id + '/' + part)) return null;
-        return this.look(id, front.w, front.k);
+        if (!front || !front.k && !front.j && front.w === this.houses[id] && front.w === this.parts.get(id + '/' + part)) return null;
+        return this.look(id, front.w, front.k, front.j);
     }
 
-    look(id, code, own) {
+    look(id, code, own, shutters) {
         const walls = WALL[code[0]];
         const st = { wall: walls[Math.floor(rng(id + 'w')() * walls.length)], shutters: SHUTTER[code[1]], tone: undefined, paint: undefined };
         if (BASE[code[2]]) st.base = BASE[code[2]];
         const [tone, paint] = this.tones[id] || [];
         // A front of its own does not take the colours measured on another front of the house.
         if (own || tone && code === this.houses[id]) st.tone = '#' + (own || tone);
-        if (paint && code[1] === this.houses[id][1]) st.paint = '#' + paint;
+        if (shutters || paint && code[1] === this.houses[id][1]) st.paint = '#' + (shutters || paint);
         return st;
     }
 
@@ -170,7 +170,7 @@ export class FacadePlans {
         const r = rng('front' + front.n + '/' + at), list = [], runs = [];
         const doors = front.d ? front.d.split(' ') : [];        // one for each door of the ground floor
         const shutters = { code: front.w[1], colour: rgb(st.paint || PAINT[st.shutters] || st.shutters || PAINT.green) };
-        const panes = front.x === undefined ? null : front.x.split('/').map(k => k.match(/\d[a-z]?/g) || []);      // one for each window
+        const panes = front.x === undefined ? null : front.x.split('/').map(k => k.match(/\d[a-z]?[A-Z]?/g) || []);      // one for each window
         const rails = front.b ? front.b.split(' ') : [], extra = [];             // one for each balcony, row of L and row of O
         const spots = this.spots(front), sizes = this.sizes(front);
         front.r.forEach((row, floor) => {

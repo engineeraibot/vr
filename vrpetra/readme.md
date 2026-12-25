@@ -112,6 +112,10 @@ Then run `python tools/facades.py`, which writes `data/facades.json`.
 reference (`n`, `ne`, `e` and so on). They go before the photo of the Catastro. A line with only a reference and `ok`
 keeps a photo of the Catastro that a video confirms, although it does not fit the measured height or the colours.
 
+The map of 2004 draws neighbouring houses of the same height as one. `tools/build_data.py` cuts such a wall where one property
+ends and the next begins, so that each house gets its own front. A single house that stands on two plots is listed under
+`one_house` in `tools/streets.json`, as a point on its front, and stays whole.
+
 `tools/neighbours.txt` holds fronts without a photo of their own, read at the edge of the photo of another house. The camera of
 each photo was worked out from its house, which tells what other walls it shows and where. The places are in metres. The
 letters are explained at the top of the file. Its second part was read from the IDEIB aerial photo of 2023, 15 cm per pixel. High

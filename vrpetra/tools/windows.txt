@@ -6,6 +6,7 @@
 #   state   nothing: shutters closed (W), glass (w), dark opening (n)
 #           s shutters closed   o shutters open   g glass   h empty hole   i iron bars   b wooden boards
 #           x walled up   r roller blind   a arched top
+#   colour  nothing: that of the other shutters, or a capital: the letters of doors.txt
 000501800ED08D 4/5 f
 0049101ED0894N -|22 f
 0049102ED0894N 1/27 n

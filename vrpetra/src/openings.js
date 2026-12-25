@@ -96,7 +96,7 @@ const BEHIND = { s: ['window', 0.07], a: ['window', 0.1], o: ['pane', 0.22], g: 
 // `letter` of the front, `mark` of the window (size and state), and the rest as in door(). Upper windows are smaller: the
 // median of those that were measured.
 export function pane(letter, mark, house, room, r, real, upper) {
-    const size = mark[0], k = upper ? 0.88 : 1, [w0, h0, sill] = [PANE[size][0] * k, PANE[size][1] * k, PANE[size][2]], state = mark[1] || { W: 's', w: 'g', n: 'h' }[letter];
+    const size = mark[0], k = upper ? 0.88 : 1, [w0, h0, sill] = [PANE[size][0] * k, PANE[size][1] * k, PANE[size][2]], own = /[A-Z]$/.exec(mark)?.[0], state = own !== mark[1] && mark[1] || { W: 's', w: 'g', n: 'h' }[letter];
     const w = Math.min(real ? real.w : w0 * (0.95 + r() * 0.1), room), h = real ? real.h : h0 * (0.96 + r() * 0.08), small = w < 0.6;
     const [kind, d] = state === 'a' && letter !== 'W' ? BEHIND.g : BEHIND[state];
     const shut = small ? tileRect('window', 36, 34, 128, 224) : tileRect('window', 36, 34, 220, 224);
@@ -105,8 +105,9 @@ export function pane(letter, mark, house, room, r, real, upper) {
     // frames of the glass: wood on houses with wooden shutters, dark metal or white on the others
     const wood = 'by'.includes(house.code) ? 0.75 : 0.25, t = r();
     const frame = t < wood ? [0.42, 0.24, 0.13] : t < wood + 0.12 ? [0.2, 0.21, 0.22] : [0.92, 0.92, 0.9];
-    const tint = kind === 'window' ? house.colour : state === 'g' || state === 'o' || state === 'a' ? frame : state === 'x' ? [0.8, 0.95, 1.5] : state === 'r' ? [0.75, 0.74, 0.7] : WHITE;
-    return { kind, a: -w / 2, b: w / 2, y0: 0, y1: h, d, rect, rise: state === 'a' || size === '0' ? w / 2 : 0, round: size === '0', sill, colour: house.colour, tint };
+    const colour = own ? rgb(DYE[own.toLowerCase()]) : house.colour;            // shutters in another colour than the rest
+    const tint = kind === 'window' ? colour : state === 'g' || state === 'o' || state === 'a' ? frame : state === 'x' ? [0.8, 0.95, 1.5] : state === 'r' ? [0.75, 0.74, 0.7] : WHITE;
+    return { kind, a: -w / 2, b: w / 2, y0: 0, y1: h, d, rect, rise: state === 'a' || size === '0' ? w / 2 : 0, round: size === '0', sill, colour, tint };
 }
 
 // A terrace, porch or open gallery set into the house, from s0 to s1 along the wall. `doors` are the places of the

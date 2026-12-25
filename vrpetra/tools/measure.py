@@ -37,7 +37,7 @@ def openings(rows, spot, doors, panes, tall):
     """[floor, letter, share of the length, width, height, foot, kind] of each single opening, and the height of a floor."""
     low = F.storeys(rows) < len(rows)
     step = min(3.4, max(2.5, (tall - 0.25) / F.storeys(rows)))
-    where, doors, marks = F.places_of(rows, spot), (doors or '').split(), [re.findall(r'\d[a-z]?', r) for r in panes[0].split('/')] if panes else None
+    where, doors, marks = F.places_of(rows, spot), (doors or '').split(), [re.findall(F.PANE, r) for r in panes[0].split('/')] if panes else None
     out = []
     for n, row in enumerate(rows):
         for (c, k) in zip(re.findall(r'L+|O+|[^.LO]', row), where[n]):
