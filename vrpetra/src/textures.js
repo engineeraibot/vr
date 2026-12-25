@@ -20,7 +20,7 @@ function texture(c, repeat = true) {
 
 // Walls of every texture get the same average brightness: the colour laid on top decides what they look like.
 export const AVERAGE = 0.83;
-const MEAN = { stone: [0.706, 0.62, 0.55], rubble: [0.534, 0.423, 0.307], plaster: [0.869, 0.861, 0.845], tiles: [0.303, 0.219, 0.151], asphalt: [0.234, 0.219, 0.194], paving: [0.458, 0.379, 0.261] };
+const MEAN = { stone: [0.646, 0.566, 0.467], rubble: [0.541, 0.434, 0.316], plaster: [0.869, 0.861, 0.845], tiles: [0.303, 0.219, 0.151], asphalt: [0.239, 0.224, 0.199], paving: [0.458, 0.379, 0.261] };
 export const evenly = name => new THREE.Color(...MEAN[name].map(v => AVERAGE / v));
 
 const grey = (v, a = 1) => `rgba(${v},${v},${v},${a})`;
@@ -48,14 +48,15 @@ function blotches(g, w, h, r, n, size, color) {
     }
 }
 
-// Mares sandstone blocks (4 m x 4 m): soft stone with worn edges, small holes and blocks of many shades.
+// Mares sandstone blocks (4 m x 4 m), 40 cm high as measured on the photos: soft greyish stone with small holes, set in
+// broad joints of paler, warmer mortar that runs over the edges.
 function stone(g, w, h, r) {
-    const rows = 16, rh = h / rows, blocks = [];
+    const rows = 10, rh = h / rows, blocks = [];
     for (let j = 0; j < rows; j++) {
         const row = [];
-        for (let x = 0; x < w - w / 16;) {
-            const bw = Math.min(w / 8 * (0.75 + r() * 0.65), w - x), v = 0.88 + r() * 0.15, warm = r();
-            const wide = w - x - bw < w / 16 ? w - x : bw;
+        for (let x = 0; x < w - w / 11;) {
+            const bw = Math.min(w / 5.6 * (0.7 + r() * 0.6), w - x), v = 0.8 + r() * 0.17, warm = r();
+            const wide = w - x - bw < w / 11 ? w - x : bw;
             row.push({ x0: x, x1: x + wide, c: [v, v * (0.97 - warm * 0.045), v * (0.925 - warm * 0.1)], worn: r() ** 3, off: r() * w });
             x += wide;
         }
@@ -65,12 +66,12 @@ function stone(g, w, h, r) {
     paint(g, w, h, (x, y, out) => {
         const n1 = wide(x / 64, y / 64), n2 = mid(x / 16, y / 16), n3 = fine(x / 4, y / 4);
         const Y = y + n2 * 2.2, j = ((Math.floor(Y / rh) % rows) + rows) % rows, row = blocks[j], fy = Y - Math.floor(Y / rh) * rh;
-        const X = (x + n2 * 2 + (j % 2) * w / 16 + w) % w, k = row.find(b => X < b.x1) || row[0];
+        const X = (x + n2 * 2 + (j % 2) * w / 11 + w) % w, k = row.find(b => X < b.x1) || row[0];
         const edge = Math.min(X - k.x0, k.x1 - X, fy, rh - fy) + n3 * 1.2 - k.worn * 5 * (0.5 + n2);
-        const joint = Math.min(1, Math.max(0, (3.4 - edge) / 2.4));
+        const joint = Math.min(1, Math.max(0, (3.6 + 2.6 * n1 + 1.5 * n2 - edge) / 3.2)) * 0.9;
         const pit = Math.max(0, holes(x / 8 + k.off, y / 8) * 0.8 + n3 * 0.25 - 0.62 + k.worn * 0.2) * 1.1;
-        const lit = 1 + n1 * 0.05 + n2 * 0.045 + n3 * 0.06 - Math.min(0.28, pit) - (fy < 6 && edge < 6 ? 0.07 : 0);
-        for (let i = 0; i < 3; i++) out[i] = 236 * (k.c[i] * lit * (1 - joint) + joint * [0.74, 0.7, 0.63][i] * (1 + n3 * 0.1));
+        const lit = 1 + n1 * 0.05 + n2 * 0.045 + n3 * 0.06 - Math.min(0.2, pit) - 0.07 * Math.max(0, 1 - Math.abs(edge - 5.5) / 2.5);
+        for (let i = 0; i < 3; i++) out[i] = 236 * (k.c[i] * lit * (1 - joint) + joint * [0.97, 0.88, 0.76][i] * (1 + n3 * 0.07 + n2 * 0.03));
     });
     blotches(g, w, h, r, 22, 90, 'rgba(90,75,60,0.06)');
 }
@@ -100,7 +101,7 @@ function noise(n, r) {
 function rubble(g, w, h, r) {
     const nx = 15, ny = 26, seeds = [];
     for (let i = 0; i < nx * ny; i++) {
-        const v = 172 + r() * 56, warm = r() ** 1.3 * 0.85;
+        const v = 176 + r() * 40, warm = r() ** 1.3 * 0.75;
         seeds.push({ x: 0.08 + r() * 0.84, y: 0.12 + r() * 0.76, k: r() ** 2 * 0.5, tilt: r() - 0.5, r: v, g: v * (0.94 - warm * 0.13), b: v * (0.87 - warm * 0.27) });
     }
     const wide = noise(24, r), fine = noise(128, r), grit = noise(256, r), smear = noise(7, r);
@@ -115,10 +116,10 @@ function rubble(g, w, h, r) {
             if (q < f1) { f2 = f1; f1 = q; s = k; dx1 = dx; dy1 = dy; } else if (q < f2) f2 = q;
         }
         // mortar of uneven width: here and there it covers most of the stones
-        const e = f2 - f1 + n2 * 0.05 + n1 * 0.05, cover = 0.13 + Math.max(0, smear(x / w * 7, y / h * 7) + 0.15 + n0 * 0.45) * 0.5;
-        const m = Math.min(1, Math.max(0, (cover - e) / 0.07 + 0.5)) * 0.92;
+        const e = f2 - f1 + n2 * 0.05 + n1 * 0.05, cover = 0.17 + Math.max(0, smear(x / w * 7, y / h * 7) + 0.32 + n0 * 0.5) * 0.55;
+        const m = Math.min(1, Math.max(0, (cover - e) / 0.1 + 0.5)) * 0.88;
         const round = Math.min(1, e / 0.3), light = 1 - dy1 * 0.17 - dx1 * 0.05;
-        const lit = (0.86 + 0.16 * round) * light * (1 + n1 * 0.08 + n2 * 0.07), joint = (0.92 + Math.max(-0.12, Math.min(0.06, dy1 * 0.4))) * (1 + n2 * 0.08 + n1 * 0.08);
+        const lit = (0.86 + 0.16 * round) * light * (1 + n1 * 0.08 + n2 * 0.07), rough = Math.max(0, 1 - Math.max(0, cover - e) / 0.16), joint = (0.95 + n0 * 0.05 + rough * Math.max(-0.12, Math.min(0.05, dy1 * 0.4))) * (1 + n2 * 0.08 + n1 * 0.08);
         out[0] = s.r * lit * (1 - m) + 204 * m * joint;
         out[1] = s.g * lit * (1 - m) + 186 * m * joint;
         out[2] = s.b * lit * (1 - m) + 160 * m * joint;
@@ -244,8 +245,8 @@ function asphalt(g, w, h, r) {
     g.fillStyle = '#87837c';
     g.fillRect(0, 0, w, h);
     speckle(g, w, h, r, 9000, 2.2, 60, 215, 0.3);
-    blotches(g, w, h, r, 18, 90, 'rgba(40,38,34,0.12)');
-    blotches(g, w, h, r, 14, 80, 'rgba(230,220,200,0.12)');
+    blotches(g, w, h, r, 18, 90, 'rgba(40,38,34,0.04)');
+    blotches(g, w, h, r, 14, 80, 'rgba(230,220,200,0.04)');
 }
 
 function paving(g, w, h, r) {

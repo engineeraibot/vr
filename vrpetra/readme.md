@@ -8,7 +8,8 @@ Doors and windows are cut into the walls, with frames, sills and solid shutters.
 pavements stand above the street behind a kerb.
 
 Fronts are modelled from photographs: which doors, windows, balconies and garages stand on each floor, and the wall
-and shutter colours, measured in the photo of each house. Older houses are more worn, with damp at the foot of the wall. Most come from the
+and shutter colours, measured in the photo of each house. The width, height and place of about 3,800 doors and windows are measured in the
+photos too; the others have the usual size of their kind. Older houses are more worn, with damp at the foot of the wall. Most come from the
 photo the Catastro publishes of each property, some from the videos of Televisió de Petra. About 70% of the length of the
 street fronts follows such a photo or video. The rest copies a similar house nearby, because there is no photo, the photo
 shows another side, or it does not fit the house. That neighbour has a similar wall height, width and age. The houses
@@ -96,6 +97,10 @@ The place of each opening along the front, the height of the band at the foot of
 `tools/places.txt`, measured on the photo and corrected for its perspective. A front without a line there gets its openings
 evenly spread. Where a front goes on along a lower wall, the openings go to the high part that is in the photo.
 
+`tools/sizes.json` has the exact place, width, height and foot of the openings with clear edges. `tools/measure.py` makes it from the
+photos: it turns each one into a straight view of the wall and looks for the edges near the place that was noted. Run it, and
+then `tools/facades.py`, after changing the notes of a house. The photos are not in the project.
+
 Then run `python tools/facades.py`, which writes `data/facades.json`.
 
 `tools/videos.txt` holds the fronts read from videos, in the same letters, with the direction each front faces after the
@@ -146,6 +151,7 @@ python facades.py          (writes facades.json from readings.txt and videos.txt
 - `src/fronts.js` awnings and signs
 - `src/props.js` monument, trees, pools, cafés, garden walls, name plates, lamps
 - `src/ground.js` terrain, street surfaces, raised pavements, sky and light, map drawing
+- `src/light.js` sharp shadows around the viewer, and less light of the sky in narrow streets
 - `src/textures.js` every texture, painted in code
 - `src/editor.js` house editor
 - `src/survey.js` real or guessed, GPS position, photos of houses to correct; `src/zip.js` packs them

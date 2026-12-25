@@ -112,7 +112,7 @@ export class Editor {
 
     apply() {
         this.app.houses.rebuild(this.house);
-        this.app.renderer.shadowMap.needsUpdate = true;
+        this.app.sky.redraw();
         const all = this.app.world.overrides, mine = {};
         for (const id of new Set([...Object.keys(all), ...Object.keys(this.saved)])) {
             if (JSON.stringify(all[id]) !== JSON.stringify(this.saved[id])) mine[id] = all[id] || null;

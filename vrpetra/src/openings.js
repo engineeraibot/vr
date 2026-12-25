@@ -41,15 +41,15 @@ const ARC = 12;
 const TAN = rgb('#d8bf8e').map(v => v / 0.83);          // colour of the plain tile
 
 // An opening of `kind` centred `s` metres along the wall with its foot at height `y`.
-export function opening(kind, s, y, shutters, room) {
-    const k = KIND[kind], w = Math.min(k.w, room);
+export function opening(kind, s, y, shutters, room, real) {
+    const k = KIND[kind], w = Math.min(real ? real.w : k.w, room);
     let rect = k.rect;
     if (kind === 'window') rect = tileRect('window', 36, 34, 220, 224);
     if (kind === 'pane') rect = GLASS;
     if (kind === 'persiana') rect = tileRect('persiana', 44, 26, 212, 256);
     const colour = paint[shutters] || (paint[shutters] = rgb(shutters || PAINT.green));
     const tint = k.tint || (k.painted || kind === 'window' || kind === 'persiana' ? colour : WHITE);
-    return { kind, a: s - w / 2, b: s + w / 2, y0: y, y1: y + k.h, d: k.d, rect, rise: Math.min(k.rise || 0, w / 2), colour, tint };
+    return { kind, a: s - w / 2, b: s + w / 2, y0: y, y1: y + (real ? real.h : k.h), d: k.d, rect, rise: Math.min(k.rise || 0, w / 2), colour, tint };
 }
 
 // The doors read from the photos (tools/doors.txt): the style gives the picture, the letter of readings.txt the size
@@ -67,11 +67,11 @@ const SAME = { b: 'byd', k: 'bd', g: 'gl', l: 'lg', y: 'yb', e: 'eud', u: 'ue', 
 export const isShutter = code => 'hl'.includes(code[0]);
 
 // `letter` of the front, `code` of the door (style, colour, size), `house` { code, colour } of the shutters,
-// width of the place it stands in, and a random generator.
-export function door(letter, code, house, room, r) {
+// width of the place it stands in, a random generator, and { w, h } when they were measured in the photo.
+export function door(letter, code, house, room, r, real) {
     const [style, colour, size] = code, [w0, h0, rise = 0] = SIZE[letter], big = 'AGMS'.includes(letter);
-    const w = Math.min(w0 * (size === '+' ? big ? 1.3 : 1.4 : size === '-' ? big ? 0.76 : 0.8 : 1), room);
-    const h = h0 + (size === '+' ? 0.25 : 0) - (size === '-' && !big ? 0.1 : 0);
+    const w = Math.min(real ? real.w : w0 * (size === '+' ? big ? 1.3 : 1.4 : size === '-' ? big ? 0.76 : 0.8 : 1), room);
+    const h = real ? real.h : h0 + (size === '+' ? 0.25 : 0) - (size === '-' && !big ? 0.1 : 0);
     const [tile, d] = STYLE[style], single = w < 1.02 && !'rxi'.includes(style);
     const full = style === 'l' ? [44, 26, 212, 256] : [1, 1, 255, 255];
     const rect = tile ? tileRect(tile, full[0], full[1], single ? 128 : full[2], full[3]) : PLAIN;
@@ -84,7 +84,7 @@ export function door(letter, code, house, room, r) {
     }
     return {
         kind: isShutter(code) ? 'persiana' : style === 'o' ? 'porch' : big ? 'garage' : 'door',
-        a: -w / 2, b: w / 2, y0: 0, y1: h, d, rect, rise: Math.min(rise, w / 2), colour: tint, tint,
+        a: -w / 2, b: w / 2, y0: 0, y1: h, d, rect, rise: rise && Math.min(real ? w * rise / w0 : rise, w / 2), colour: tint, tint,
     };
 }
 
@@ -93,10 +93,11 @@ const PANE = { 0: [0.62, 0.62, 1.25], 1: [0.72, 1.3, 0.92], 2: [0.98, 1.42, 0.82
 export const paneWidth = mark => PANE[mark[0]][0];
 const BEHIND = { s: ['window', 0.07], a: ['window', 0.1], o: ['pane', 0.22], g: ['glass', 0.16], h: ['glass', 0.35], i: ['glass', 0.14], b: ['window', 0.05], x: ['glass', 0.05], r: ['glass', 0.1] };
 
-// `letter` of the front, `mark` of the window (size and state), and the rest as in door().
-export function pane(letter, mark, house, room, r) {
-    const size = mark[0], [w0, h0, sill] = PANE[size], state = mark[1] || { W: 's', w: 'g', n: 'h' }[letter];
-    const w = Math.min(w0 * (0.95 + r() * 0.1), room), h = h0 * (0.96 + r() * 0.08), small = w < 0.6;
+// `letter` of the front, `mark` of the window (size and state), and the rest as in door(). Upper windows are smaller: the
+// median of those that were measured.
+export function pane(letter, mark, house, room, r, real, upper) {
+    const size = mark[0], k = upper ? 0.88 : 1, [w0, h0, sill] = [PANE[size][0] * k, PANE[size][1] * k, PANE[size][2]], state = mark[1] || { W: 's', w: 'g', n: 'h' }[letter];
+    const w = Math.min(real ? real.w : w0 * (0.95 + r() * 0.1), room), h = real ? real.h : h0 * (0.96 + r() * 0.08), small = w < 0.6;
     const [kind, d] = state === 'a' && letter !== 'W' ? BEHIND.g : BEHIND[state];
     const shut = small ? tileRect('window', 36, 34, 128, 224) : tileRect('window', 36, 34, 220, 224);
     const rect = kind === 'window' ? state === 'b' ? tileRect('boards', 1, 1, small ? 128 : 255, 160) : shut

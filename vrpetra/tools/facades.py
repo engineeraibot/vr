@@ -151,18 +151,23 @@ def places_of(rows, noted):
     return out
 
 
-def in_line(rows, front, length):
-    """Windows nearly above each other are above each other: the photos are only good to a hand or two."""
+def sizes():
+    """{plot: {front that was read: [[place, width, height, foot] or None of each opening]}}, see measure.py."""
+    return load('tools', 'sizes.json')
+
+
+def in_line(rows, front, length, real):
+    """Windows nearly above each other are above each other: places noted by eye are only good to a hand or two."""
     single = sorted((k[0], n, i) for n, row in enumerate(rows) for i, k in enumerate(row) if len(k) == 1)
     group = []
-    for x, n, i in single + [(9, 0, 0)]:
-        if group and (x - group[0][0]) * length > 0.55 or any(n == g[1] for g in group):
+    for x, n, i in single + [(9, 9, 0)]:
+        if group and (x - group[0][0]) * length > (0.12 if n < 9 and real[n][i] and real[group[0][1]][group[0][2]] else 0.55) or any(n == g[1] for g in group):
             for _, m, j in group:
                 rows[m][j] = [sum(g[0] for g in group) / len(group)]
             group = []
         group.append((x, n, i))
-    for row, letters in zip(rows, front):
-        size = [WIDTH[m.group()[0]] / length for m in re.finditer(r'L+|O+|[^.LO]', letters)]
+    for row, letters, known in zip(rows, front, real):
+        size = [(z[1] if z else WIDTH[m.group()[0]]) / length for z, m in zip(known, re.finditer(r'L+|O+|[^.LO]', letters))]
         for _ in range(12):                                    # those that touch are moved apart, half the way each
             for i, k in enumerate(row):
                 if len(k) == 1 and size[i] < 1:
@@ -402,7 +407,7 @@ def unlike(d, t, stretch):
 
 
 def main():
-    village, notes, seen, panes, rails, spots, (videos, sure) = Village(), readings(), doors(), windows(), balconies(), places(), watched()
+    village, notes, seen, panes, rails, spots, exact, (videos, sure) = Village(), readings(), doors(), windows(), balconies(), places(), sizes(), watched()
     done, todo, styles, tones = [], [], {}, {}
     colours = load('tools', 'colours.json')              # measured in the photos, see colours.py
     count, doubtful = collections.Counter(), []
@@ -420,6 +425,7 @@ def main():
         rail = {id(rows): balconies_of(rows, out_there) for rows in note['fronts']} if note else {}
         glass = {id(rows): windows_of(rows, w) for rows, w in zip([f for f in note['fronts'] if f], panes.get(key, []))} if note else {}
         spot = {id(rows): p for rows, p in zip([f for f in note['fronts'] if f], spots.get(key, []))} if note else {}
+        real = {id(rows): exact.get(key, {}).get(str(k)) for k, rows in enumerate(f for f in note['fronts'] if f)} if note else {}
         year = village.buildings[walls[0][0]].get('y') or village.years.get(key)
         pairs = match(groups, note['fronts'], note['levels'], village.floors) if note else []
         doubts = [(g, key not in sure and (village.doubt(g, rows, note['levels']) or village.clash(walls, note['style']))) for g, rows in pairs]
@@ -438,7 +444,7 @@ def main():
             if not note:
                 note = {'style': style}
         for g, rows in pairs:
-            done.append({**g, 'doors': leaves.get(id(rows)), 'panes': glass.get(id(rows)), 'rails': rail.get(id(rows)), 'spot': spot.get(id(rows)), 'tone': colours.get(key), 'year': year, 'pots': note['pots'], 'style': note['style'], 'rows': rows, 'floors': village.floors(g['walls'])})
+            done.append({**g, 'doors': leaves.get(id(rows)), 'panes': glass.get(id(rows)), 'rails': rail.get(id(rows)), 'spot': spot.get(id(rows)), 'real': real.get(id(rows)), 'tone': colours.get(key), 'year': year, 'pots': note['pots'], 'style': note['style'], 'rows': rows, 'floors': village.floors(g['walls'])})
         pairs = pairs + filmed
         count['front seen in a video'] += len(filmed)
         count['photo' if pairs else 'plot without photo' if len(key) == 14 and '-' not in key else 'no plot'] += 1
@@ -465,7 +471,7 @@ def main():
             count['walls left to the rules'] += 1
             continue
         used.append((d, t['mid']))
-        t.update(rows=d['rows'], style=t['style'] or d['style'], doors=d.get('doors'), panes=d.get('panes'), rails=d.get('rails'), spot=d.get('spot'), guess=True)
+        t.update(rows=d['rows'], style=t['style'] or d['style'], doors=d.get('doors'), panes=d.get('panes'), rails=d.get('rails'), spot=d.get('spot'), real=d.get('real'), guess=True)
         if t['doors'] and t['style'][1] != d['style'][1]:             # shutters in the colour of this house
             t['doors'] = ' '.join(k[0] + '.' + k[2:] if k[0] in 'hl' else k for k in t['doors'].split())
         for w in t['walls']:
@@ -490,7 +496,16 @@ def main():
                 a, b = village.stretch(g, g['rows'], where)
                 count['front longer than its photo'] += b - a < g['span'] - 0.01
                 where = [[[(a + v * (b - a)) / g['span'] for v in k] for k in row] for row in where]
-                f['c'] = in_line(where, g['rows'], g['span'])
+                real = [z and tuple(z) for z in g.get('real') or []]
+                real = real if len(real) == sum(len(r) for r in where) else [None] * sum(len(r) for r in where)
+                real = [[real.pop(0) for _ in r] for r in where]
+                for row, known in zip(where, real):
+                    for k, z in zip(row, known):
+                        if z:
+                            k[:] = [(a + z[0] * (b - a)) / g['span']]
+                f['c'] = in_line(where, g['rows'], g['span'], real)
+                if any(z for r in real for z in r):
+                    f['z'] = '/'.join(' '.join(','.join(str(round(v * 100)) for v in z[1:]) if z else '-' for z in r) for r in real)
             if g['spot'][4]:
                 f['s'] = g['spot'][4]
             if not g.get('guess'):
