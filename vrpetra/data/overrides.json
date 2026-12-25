@@ -8,8 +8,6 @@
  "22df5236-b81b": {"wall": "Pink plaster", "shutters": "brown", "door": "glassDoor", "base": "#6b3a38", "face": "N", "balcony": true},
  "55100e17-d203": {"wall": "White plaster", "shutters": "green", "door": "glassDoor", "base": "#b0403a", "face": "S"},
  "b585b9cb-8b70": {"wall": "Sandstone", "shutters": "green", "door": "door", "face": "S", "balcony": true},
- "77225dd6-9d07": {"wall": "Tan plaster", "shutters": "brown"},
- "17496616-7bfe": {"wall": "Rubble stone", "shutters": "green"},
  "15a64ffa-4c4e": {"wall": "Rubble stone", "shutters": "green", "door": "shopArch", "face": "W"},
  "8928444e-de3f": {"wall": "Ochre plaster", "shutters": "brown", "door": "door", "base": "#8f8f8c", "face": "N"},
  "0e01472b-e550": {"wall": "Cream plaster", "shutters": "green", "door": "garage", "face": "S", "balcony": true},

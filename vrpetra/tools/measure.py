@@ -73,6 +73,10 @@ class Photo:
         img = cv2.resize(img, None, fx=k, fy=k, interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_LINEAR)
         self.img, (self.h, self.w) = img, img.shape[:2]
         self.f = LENS * max(self.w, self.h)
+        self.solve(noted, length, lean)
+
+    def solve(self, noted, length, lean=1):
+        """Where the wall stands in front of the camera."""
         u0, u1 = [(e / 100 - 0.5) * self.w / self.f for e in noted[:2]]
         q = noted[2] * lean                                         # the left end is q times as tall, so q times as near
         z1 = 1.0
