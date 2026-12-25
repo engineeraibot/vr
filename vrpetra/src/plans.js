@@ -97,7 +97,7 @@ export class FacadePlans {
         });
     }
 
-    // Size of each opening where it could be measured in the photo, in metres: { w, h, y: foot, over the street }
+    // Size of each opening where it could be measured in the photo, in metres: { w, h, y: foot over the street, if known }
     sizes(front) {
         if (!front.z) return null;
         return front.sizes ||= front.z.split('/').map((line, floor) => {
@@ -209,8 +209,8 @@ export class FacadePlans {
                 else h.y0 = y + (low ? 0.6 : kind === 'attic' ? 1.15 : 0.92);
                 if (floor && c === 'R') h.y1 = 2.05;
                 if (size) {
-                    if (h.y0 && !onGround) { h.y0 = Math.max(front.ground + size.y, g + 0.05); h.floor = Math.min(h.floor, h.y0); }
-                    h.y1 = size.h + (onGround ? Math.max(0, size.y) : 0);      // a car may hide the foot of a door
+                    if (h.y0 && !onGround && size.y !== undefined) { h.y0 = Math.max(front.ground + size.y, g + 0.05); h.floor = Math.min(h.floor, h.y0); }
+                    h.y1 = size.h + (onGround ? Math.max(0, size.y || 0) : 0);      // a car may hide the foot of a door
                 }
                 h.y1 += h.y0;
                 if (!real && (kind === 'door' || kind === 'portalWood')) { const v = 0.75 + r() * 0.5; h.tint = [v, v * (0.92 + r() * 0.1), v * 0.95]; }

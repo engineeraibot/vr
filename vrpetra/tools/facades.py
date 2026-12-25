@@ -187,7 +187,7 @@ def in_line(rows, front, length, real):
 
 def as_text(real):
     """Width, height and foot of each opening in centimetres, floor by floor."""
-    return '/'.join(' '.join(','.join(str(round(v * 100)) for v in z[1:]) if z else '-' for z in r) for r in real)
+    return '/'.join(' '.join(','.join(str(round(v * 100)) for v in z[1:] if v is not None) if z else '-' for z in r) for r in real)
 
 
 def watched():
@@ -222,9 +222,9 @@ def nearby():
                     if word == '.':
                         continue
                     kind, a, b, w, h, foot, leaf = MARK.fullmatch(word).groups()
-                    row += kind
+                    row += '.' * (kind[0] in 'LO' and row[-1:] == kind[0]) + kind       # two rows side by side stay apart
                     spots.append([float(k) / length for k in (a, b) if k])
-                    known.append((spots[-1][0], float(w), float(h), float(foot or 0)) if w else None)
+                    known.append((spots[-1][0], float(w), float(h), float(foot) if foot else None) if w else None)
                     if not rows and kind in DOORS:
                         leaves.append(leaf or '~')
                 rows.append(row or '.')

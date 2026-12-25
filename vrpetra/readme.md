@@ -10,8 +10,8 @@ pavements stand above the street behind a kerb.
 Fronts are modelled from photographs: which doors, windows, balconies and garages stand on each floor, and the wall
 and shutter colours, measured in the photo of each house. The width, height and place of about 3,800 doors and windows are measured in the
 photos too; the others have the usual size of their kind. Older houses are more worn, with damp at the foot of the wall. Most come from the
-photo the Catastro publishes of each property, some from the videos of Televisió de Petra, and some from an aerial photo that
-shows walls from the side. About 74% of the length of the street fronts follows such a photo or video. The rest copies a similar house nearby, because there is no photo, the photo
+photo the Catastro publishes of each property, some from the videos of Televisió de Petra, and some from aerial photos that
+show walls from the side. About 83% of the length of the street fronts follows such a photo or video. The rest copies a similar house nearby, because there is no photo, the photo
 shows another side, or it does not fit the house. That neighbour has a similar wall height, width and age. The houses
 around the main square, the church, the convent and the monument were modelled one by one.
 
@@ -111,7 +111,9 @@ keeps a photo of the Catastro that a video confirms, although it does not fit th
 each photo was worked out from its house, which tells what other walls it shows and where. The places are in metres. The
 letters are explained at the top of the file. Its second part was read from the IDEIB aerial photo of 2023, 15 cm per pixel. High
 things lean to the south and east in that photo, by 0.2 to 0.5 m per metre of height, so walls that face north or west show. It
-gives the doors and windows, but the colours of those walls are still guessed.
+gives the doors and windows, but the colours of those walls are still guessed. The third part comes from the photo of the
+town of October 2004, 6.6 cm per pixel, and the fourth from three original photos of the PNOA flight of March 2019, 18 cm per
+pixel. Those three were straightened wall by wall with the position of the camera, and corrected some walls of 2004.
 
 Some houses are missing from the plots of the map. `tools/numbers.json` gives the reference of 80 of them, worked out
 from the numbers of the houses on both sides (between 07 and 09 stands 08). If one of them looks wrong, delete its line.
@@ -170,7 +172,8 @@ python facades.py          (writes facades.json from readings.txt and videos.txt
 - Building parts, heights, floors, pavements, lamps and palms: 1:1000 city map, © Govern de les Illes Balears
   (ICGIB, www.icgib.org), 2004. Garden walls: BTIB 2021. Building years: its copy of the Catastro
 - Ground, roofs and tree heights: PNOA-LiDAR 2024, CC BY 4.0 scne.es.
-- Walls seen from the air: orthophoto 2023 of the Balearic Islands, ICGIB / IDEIB (www.icgib.org). No part of it is in the project.
+- Walls seen from the air: orthophoto 2023 of the Balearic Islands, and orthophoto of the
+  towns 2004, ICGIB / IDEIB (www.icgib.org), and photos of the 2019 flight, PNOA CC BY 4.0 scne.es. No part of them is in the project.
 - Aerial photo (colours of roofs, yards and streets, trees, fields; `data/aerial.jpg` is made from it): PNOA 2024,
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) scne.es
 - Terrain: MDT05, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) scne.es
