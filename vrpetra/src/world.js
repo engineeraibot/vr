@@ -58,6 +58,7 @@ export class World {
         this.streets = data.streets.map(s => ({ pts: toPoints(s.p), name: s.n || '', kind: s.k }));
         this.grid = new Map();
         this.decks = [];               // heights feet can stand on: (x, z) => y, or -Infinity where there is nothing
+        this.handmade = new Set();     // 'house/part/wall' of the walls that a module of their own finishes, from a photo
         for (const w of [...data.walls, ...(data.hedges || [])]) {
             const p = toPoints(w);
             for (let i = 0; i + 1 < p.length; i++) this.addLine(p[i][0], p[i][1], p[i + 1][0], p[i + 1][1]);
