@@ -20,7 +20,7 @@ export const WALLS = {
     'Ochre plaster': { mat: 'plaster', color: '#e3b988' },
     'Tan plaster': { mat: 'plaster', color: '#d9bfa6' },
     'Pink plaster': { mat: 'plaster', color: '#e8c5ae' },
-    'Grey cement': { mat: 'plaster', color: '#cfc5b9' },
+    'Grey cement': { mat: 'plaster', color: '#b3ada3' },
 };
 export const DOORS = ['door', 'persiana', 'portal', 'portalWood', 'garage', 'shop', 'glassDoor', 'shopArch'];
 export const SHUTTERS = Object.keys(PAINT);
@@ -189,7 +189,7 @@ export class Houses {
         const col = even(paint);
         const base = out[wall.mat];
         // Old houses are more worn than new or whitewashed ones; see weathered() in textures.js
-        const worn = Math.max(0.02, (b.y >= 1975 ? 0.25 : b.y >= 1945 ? 0.55 : 0.8) * (0.35 + 0.8 * rng(b.id + 'worn')()) * (own.wall ? 0.6 : 1) * (wall === WALLS['White plaster'] ? 0.6 : 1));
+        const worn = Math.max(0.02, (b.y >= 1975 ? 0.25 : b.y >= 1945 ? 0.55 : 0.8) * (0.35 + 0.8 * rng(b.id + 'worn')()) * (own.wall ? 0.6 : 1) * (wall === WALLS['White plaster'] ? 0.35 : 1));
         for (const k of ['stone', 'rubble', 'plaster']) out[k].worn = worn;
         const open = i => v.e[i] === 's' || v.e[i] === 'b';
 

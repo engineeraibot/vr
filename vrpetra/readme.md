@@ -67,6 +67,10 @@ wall, and the floors from the ground up, each from left to right. `/` separates 
 - Base: `-` none, `a` or `g` grey, `d` dark, `s` or `S` stone, `r` or `R` rubble, `t` tan, `c` cream, `w` white,
   `y` yellow, `p` pink
 
+The doors themselves are in `tools/doors.txt`: for each door letter of the ground floor, from left to right, its style,
+colour and size, such as `kb+` for a wide door of brown boards. The letters are explained at the top of that file.
+The pictures are drawn in `doors()` of `src/textures.js`, and the sizes are in `src/openings.js`.
+
 Then run `python tools/facades.py`, which writes `data/facades.json`.
 
 `tools/videos.txt` holds the fronts read from videos, in the same letters, with the direction each front faces after the

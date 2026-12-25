@@ -69,6 +69,8 @@ def main(folder):
             level = log.mean(1, keepdims=True)
             tint = log - level
             mid, tone = np.median(level), np.median(tint, 0)
+            if kind == 'g' and n == 0:              # the camera makes a grey wall as light as a white one
+                level, mid, tone, tint = level - 0.48, mid - 0.48, tone * 0.5, tint * 0.5
             log = mid + (level - mid).clip(-0.7, 0.7) * light + tone + (tint - tone) * hue
             print('wall' if n == 0 else 'shutters', kind, len(refs), code(np.exp(mid + tone)))
             for r, c in zip(refs, np.exp(log)):

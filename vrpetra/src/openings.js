@@ -11,7 +11,7 @@ const METAL = rgb('#8d9297'), IRON = rgb('#c9ccd0');
 // Paint of the shutters, shuttered doors and garage doors
 export const PAINT = {
     green: '#2f7a50', brown: '#6b452a', blue: '#8fa3bd', black: '#2e2d2b', white: '#eeebe2', natural: '#b0713c',
-    turquoise: '#5fa890', red: '#742c2b', grey: '#8d8b86', cream: '#d9c9a0',
+    turquoise: '#5fa890', red: '#6f3029', grey: '#8d8b86', cream: '#d9c9a0',
 };
 const paint = Object.fromEntries(Object.entries(PAINT).map(([k, v]) => [k, rgb(v)]));
 
@@ -47,6 +47,42 @@ export function opening(kind, s, y, shutters, room) {
     const colour = paint[shutters] || (paint[shutters] = rgb(shutters || PAINT.green));
     const tint = k.tint || (k.painted || kind === 'window' || kind === 'persiana' ? colour : WHITE);
     return { kind, a: s - w / 2, b: s + w / 2, y0: y, y1: y + k.h, d: k.d, rect, rise: Math.min(k.rise || 0, w / 2), colour, tint };
+}
+
+// The doors read from the photos (tools/doors.txt): the style gives the picture, the letter of readings.txt the size
+const STYLE = {
+    k: ['boards', 0.22], p: ['panelled', 0.25], s: ['modern', 0.3], t: ['footplate', 0.2], h: ['halfShutter', 0.1], l: ['persiana', 0.1],
+    v: ['glazed', 0.24], g: ['ironwork', 0.2], i: ['grille', 0.3], m: ['sheet', 0.12], c: ['ribbed', 0.14], r: ['roller', 0.16], x: ['sectional', 0.24], o: [null, 1.6],
+};
+const DYE = {
+    b: '#7a4b2b', k: '#3d332b', y: '#b8854a', q: '#948b7e', r: '#7a2d25', g: '#24734a', l: '#5a9c88', u: '#8299b3', c: '#cdbb95', w: '#e8e5dc',
+    i: '#b4b9bc', e: '#868c90', d: '#45494c',
+};
+const SIZE = { D: [1.15, 2.25], R: [1.25, 2.3], P: [1.45, 2.55, 0.72], A: [2.5, 2.8, 1.05], a: [1.35, 2.35], G: [2.45, 2.5], M: [2.6, 2.6], S: [2.4, 2.45] };
+const SAME = { b: 'byd', k: 'bd', g: 'gl', l: 'lg', y: 'yb', e: 'eud', u: 'ue', d: 'de' };      // shutters that this colour may stand for
+
+export const isShutter = code => 'hl'.includes(code[0]);
+
+// `letter` of the front, `code` of the door (style, colour, size), `house` { code, colour } of the shutters,
+// width of the place it stands in, and a random generator.
+export function door(letter, code, house, room, r) {
+    const [style, colour, size] = code, [w0, h0, rise = 0] = SIZE[letter], big = 'AGMS'.includes(letter);
+    const w = Math.min(w0 * (size === '+' ? big ? 1.3 : 1.4 : size === '-' ? big ? 0.76 : 0.8 : 1), room);
+    const h = h0 + (size === '+' ? 0.25 : 0) - (size === '-' && !big ? 0.1 : 0);
+    const [tile, d] = STYLE[style], single = w < 1.02 && !'rxi'.includes(style);
+    const full = style === 'l' ? [44, 26, 212, 256] : [1, 1, 255, 255];
+    const rect = tile ? tileRect(tile, full[0], full[1], single ? 128 : full[2], full[3]) : PLAIN;
+    let tint = isShutter(code) && (colour === '.' || (SAME[colour] || colour).includes(house.code)) ? house.colour : null;
+    if (!tint) {
+        const v = 0.88 + r() * 0.24, k = (r() - 0.5) * 0.07;
+        tint = rgb(DYE[colour] || DYE.b).map((c, i) => c * v * (1 + k * (1 - i)));
+        // pale tiles carry their own shade, so the wood of a painted colour is lifted a little
+        tint = tint.map(c => Math.min(1, c * 1.15));
+    }
+    return {
+        kind: isShutter(code) ? 'persiana' : style === 'o' ? 'porch' : big ? 'garage' : 'door',
+        a: -w / 2, b: w / 2, y0: 0, y1: h, d, rect, rise: Math.min(rise, w / 2), colour: tint, tint,
+    };
 }
 
 // One outside wall seen as a plane: s metres along it, y up, o metres outwards.
@@ -123,7 +159,7 @@ export class Facade {
 
     // The door or pane at the back of the opening: always drawn, it closes the hole.
     back(M, h, col) {
-        const [u0, u1, v0, v1] = h.rect, tint = KIND[h.kind].shaded ? col.map(k => k * 0.55) : h.tint;
+        const [u0, u1, v0, v1] = h.rect, tint = KIND[h.kind].shaded ? col.map(k => k * (h.kind === 'open' ? 0.16 : 0.3)) : h.tint;
         M.quad(this.at(h.a, h.y0, -h.d), this.at(h.b, h.y0, -h.d), this.at(h.b, h.y1, -h.d), this.at(h.a, h.y1, -h.d),
             [u0, v0], [u1, v0], [u1, v1], [u0, v1], tint);
     }

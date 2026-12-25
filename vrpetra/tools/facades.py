@@ -21,6 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 TO_VILLAGE = Transformer.from_crs(25831, '+proj=tmerc +lat_0=39.6143884 +lon_0=3.1121998 +ellps=GRS80', always_xy=True).transform
 EAVES = 5.35, 7.9, 10.7                # walls higher than this usually have 2, 3 and 4 floors (from the photos)
+DOORS = 'DRPAaGMS'
 FACES = dict(n=180, nw=225, w=270, sw=315, s=0, se=45, e=90, ne=135)      # direction of a wall whose front faces that way
 CENTRE, SQUARE = (33, -20), 46         # the square, where the houses were modelled one by one
 WIDTH = dict(zip('GMASOPaDRBLWwn', (2.2, 2.2, 2.0, 1.6, 1.5, 1.2, 1.2, 1.0, 1.0, 1.1, 1.0, 0.8, 0.7, 0.4)))   # narrowest, in metres
@@ -44,6 +45,20 @@ def readings():
             fronts = [[r[k] if k < len(r) else '' for r in rows] for k in range(parts)]
             out[ref] = {'pots': 'pots' in line[5:], 'style': wall + shutters + base, 'levels': len(rows), 'fronts': [tidy(f) for f in fronts]}
     return out
+
+
+def doors():
+    """{plot: [style, colour and size of each door, from left to right]}, see doors.txt."""
+    with open(os.path.join(HERE, 'doors.txt')) as f:
+        lines = [line.split('#')[0].split() for line in f]
+    return {line[0]: line[1:] for line in lines if line}
+
+
+def doors_of(rows, found):
+    """Takes the doors on the ground floor of a front from the list of its house."""
+    n = sum(c in DOORS for c in rows[0]) if rows else 0
+    mine = [found.pop(0) if found else '~' for _ in range(n)]
+    return ' '.join(mine) if set(mine) - {'~'} else None
 
 
 def watched():
@@ -242,7 +257,7 @@ def unlike(d, t, stretch):
 
 
 def main():
-    village, notes, (videos, sure) = Village(), readings(), watched()
+    village, notes, seen, (videos, sure) = Village(), readings(), doors(), watched()
     done, todo, styles, tones = [], [], {}, {}
     colours = load('tools', 'colours.json')              # measured in the photos, see colours.py
     count, doubtful = collections.Counter(), []
@@ -254,6 +269,8 @@ def main():
         groups, note = fronts(walls), notes.get(key)
         for g in groups:
             g['tall'] = village.wall_height(g['walls'])
+        found = list(seen.get(key, []))
+        leaves = {id(rows): doors_of(rows, found) for rows in note['fronts']} if note else {}
         year = village.buildings[walls[0][0]].get('y') or village.years.get(key)
         pairs = match(groups, note['fronts'], note['levels'], village.floors) if note else []
         doubts = [(g, key not in sure and (village.doubt(g, rows, note['levels']) or village.clash(walls, note['style']))) for g, rows in pairs]
@@ -272,7 +289,7 @@ def main():
             if not note:
                 note = {'style': style}
         for g, rows in pairs:
-            done.append({**g, 'tone': colours.get(key), 'year': year, 'pots': note['pots'], 'style': note['style'], 'rows': rows, 'floors': village.floors(g['walls'])})
+            done.append({**g, 'doors': leaves.get(id(rows)), 'tone': colours.get(key), 'year': year, 'pots': note['pots'], 'style': note['style'], 'rows': rows, 'floors': village.floors(g['walls'])})
         pairs = pairs + filmed
         count['front seen in a video'] += len(filmed)
         count['photo' if pairs else 'plot without photo' if len(key) == 14 and '-' not in key else 'no plot'] += 1
@@ -299,7 +316,9 @@ def main():
             count['walls left to the rules'] += 1
             continue
         used.append((d, t['mid']))
-        t.update(rows=d['rows'], style=t['style'] or d['style'], guess=True)
+        t.update(rows=d['rows'], style=t['style'] or d['style'], doors=d.get('doors'), guess=True)
+        if t['doors'] and t['style'][1] != d['style'][1]:             # shutters in the colour of this house
+            t['doors'] = ' '.join(k[0] + '.' + k[2:] if k[0] in 'hl' else k for k in t['doors'].split())
         for w in t['walls']:
             if w[0] not in styles:
                 styles[w[0]], tones[w[0]] = t['style'], d['tone']
@@ -310,6 +329,8 @@ def main():
              'e': [[w[0], w[1], w[2], round(at, 2)] for w, at in zip(g['walls'], g['at'])]}
         if g['tall']:
             f['h'] = round(g['tall'], 1)
+        if g.get('doors'):
+            f['d'] = g['doors']
         if g.get('guess'):
             f['g'] = 1
         if g.get('pots'):
