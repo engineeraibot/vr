@@ -34,7 +34,7 @@ export class FacadePlans {
             f.n = n;
             f.most = Math.max(...f.r.map(r => r.length));
             for (const [id, part, wall, at] of f.e) {
-                this.parts.set(id + '/' + part, f.w);
+                if (!f.g || !this.parts.has(id + '/' + part)) this.parts.set(id + '/' + part, f.w);
                 if (!f.g || !this.source.has(id)) this.source.set(id, f.g ? 'front copied from a similar house nearby' : 'front read from its photo');
                 this.walls.set(`${id}/${part}/${wall}`, { front: f, at });
             }
@@ -51,13 +51,24 @@ export class FacadePlans {
     // Wall, shutters and base of a house, or of one part of it.
     style(id, part) {
         const code = this.parts.get(id + '/' + part) || this.houses[id];
-        if (!code) return null;
+        return code ? this.look(id, code) : null;
+    }
+
+    // The same for one wall, if it has a front of its own that differs from the rest: the sides of a corner house are often
+    // not built or painted alike.
+    side(id, part, wall) {
+        const front = this.wall(id, part, wall)?.front;
+        if (!front || !front.k && front.w === this.houses[id] && front.w === this.parts.get(id + '/' + part)) return null;
+        return this.look(id, front.w, front.k);
+    }
+
+    look(id, code, own) {
         const walls = WALL[code[0]];
-        // A part with a front of its own does not take the colours measured on another front of the house.
         const st = { wall: walls[Math.floor(rng(id + 'w')() * walls.length)], shutters: SHUTTER[code[1]], tone: undefined, paint: undefined };
         if (BASE[code[2]]) st.base = BASE[code[2]];
         const [tone, paint] = this.tones[id] || [];
-        if (tone && code === this.houses[id]) st.tone = '#' + tone;
+        // A front of its own does not take the colours measured on another front of the house.
+        if (own || tone && code === this.houses[id]) st.tone = '#' + (own || tone);
         if (paint && code[1] === this.houses[id][1]) st.paint = '#' + paint;
         return st;
     }

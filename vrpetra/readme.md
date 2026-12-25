@@ -11,7 +11,7 @@ Fronts are modelled from photographs: which doors, windows, balconies and garage
 and shutter colours, measured in the photo of each house. The width, height and place of about 3,800 doors and windows are measured in the
 photos too; the others have the usual size of their kind. Older houses are more worn, with damp at the foot of the wall. Most come from the
 photo the Catastro publishes of each property, some from the videos of Televisió de Petra, and some from aerial photos that
-show walls from the side. About 79% of the length of the street fronts follows such a photo or video. The rest copies a similar house nearby, because there is no photo, the photo
+show walls from the side. About 84% of the length of the street fronts follows such a photo or video. The rest copies a similar house nearby, because there is no photo, the photo
 shows another side, or it does not fit the house. That neighbour has a similar wall height, width and age. The houses
 around the main square, the church, the convent and the monument were modelled one by one.
 
@@ -119,6 +119,9 @@ things lean to the south and east in that photo, by 0.2 to 0.5 m per metre of he
 gives the doors and windows, but the colours of those walls are still guessed. The third part comes from the photo of the
 town of October 2004, 6.6 cm per pixel, and the fourth from three original photos of the PNOA flight of March 2019, 18 cm per
 pixel. Those three were straightened wall by wall with the position of the camera, and corrected some walls of 2004.
+The fifth part comes from photos of the Catastro of plots without a home and of the sides of corner houses, straightened with the
+lines of the wall. There the style can be followed by a colon and the colour of that wall, as `sg-:d5b084`. `src/plans.js` gives
+each wall of a corner house its own material, colour and shutters when its front says so.
 
 Some houses are missing from the plots of the map. `tools/numbers.json` gives the reference of 80 of them, worked out
 from the numbers of the houses on both sides (between 07 and 09 stands 08). If one of them looks wrong, delete its line.

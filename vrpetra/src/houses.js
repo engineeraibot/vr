@@ -182,12 +182,21 @@ export class Houses {
         const P = v.pts, n = P.length, main = v === b.main;
         const r = rng(b.id + 'x' + b.v.indexOf(v));
         st = { ...st, ...this.plans.style(b.id, b.v.indexOf(v)), ...own };
-        const wall = v.s && !this.world.overrides[b.id] ? WALLS[r() < 0.5 ? 'Grey cement' : 'Rubble stone'] : WALLS[st.wall] || WALLS.Sandstone;
+        const shed = v.s && !this.world.overrides[b.id] && WALLS[r() < 0.5 ? 'Grey cement' : 'Rubble stone'];
+        const wall = shed || WALLS[st.wall] || WALLS.Sandstone;
         const shade = 0.9 + rng(b.id + 'x')() * 0.2;
         // the colour measured in the photo, unless the wall was changed in the editor or seen on the street
         const tone = !v.s && !own.wall && st.tone, paint = tone ? rgb(tone) : rgb(wall.color, shade);
         const col = even(paint);
         const base = out[wall.mat];
+        const part = b.v.indexOf(v);
+        // A wall with a look of its own, see side() in plans.js
+        const side = i => {
+            const s = !shed && !own.wall && !own.base && this.plans.side(b.id, part, i);
+            if (!s) return null;
+            const w = WALLS[s.wall];
+            return { wall: w, col: even(s.tone && !v.s ? rgb(s.tone) : rgb(w.color, shade)), base: s.base, st: { ...st, ...s } };
+        };
         // Old houses are more worn than new or whitewashed ones; see weathered() in textures.js
         const worn = Math.max(0.02, (b.y >= 1975 ? 0.25 : b.y >= 1945 ? 0.55 : 0.8) * (0.35 + 0.8 * rng(b.id + 'worn')()) * (own.wall ? 0.6 : 1) * (wall === WALLS['White plaster'] ? 0.35 : 1));
         for (const k of ['stone', 'rubble', 'plaster']) out[k].worn = worn;
@@ -234,14 +243,12 @@ export class Houses {
 
         const [doorPart, doorWall] = this.doorEdge(b, st.face), door = doorPart === v ? doorWall : -1;
         // How the top of a wall ends in the photo of the house (see tools/places.txt), when its roof was not changed
-        const part = b.v.indexOf(v), rim = i => own.roof || own.floors ? null : this.plans.wall(b.id, part, i)?.front.t;
+        const rim = i => own.roof || own.floors ? null : this.plans.wall(b.id, part, i)?.front.t;
         // Height of the painted or stone band: measured for many houses, else about a metre
-        const foot = i => st.base ? Math.min(1.7, (!own.base && this.plans.wall(b.id, part, i)?.front.s || 10) / 10) : 0.55;
-        const size = { plaster: 3, rubble: 3.4, stone: 4 }, s = size[wall.mat];
-        const foundation = st.base && (BASES[st.base] || { mat: 'plaster', color: st.base });
+        const foot = (i, base) => base ? Math.min(1.7, (!own.base && this.plans.wall(b.id, part, i)?.front.s || 10) / 10) : 0.55;
+        const size = { plaster: 3, rubble: 3.4, stone: 4 }, usually = { wall, col, base: st.base, st };
         // frames: sandstone on stone walls, sandstone, cement or whitewash on plastered ones
-        const frame = even(rgb(wall.mat !== 'plaster' || shade > 1.03 ? '#e4d3b8' : shade > 0.965 ? '#d8d2c6' : '#eee8dc'));
-        const toothed = wall.mat !== 'plaster' && !(b.y >= 1960);
+        const frames = mat => even(rgb(mat !== 'plaster' || shade > 1.03 ? '#e4d3b8' : shade > 0.965 ? '#d8d2c6' : '#eee8dc'));
         const ridge = [];                            // where the walls cross the ridge of the roof
         const detailed = b.c && !v.s;
         for (let i = 0; i < n; i++) {
@@ -250,19 +257,21 @@ export class Houses {
             const cross = !flat && a * c < -1e-4 ? l * a / (a - c) : 0;
             if (cross) ridge.push([p[0] + (q[0] - p[0]) * cross / l, p[1] + (q[1] - p[1]) * cross / l]);
             if (v.e[i] === 'x' || l < 0.02) continue;
+            const face = side(i) || usually, { col, wall: { mat } } = face, s = size[mat];
+            const foundation = face.base && (BASES[face.base] || { mat: 'plaster', color: face.base });
             const over = flat && rim(i) === 'r' ? 0.06 : parapet;      // a balustrade takes the place of the parapet
-            const F = new Facade(p, q, (x, z) => W.height(x, z), foot(i), k => roofY(k) + over, cross);
+            const F = new Facade(p, q, (x, z) => W.height(x, z), foot(i, face.base), k => roofY(k) + over, cross);
             (v.tops ||= [])[i] = [roofY(p) + over, roofY(q) + over];
-            const holes = detailed && open(i) && (v.e[i] === 's' ? l > 1.9 : l > 3.2) ? this.openings(b, v, st, floors, i, F, H, g0, i === door, out) : [];
+            const holes = detailed && open(i) && (v.e[i] === 's' ? l > 1.9 : l > 3.2) ? this.openings(b, v, face.st, floors, i, F, H, g0, i === door, out) : [];
             // Party walls too start at the ground: the map leaves slits between some houses.
             // A darker band at the foot of the others: rising damp and dust.
             const band = detailed && v.e[i] !== 'p';
-            F.wall(base, foundation ? out[foundation.mat] : base, low, s, foundation ? size[foundation.mat] : s, col,
+            F.wall(out[mat], foundation ? out[foundation.mat] : out[mat], low, s, foundation ? size[foundation.mat] : s, col,
                 band ? foundation ? even(rgb(foundation.color, shade)) : col : null, holes);
             for (const h of holes) {
                 if (h.y0 < g0 + 1.4) out.taken.push({ wall: p, x0: h.a, x1: h.b });
                 F.back(out.openings, h, col);
-                F.detail(out.sills, out.leaves, h, col, r, frame, toothed);
+                F.detail(out.sills, out.leaves, h, col, r, frames(mat), mat !== 'plaster' && !(b.y >= 1960));
             }
         }
 
