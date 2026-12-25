@@ -63,6 +63,20 @@ def doors_of(rows, found):
     return ' '.join(mine) if set(mine) - {'~'} else None
 
 
+def balconies():
+    """{plot: [railing and form of each balcony, terrace and porch, from left to right]}, see balconies.txt."""
+    with open(os.path.join(HERE, 'balconies.txt')) as f:
+        lines = [line.split('#')[0].split() for line in f]
+    return {line[0]: line[1:] for line in lines if line}
+
+
+def balconies_of(rows, found):
+    """Takes the balconies of a front from the list of its house."""
+    n = sum(len(re.findall('B|L+|O+', r)) for r in rows or [])
+    mine = [found.pop(0) for _ in range(min(n, len(found)))]
+    return ' '.join(mine) if n and len(mine) == n else None
+
+
 def windows():
     """{plot: [(rows of marks, framed or not) for each front that was read]}, see windows.txt."""
     out = {}
@@ -281,7 +295,7 @@ def unlike(d, t, stretch):
 
 
 def main():
-    village, notes, seen, panes, (videos, sure) = Village(), readings(), doors(), windows(), watched()
+    village, notes, seen, panes, rails, (videos, sure) = Village(), readings(), doors(), windows(), balconies(), watched()
     done, todo, styles, tones = [], [], {}, {}
     colours = load('tools', 'colours.json')              # measured in the photos, see colours.py
     count, doubtful = collections.Counter(), []
@@ -295,6 +309,8 @@ def main():
             g['tall'] = village.wall_height(g['walls'])
         found = list(seen.get(key, []))
         leaves = {id(rows): doors_of(rows, found) for rows in note['fronts']} if note else {}
+        out_there = list(rails.get(key, []))
+        rail = {id(rows): balconies_of(rows, out_there) for rows in note['fronts']} if note else {}
         glass = {id(rows): windows_of(rows, w) for rows, w in zip([f for f in note['fronts'] if f], panes.get(key, []))} if note else {}
         year = village.buildings[walls[0][0]].get('y') or village.years.get(key)
         pairs = match(groups, note['fronts'], note['levels'], village.floors) if note else []
@@ -314,7 +330,7 @@ def main():
             if not note:
                 note = {'style': style}
         for g, rows in pairs:
-            done.append({**g, 'doors': leaves.get(id(rows)), 'panes': glass.get(id(rows)), 'tone': colours.get(key), 'year': year, 'pots': note['pots'], 'style': note['style'], 'rows': rows, 'floors': village.floors(g['walls'])})
+            done.append({**g, 'doors': leaves.get(id(rows)), 'panes': glass.get(id(rows)), 'rails': rail.get(id(rows)), 'tone': colours.get(key), 'year': year, 'pots': note['pots'], 'style': note['style'], 'rows': rows, 'floors': village.floors(g['walls'])})
         pairs = pairs + filmed
         count['front seen in a video'] += len(filmed)
         count['photo' if pairs else 'plot without photo' if len(key) == 14 and '-' not in key else 'no plot'] += 1
@@ -341,7 +357,7 @@ def main():
             count['walls left to the rules'] += 1
             continue
         used.append((d, t['mid']))
-        t.update(rows=d['rows'], style=t['style'] or d['style'], doors=d.get('doors'), panes=d.get('panes'), guess=True)
+        t.update(rows=d['rows'], style=t['style'] or d['style'], doors=d.get('doors'), panes=d.get('panes'), rails=d.get('rails'), guess=True)
         if t['doors'] and t['style'][1] != d['style'][1]:             # shutters in the colour of this house
             t['doors'] = ' '.join(k[0] + '.' + k[2:] if k[0] in 'hl' else k for k in t['doors'].split())
         for w in t['walls']:
@@ -356,6 +372,8 @@ def main():
             f['h'] = round(g['tall'], 1)
         if g.get('doors'):
             f['d'] = g['doors']
+        if g.get('rails'):
+            f['b'] = g['rails']
         if g.get('panes'):
             f['x'], f['m'] = g['panes']
         if g.get('guess'):

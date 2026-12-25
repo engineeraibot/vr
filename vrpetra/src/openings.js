@@ -33,10 +33,12 @@ const KIND = {
     glass: { w: 0.95, h: 1.15, d: 0.18, rect: GLASS },
     open: { w: 2.3, h: 1.5, d: 0.9, rect: PLAIN, shaded: true },
     porch: { w: 2.4, h: 2.45, d: 1.2, rect: PLAIN, shaded: true },
+    terrace: { w: 3, h: 2.4, d: 1.3, rect: PLAIN },
     shop: { w: 2.7, h: 2.4, d: 0.2, rect: tileRect('shop', 22, 30, 234, 256) },
     shopArch: { w: 2.7, h: 2.6, d: 0.3, rect: tileRect('shop', 22, 30, 234, 256), rise: 0.65 },
 };
 const ARC = 12;
+const TAN = rgb('#d8bf8e').map(v => v / 0.83);          // colour of the plain tile
 
 // An opening of `kind` centred `s` metres along the wall with its foot at height `y`.
 export function opening(kind, s, y, shutters, room) {
@@ -104,6 +106,15 @@ export function pane(letter, mark, house, room, r) {
     const frame = t < wood ? [0.42, 0.24, 0.13] : t < wood + 0.12 ? [0.2, 0.21, 0.22] : [0.92, 0.92, 0.9];
     const tint = kind === 'window' ? house.colour : state === 'g' || state === 'o' || state === 'a' ? frame : state === 'x' ? [0.8, 0.95, 1.5] : state === 'r' ? [0.75, 0.74, 0.7] : WHITE;
     return { kind, a: -w / 2, b: w / 2, y0: 0, y1: h, d, rect, rise: state === 'a' || size === '0' ? w / 2 : 0, round: size === '0', sill, colour: house.colour, tint };
+}
+
+// A terrace, porch or open gallery set into the house, from s0 to s1 along the wall. `doors` are the places of the
+// shuttered doors on its back wall.
+export function terrace(s0, s1, h, d, arch, doors, colour) {
+    return {
+        kind: 'terrace', a: s0, b: s1, y0: 0, y1: h, d, rect: PLAIN, rise: arch ? Math.min(0.75, (s1 - s0) * 0.32) : 0,
+        shade: 0.28 + 0.34 / Math.max(1, d), doors, colour, tint: WHITE,
+    };
 }
 
 // One outside wall seen as a plane: s metres along it, y up, o metres outwards.
@@ -183,7 +194,7 @@ export class Facade {
 
     // The door or pane at the back of the opening: always drawn, it closes the hole.
     back(M, h, col) {
-        const [u0, u1, v0, v1] = h.rect, tint = KIND[h.kind].shaded ? col.map(k => k * (h.kind === 'open' ? 0.16 : 0.3)) : h.tint;
+        const [u0, u1, v0, v1] = h.rect, tint = h.kind === 'terrace' ? col.map((k, i) => k * h.shade / TAN[i]) : KIND[h.kind].shaded ? col.map(k => k * (h.kind === 'open' ? 0.16 : 0.3)) : h.tint;
         M.quad(this.at(h.a, h.y0, -h.d), this.at(h.b, h.y0, -h.d), this.at(h.b, h.y1, -h.d), this.at(h.a, h.y1, -h.d),
             [u0, v0], [u1, v0], [u1, v1], [u0, v1], tint);
     }
@@ -200,6 +211,18 @@ export class Facade {
         if (arched) this.arc(h, (s, y, t, z) => face(at(s, y, -d), at(t, z, -d), at(t, z, 0), at(s, y, 0), 0.4, d));
         else face(at(a, y1, -d), at(b, y1, -d), at(b, y1, 0), at(a, y1, 0), b - a, d);
 
+        if (h.kind === 'terrace') {
+            const t = tileRect('persiana', 44, 26, 212, 256), top = Math.min(y1 - 0.12, y0 + 2.15), o = -d + 0.03;
+            if (top - y0 > 1.7) for (const s of h.doors) {
+                M.quad(at(s - 0.6, y0 + 0.02, o), at(s + 0.6, y0 + 0.02, o), at(s + 0.6, top, o), at(s - 0.6, top, o),
+                    [t[0], t[2]], [t[1], t[2]], [t[1], t[3]], [t[0], t[3]], h.colour.map(c => c * 0.8));
+            }
+            const n = arched ? 1 : Math.max(1, Math.round((b - a) / (y1 - y0 < 1.3 ? 1.7 : 2.9)));
+            for (let i = 1; i < n; i++) {
+                const s = a + (b - a) * i / n;
+                this.block(S, s - 0.12, s + 0.12, y0, y1, -0.03, inner, -0.27);
+            }
+        }
         if (h.round) return;
         const window = ['window', 'pane', 'glass'].includes(h.kind);
         if (window && !(h.plain && b - a < 0.6)) this.block(S, a - 0.1, b + 0.1, y0 - 0.07, y0, h.plain ? 0.06 : 0.12, h.plain ? inner : STONE);
@@ -269,30 +292,55 @@ export class Facade {
         M.quad(T[0], T[1], T[2], T[3], [u0, v0], [u1, v0], [u1, v1], [u0, v1], colour);
     }
 
-    // Balcony: stone floor, iron bars and a hand rail.
-    balcony(S, M, s, y, w, d) {
-        const at = this.at, h = 0.98;
+    // Balcony: stone floor and a railing around it.
+    balcony(S, M, s, y, w, d, style = 'i', col = STONE) {
         this.block(S, s - w / 2 - 0.06, s + w / 2 + 0.06, y - 0.15, y, d + 0.06, STONE);
         const corbels = Math.max(1, Math.round(w * 0.72 / 1.6));
-        for (let i = 0; i <= corbels; i++) {
+        if (style !== 'm' && style !== 'g') for (let i = 0; i <= corbels; i++) {
             const k = s + (i / corbels - 0.5) * w * 0.72;
             this.block(S, k - 0.07, k + 0.07, y - 0.42, y - 0.15, d * 0.55, STONE);
         }
-        const [u0, u1, v0, v1] = tileRect('railing', 1, 1, 255, 255);
-        const side = (A, B, f) => {
-            const up = v => [v[0], v[1] + h, v[2]], U = u0 + (u1 - u0) * f;
-            M.quad(A, B, up(B), up(A), [u0, v0], [U, v0], [U, v1], [u0, v1], WHITE);
-            M.quad(B, A, up(A), up(B), [U, v0], [u0, v0], [u0, v1], [U, v1], WHITE);
+        this.railing(S, M, s - w / 2, s + w / 2, y, d, 0, 0.98, style, col);
+    }
+
+    // Railing at `d` metres from the wall, with its two sides back to `back` when that is another place.
+    railing(S, M, a, b, y, d, back, h, style, col) {
+        const at = this.at, w = b - a, sides = back !== d;
+        if (style === 'n') return;
+        if (style === 'm') {
+            const c = col.map(v => v * 0.97);
+            this.block(S, a, b, y, y + h, d, c, d - 0.12);
+            if (sides) for (const s of [a, b - 0.12]) this.block(S, s, s + 0.12, y, y + h, d - 0.12, c, back);
+            return;
+        }
+        const stone = style === 's', low = stone ? 0.12 : 0, high = stone ? h - 0.12 : h;
+        const [u0, u1, v0, v1] = tileRect({ i: 'railing', w: 'paleRailing', s: 'balusters', g: 'glassRailing' }[style], 1, 1, 255, 255);
+        const side = (A, B, f, c = WHITE) => {
+            const up = (v, k) => [v[0], v[1] + k, v[2]], U = u0 + (u1 - u0) * f;
+            M.quad(up(A, low), up(B, low), up(B, high), up(A, high), [u0, v0], [U, v0], [U, v1], [u0, v1], c);
+            M.quad(up(B, low), up(A, low), up(A, high), up(B, high), [U, v0], [u0, v0], [u0, v1], [U, v1], c);
         };
-        const a = s - w / 2, b = s + w / 2;
-        const n = Math.max(2, Math.round(w / 1.05));
-        for (let i = 0; i < n; i++) side(at(a + w * i / n, y, d), at(a + w * (i + 1) / n, y, d), 0.6);
-        side(at(a, y, 0), at(a, y, d), 0.4);
-        side(at(b, y, d), at(b, y, 0), 0.4);
-        const iron = [0.08, 0.08, 0.085];
+        if (stone) {
+            const n = Math.max(1, Math.round(w / 1.0)), pale = STONE.map(v => Math.min(1, v * 1.12));
+            for (const [z0, z1] of [[0, low], [high, h]]) {
+                this.block(S, a - 0.02, b + 0.02, y + z0, y + z1, d + 0.02, STONE, d - 0.18);
+                if (sides) for (const s of [a - 0.02, b - 0.16]) this.block(S, s, s + 0.18, y + z0, y + z1, d - 0.18, STONE, back);
+            }
+            for (let i = 0; i < n; i++) for (const o of [d - 0.04, d - 0.12]) side(at(a + w * i / n, y, o), at(a + w * (i + 1) / n, y, o), 1, pale);
+            for (const s of [a, b - 0.16]) this.block(S, s, s + 0.16, y + low, y + high, d, STONE, d - 0.16);
+            if (sides) for (const s of [a + 0.07, b - 0.07]) side(at(s, y, back), at(s, y, d - 0.16), Math.min(1, Math.max(0.2, Math.round((d - 0.16 - back) * 5) / 5)), pale);
+            return;
+        }
+        const n = Math.max(1, Math.round(w / 1.05));
+        for (let i = 0; i < n; i++) side(at(a + w * i / n, y, d), at(a + w * (i + 1) / n, y, d), style === 'g' ? 1 : 0.6);
+        if (sides) {
+            side(at(a, y, back), at(a, y, d), 0.4);
+            side(at(b, y, d), at(b, y, back), 0.4);
+        }
+        const metal = style === 'i' ? [0.08, 0.08, 0.085] : [0.75, 0.75, 0.73];
         const rail = (s0, s1, o0, o1) => {
             const y0 = y + h, y1 = y + h + 0.04, p = PLAIN, t = [p[0], p[2]];
-            const f = (A, B, C, D) => M.quad(A, B, C, D, t, t, t, t, iron);
+            const f = (A, B, C, D) => M.quad(A, B, C, D, t, t, t, t, metal);
             f(at(s0, y1, o1), at(s1, y1, o1), at(s1, y1, o0), at(s0, y1, o0));
             f(at(s0, y0, o1), at(s1, y0, o1), at(s1, y1, o1), at(s0, y1, o1));
             f(at(s1, y0, o0), at(s0, y0, o0), at(s0, y1, o0), at(s1, y1, o0));
@@ -300,7 +348,26 @@ export class Facade {
             f(at(s1, y0, o1), at(s1, y0, o0), at(s1, y1, o0), at(s1, y1, o1));
         };
         rail(a - 0.02, b + 0.02, d - 0.025, d + 0.025);
-        rail(a - 0.025, a + 0.025, 0, d);
-        rail(b - 0.025, b + 0.025, 0, d);
+        if (sides) {
+            rail(a - 0.025, a + 0.025, back, d);
+            rail(b - 0.025, b + 0.025, back, d);
+        }
+    }
+
+    // A closed balcony: a parapet or balusters below, windows all around and a small roof.
+    gallery(S, M, a, b, y, d, h, style, col) {
+        const at = this.at, sill = 0.95, [u0, u1, v0, v1] = GLASS, dark = [0.3, 0.2, 0.14], c = style === 's' ? STONE : [0.75, 0.75, 0.73];
+        this.block(S, a - 0.06, b + 0.06, y - 0.16, y, d + 0.06, STONE);
+        this.block(S, a, b, y, y + sill, d - 0.13, col.map(v => v * 0.9));
+        this.railing(S, M, a, b, y, d, 0, sill, style === 's' ? 's' : 'm', col);
+        const pane = (A, B) => {
+            const up = (v, k) => [v[0], v[1] + k, v[2]];
+            M.quad(up(A, sill), up(B, sill), up(B, h - 0.14), up(A, h - 0.14), [u0, v0], [u1, v0], [u1, v1], [u0, v1], style === 's' ? c : dark);
+        };
+        const n = Math.max(2, Math.round((b - a) / 0.95));
+        for (let i = 0; i < n; i++) pane(at(a + (b - a) * i / n, y, d - 0.05), at(a + (b - a) * (i + 1) / n, y, d - 0.05));
+        pane(at(a, y, 0), at(a, y, d - 0.05));
+        pane(at(b, y, d - 0.05), at(b, y, 0));
+        this.block(S, a - 0.08, b + 0.08, y + h - 0.14, y + h, d + 0.08, STONE);
     }
 }

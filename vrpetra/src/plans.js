@@ -4,7 +4,7 @@
 //   P arched wooden door     A arched garage     a arched iron gate    G painted garage     M metal garage
 //   S shop window or glazed door   B balcony with a door   L doors on a long balcony   O open loggia or porch   . wall
 import { rgb } from './build.js';
-import { PAINT, door as realDoor, opening, pane, paneWidth } from './openings.js';
+import { PAINT, door as realDoor, opening, pane, paneWidth, terrace } from './openings.js';
 import { rng } from './world.js';
 
 const WALL = {
@@ -18,7 +18,7 @@ const KIND = {
     1: { W: 'window', w: 'glass', n: 'attic', D: 'window', R: 'persiana', P: 'glass', A: 'open', a: 'glass', G: 'open', M: 'open', S: 'glass', B: 'persiana', L: 'persiana', O: 'open' },
 };
 const WIDE = 'GMASO';                       // these take more of the front than a window
-const STEP = rgb('#d9c8a2');
+const STEP = rgb('#d9c8a2'), STONE = rgb('#e8dac2');
 
 export class FacadePlans {
     constructor(world) {
@@ -76,7 +76,8 @@ export class FacadePlans {
         }
         if (front.h) top = front.h - 0.25;             // measured, from the street to the edge of the roof
         front.ground = sum / all;
-        const rows = front.r.length, low = rows > 1 && !/[^wnO.]/.test(front.r[rows - 1]);
+        const rows = front.r.length, low = rows > 1 && !/[^wnO.]/.test(front.r[rows - 1])
+            && !(front.r[rows - 1].includes('O') && /^[iswg]r/.test(front.b?.split(' ').pop()));       // a terrace with a railing is a whole floor
         front.step = Math.min(3.4, Math.max(2.5, top / (rows - (low ? 0.35 : 0))));
         front.low = low;
     }
@@ -94,6 +95,28 @@ export class FacadePlans {
         }
     }
 
+    // A terrace, porch or gallery from s0 to s1 along the wall `F`, see balconies.txt.
+    wide(list, extra, { F, front, floor, rail, c, n, colour, s0, s1 }) {
+        const a = Math.max(0.16, s0 + 0.12), b = Math.min(F.l - 0.16, s1 - 0.12), w = b - a;
+        if (w < 0.8) return;
+        const y = front.ground + floor * front.step + 0.1, low = front.low && floor === front.r.length - 1;
+        if (rail[1] === 'c') return void extra.push({ a, b, y0: y, rail });
+        const [style, , arch] = rail, up = !floor || style !== 'n' && style !== 'm' ? 0 : low ? 0.6 : 0.9;       // height of the wall below it
+        const h = low ? 1.7 - up : Math.min(2.55, front.step - 0.45) - up, bays = arch ? Math.max(1, Math.round(w / 2.7)) : 1;
+        for (let i = 0; i < bays; i++) {
+            const p = a + w * i / bays + (i ? 0.16 : 0), q = a + w * (i + 1) / bays - (i < bays - 1 ? 0.16 : 0), m = (p + q) / 2;
+            const count = c === 'O' ? 1 : Math.max(1, Math.round(n / bays)), doors = [];
+            for (let k = 0; k < count && !low && !up; k++) if (q - p > count * 1.25) doors.push(p + (q - p) * (k + 0.5) / count);
+            const t = terrace(p, q, h, !floor ? 1.4 : low ? 0.9 : 1.2, arch, doors, colour);
+            t.y0 = floor ? y + up : Math.max(F.ground(p), F.ground(q)) + 0.06;
+            t.y1 = t.y0 + h;
+            t.floor = floor ? y : undefined;
+            t.rail = up ? 'n' : rail;
+            t.plain = front.m === 0;
+            list.push(t);
+        }
+    }
+
     // The openings of the wall `F`, which is a piece of `front` starting `at` metres from its left end.
     openings({ front, at }, F, st, door, isFront, out) {
         if (front.step === undefined) this.measure(front);
@@ -101,16 +124,27 @@ export class FacadePlans {
         const doors = front.d ? front.d.split(' ') : [];        // one for each door of the ground floor
         const shutters = { code: front.w[1], colour: rgb(st.paint || PAINT[st.shutters] || st.shutters || PAINT.green) };
         const panes = front.x === undefined ? null : front.x.split('/').map(k => k.match(/\d[a-z]?/g) || []);      // one for each window
+        const rails = front.b ? front.b.split(' ') : [], extra = [];             // one for each balcony, row of L and row of O
         front.r.forEach((row, floor) => {
             const marks = [...row].map(c => panes && 'Wwn'.includes(c) ? panes[floor].shift() : null);
             const share = [...row].map((c, i) => marks[i] ? 0.45 + 0.55 * paneWidth(marks[i]) : WIDE.includes(c) ? 1.5 : c === '.' ? 0.8 : 1);
             const total = share.reduce((a, b) => a + b, 0), unit = front.l / total;
-            let x = 0, run = null;
+            let x = 0, run = null, rail = null;
             [...row].forEach((c, i) => {
                 const mid = (x + share[i] / 2) * unit - at;
                 // an empty place beside it leaves more room
                 const room = unit * (share[i] + (row[i - 1] === '.' ? 0.5 : 0) + (row[i + 1] === '.' ? 0.5 : 0)) - 0.3;
+                const from = x;
                 x += share[i];
+                if (c === 'B' || 'LO'.includes(c) && row[i - 1] !== c) rail = rails.shift() || null;
+                if (rail && 'BLO'.includes(c) && 'rc'.includes(rail[1])) {
+                    // set into the house, or closed with windows: one wide opening for the whole row
+                    if (c !== 'B' && row[i - 1] === c) return;
+                    let k = i + 1, to = x;
+                    while (c !== 'B' && row[k] === c) to += share[k++];
+                    this.wide(list, extra, { F, front, floor, rail, c, n: k - i, colour: shutters.colour, s0: from * unit - at, s1: to * unit - at });
+                    return;
+                }
                 const code = !floor && 'DRPAaGMS'.includes(c) ? doors.shift() : null;
                 if (c !== 'L') run = null;
                 if (c === '.' || mid < 0 || mid > F.l) return;
@@ -140,26 +174,33 @@ export class FacadePlans {
                 if (kind === 'open' && !low && (front.n % 2) && w > 0.7) h.rise = Math.min(0.5, w);
                 if (floor && 'BL'.includes(c)) {
                     h.balcony = c;
-                    if (c === 'L') { if (!run) runs.push(run = { a: h, b: h, y: h.y0, unit }); run.b = h; }
+                    h.rail = rail;
+                    if (rail?.[2] === 'a') h.rise = (h.b - h.a) / 2;
+                    if (c === 'L') { if (!run) runs.push(run = { a: h, b: h, y: h.y0, unit, rail }); run.b = h; }
                 }
                 list.push(h);
             });
         });
-        const holes = F.fit(list);
+        const holes = F.fit(list), body = st.tone ? rgb(st.tone) : STONE;
         for (const h of holes) {
-            const s = (h.a + h.b) / 2;
-            if (h.balcony === 'B') {
+            const s = (h.a + h.b) / 2, [style, form] = h.rail || 'ip';
+            if (h.balcony && form === 'f') {
+                if (style !== 'n') F.railing(out.sills, out.leaves, h.a - 0.04, h.b + 0.04, h.y0, 0.07, 0, 0.95, style, STONE);
+            } else if (h.balcony === 'B') {
                 const w = Math.min(h.b - h.a + 1.1, 2 * s - 0.1, 2 * (F.l - s) - 0.1);
-                if (w > 1) F.balcony(out.sills, out.leaves, s, h.y0, w, 0.8);
+                if (w > 1) F.balcony(out.sills, out.leaves, s, h.y0, w, 0.8, style, body);
             } else if (['door', 'persiana', 'glassDoor'].includes(h.kind) && !h.balcony && h.y0 < front.ground + 1.8) {
                 F.block(out.sills, h.a - 0.08, h.b + 0.08, h.y0 - 0.5, h.y0, 0.28, STEP);
+            } else if (h.kind === 'terrace' && h.rail[0] !== 'n') {
+                F.railing(out.sills, out.leaves, h.a, h.b, h.y0, -0.04, -0.04, Math.min(0.98, (h.y1 - h.y0) * 0.55), h.rail[0], STONE);
             }
         }
+        for (const g of extra) F.gallery(out.sills, out.leaves, g.a, g.b, g.y0, 0.75, Math.min(2.45, F.top((g.a + g.b) / 2) - g.y0 - 0.1), g.rail[0], body);
         if (front.p) this.pots(F, holes, r, out);
-        for (const { a, b, y, unit } of runs) {
-            if (!holes.includes(a) && !holes.includes(b)) continue;
+        for (const { a, b, y, unit, rail } of runs) {
+            if (!holes.includes(a) && !holes.includes(b) || rail?.[1] === 'f') continue;
             const s0 = Math.max(0.05, a.a - unit * 0.3), s1 = Math.min(F.l - 0.05, b.b + unit * 0.3);
-            if (s1 - s0 > 1) F.balcony(out.sills, out.leaves, (s0 + s1) / 2, y, s1 - s0, 1.0);
+            if (s1 - s0 > 1) F.balcony(out.sills, out.leaves, (s0 + s1) / 2, y, s1 - s0, 1.0, rail?.[0], body);
         }
         return holes;
     }

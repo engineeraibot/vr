@@ -75,6 +75,9 @@ The windows are in `tools/windows.txt`: one mark for each `W`, `w` and `n`, with
 window with open shutters, and whether the openings of the house have a frame. When the letters of a front change, its line
 there has to change too, or its windows go back to the usual size. Sizes are in `PANE` of `src/openings.js`.
 
+Balconies, terraces and porches are in `tools/balconies.txt`: one word for each `B`, each row of `L` and each row of `O`,
+such as `sr` for a terrace set into the house with stone balusters.
+
 Then run `python tools/facades.py`, which writes `data/facades.json`.
 
 `tools/videos.txt` holds the fronts read from videos, in the same letters, with the direction each front faces after the
