@@ -8,10 +8,11 @@ Doors and windows are cut into the walls, with frames, sills and solid shutters.
 pavements stand above the street behind a kerb.
 
 Fronts are modelled from photographs: which doors, windows, balconies and garages stand on each floor, and the wall
-and shutter colours, measured in the photo of each house. Older houses are more worn, with damp at the foot of the wall. Most come from the photo the Catastro publishes of each property. About 60% of the length of the
-street fronts follows such a photo. The rest copies a similar house nearby, because there is no photo, the photo
-shows another side, or it does not fit the house. That neighbour has a similar wall height, width and age. The houses around the main square, the church, the convent and the
-monument were modelled one by one.
+and shutter colours, measured in the photo of each house. Older houses are more worn, with damp at the foot of the wall. Most come from the
+photo the Catastro publishes of each property, some from the videos of Televisió de Petra. About 70% of the length of the
+street fronts follows such a photo or video. The rest copies a similar house nearby, because there is no photo, the photo
+shows another side, or it does not fit the house. That neighbour has a similar wall height, width and age. The houses
+around the main square, the church, the convent and the monument were modelled one by one.
 
 ## Run
 
@@ -68,6 +69,10 @@ wall, and the floors from the ground up, each from left to right. `/` separates 
 
 Then run `python tools/facades.py`, which writes `data/facades.json`.
 
+`tools/videos.txt` holds the fronts read from videos, in the same letters, with the direction each front faces after the
+reference (`n`, `ne`, `e` and so on). They go before the photo of the Catastro. A line with only a reference and `ok`
+keeps a photo of the Catastro that a video confirms, although it does not fit the measured height or the colours.
+
 Some houses are missing from the plots of the map. `tools/numbers.json` gives the reference of 80 of them, worked out
 from the numbers of the houses on both sides (between 07 and 09 stands 08). If one of them looks wrong, delete its line.
 `tools/plots.json` holds the outline and reference of 98 more plots, traced from the town plan and numbered in the same way.
@@ -97,7 +102,7 @@ cd vrpetra/tools
 python fetch_data.py       (streets and names, to tools/cache)
 python fetch_official.py   (building heights, aerial photo, terrain, walls, trees, building years)
 python build_data.py       (writes petra.json, ground.png, kerb.png and aerial.jpg in data/)
-python facades.py          (writes facades.json from readings.txt)
+python facades.py          (writes facades.json from readings.txt and videos.txt)
 ```
 
 **Code**
@@ -129,6 +134,6 @@ python facades.py          (writes facades.json from readings.txt)
 - Streets, names and the remaining buildings: © OpenStreetMap contributors (ODbL), through Overture Maps Foundation,
   with some buildings from © Instituto Geográfico Nacional de España and Microsoft
 - Photographs were used only as a visual reference; none are included. House fronts: facade photos of the Dirección
-  General del Catastro (Sede Electrónica del Catastro). Colours: videos of Televisió de Petra (TVPetra). Square and squares: Mapillary, photos by
-  elgaard, 30 November 2018 ([CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/)). Church and monument:
+  General del Catastro (Sede Electrónica del Catastro). Some fronts and the colours: videos of Televisió de Petra
+  (TVPetra), with permission. Square and squares: Mapillary, photos by elgaard, 30 November 2018 ([CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/)). Church and monument:
   Wikimedia Commons
