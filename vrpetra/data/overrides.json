@@ -1,4 +1,5 @@
 {
  "78fb95aa-e148": {"wall": "Ochre plaster", "shutters": "blue", "door": "glassDoor", "base": "#8c929c", "face": "N"},
- "83d6214c-bd18": {"wall": "White plaster", "shutters": "brown", "face": "N"}
+ "83d6214c-bd18": {"wall": "White plaster", "shutters": "brown", "face": "N"},
+ "3fab23c6-a7fe": {"base": "#5d3b34"}
 }
