@@ -11,7 +11,7 @@ export function buildLandmarks(world, materials) {
 }
 
 // A group whose x axis runs along a wall from one corner to the other, seen from outside, with y = 0 on the ground at `mid`
-function place(world, from, to, mid) {
+export function place(world, from, to, mid) {
     const g = new THREE.Group(), angle = Math.atan2(from[1] - to[1], to[0] - from[0]), c = Math.cos(angle), s = Math.sin(angle);
     const at = (x, z) => [from[0] + x * c + z * s, from[1] - x * s + z * c];
     g.position.set(from[0], world.height(...at(mid, 1)), from[1]);

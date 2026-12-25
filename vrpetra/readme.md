@@ -178,6 +178,7 @@ python facades.py          (writes facades.json from readings.txt and videos.txt
 - `src/offices.js` ses Escoles Velles, the municipal offices: arcades, courtyard and well
 - `src/townhall.js` Casa de la Vila, the old town hall: pink front, stone doorway, balconies and clock tower
 - `src/landmarks.js` the front of the theatre and the old station with its outhouse
+- `src/serra.js` the garden wall of the Juníper Serra museum, the doorway of his birthplace and the monument in Placeta des Convent
 - `src/shapes.js` walls with openings and roofs for these buildings
 - `src/fronts.js` awnings and signs
 - `src/props.js` monument, trees, pools, cafés, garden walls, name plates, lamps
@@ -207,5 +208,5 @@ python facades.py          (writes facades.json from readings.txt and videos.txt
   with some buildings from © Instituto Geográfico Nacional de España and Microsoft
 - Photographs were used only as a visual reference; none are included. House fronts: facade photos of the Dirección
   General del Catastro (Sede Electrónica del Catastro). Some fronts and the colours: videos of Televisió de Petra
-  (TVPetra), with permission. Square and squares: Mapillary, photos by elgaard, 30 November 2018 ([CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/)). Town hall, theatre, station, fountain and back of the offices: after photos published by the town council, visitpetramallorca.com, idealpropertymallorca.com, Última Hora and Wikimedia Commons, looked at but not included. Convent, church, arches, offices and monument: photos sent for the project. Church and monument:
+  (TVPetra), with permission. Square and squares: Mapillary, photos by elgaard, 30 November 2018 ([CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/)). Town hall, theatre, station, fountain, back of the offices, Juníper Serra museum, birthplace and monument by the convent: after photos published by the town council, visitpetramallorca.com, idealpropertymallorca.com, Última Hora and Wikimedia Commons, looked at but not included. Convent, church, arches, offices and monument: photos sent for the project. Church and monument:
   Wikimedia Commons

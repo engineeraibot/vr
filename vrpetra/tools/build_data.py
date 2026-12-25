@@ -276,6 +276,12 @@ def main():
             del h['n']
         elif h.get('n') == 'antiga Estació' or h['id'] == 'v583463':
             h['k'] = 'station'                             # and its little outhouse, see src/landmarks.js
+        elif h['id'] == 'v910143':                         # the porch in the garden of the museum, see src/serra.js
+            h['k'], h['n'] = 'museum', 'Museu Juníper Serra'
+        elif h['id'] == 'ee462566-dc14':                   # the map has the name on a house round the corner
+            h['n'] = 'Casa natal del Fra Juníper Serra'
+        elif h['id'] == '6daea93d-a136':
+            del h['n']
         h['v'] = []
         for i in members:
             v = vols[i]
@@ -311,8 +317,10 @@ def main():
     border = unary_union([LineString(r.coords) for p in polygons(street) for r in [p.exterior, *p.interiors]])
     border = border.difference(built.buffer(0.3)).difference(churchyard.buffer(1.5)).intersection(detail)
     border = border.difference(CONVENT_DOOR.buffer(14))        # an open forecourt
+    by_hand = unary_union([Point(*p[:2]).buffer(p[2]) for p in seen['no_walls']])        # these walls are in src/serra.js
+    border = border.difference(by_hand)
     # real walls and fences first; the rest of the street edge is closed with a plain wall
-    real = unary_union(official.walls()).intersection(AREA).difference(unary_union([built.buffer(0.7), street.buffer(-1), churchyard.buffer(2), CONVENT_DOOR.buffer(14)]))
+    real = unary_union(official.walls()).intersection(AREA).difference(unary_union([built.buffer(0.7), street.buffer(-1), churchyard.buffer(2), CONVENT_DOOR.buffer(14), by_hand]))
     border = border.difference(real.buffer(1.4))
     town = built.buffer(14).buffer(-6)
     walls = [cm(ln.simplify(0.2).coords) for ln in lines(linemerge([x for x in lines(real)])) if ln.length > 1.2]
