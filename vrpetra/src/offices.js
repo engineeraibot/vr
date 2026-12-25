@@ -1,7 +1,8 @@
 // Ses Escoles Velles, the old school of 1927 that houses the municipal offices, modelled by hand from photographs: one
 // high storey around a courtyard with arcades, white walls with ochre columns, cornice and base, a tiled roof.
 // Plan and heights come from the survey map and the laser survey: wings 6.6 m to the eaves and 8.2 m to the ridge,
-// lean-to roofs over the arcades from 6 m down to 4.9 m. The east and north sides are not on any photo.
+// lean-to roofs over the arcades from 6 m down to 4.9 m. The back repeats
+// the three arches of the front and the sides their windows in threes, as the town describes them.
 import * as THREE from 'three';
 import { Mesher, rgb } from './build.js';
 import { tileUV } from './textures.js';
@@ -94,7 +95,8 @@ export function buildOffices(world, materials) {
     shell(front, LEN, [[3.85], [24.65]], -0.9, arches.map(x => [x, 1.32, 0.005, 2.8]));
     shell(left, DEEP, [trio.map(x => x + 0.05), trio2], -1.3);
     shell(right, DEEP, [trio, trio2], -1.3);
-    shell(back, LEN, [[4], [9.2], [19.3], [24.5]], -1.3, [[LEN - 14.25, 1.32, 0.005, 2.8]]);
+    shell(back, LEN, [[3.85], [24.65]], -1.3, arches.map(x => [LEN - x, 1.32, 0.005, 2.8]));
+    for (const x of [9.78, 12.75, 15.75, 18.72]) column(side(0, -DEEP, 0), x, 0.22, 0, 2.8);
     for (const x of [9.78, 12.75, 15.75, 18.72]) column(front, x, -0.22, 0, 2.8);
     // rain pipes on the front corners
     for (const x of [0.25, LEN - 0.25]) P.add(new THREE.CylinderGeometry(0.05, 0.05, EAVES + 0.6, 8).translate(x, EAVES / 2 - 0.35, 0.1), front, grey, 4);
@@ -151,17 +153,21 @@ export function buildOffices(world, materials) {
         for (const x of [l * 0.16, l * 0.5, l * 0.84]) door(m, x);
         for (const x of [l * 0.33, l * 0.67]) shutter(m, x);
     }
-    {   // north: a passage to the playground behind the building, closed by an iron gate
-        const m = side(xa, zc, 0), l = xd - xa, p = 14.25 - xa;
+    {   // north: a passage to the porch at the back, closed by an iron gate
+        const m = side(xa, zc, 0), l = xd - xa, p = 14.25 - xa, pz = -DEEP + 3.2, long = zc - pz, inside = side(18.75, pz, Math.PI);
+        wall(inside, 9, -0.9, 6.3, [[4.5, 1.32, 0.005, 2.8]], 0.2);
+        for (const [x, z, turn] of [[9.75, -DEEP + 0.4, Math.PI / 2], [18.75, pz, -Math.PI / 2]]) P.add(new THREE.PlaneGeometry(2.8, 4.6).translate(1.4, 2.3, 0), side(x, turn > 0 ? pz : pz - 2.8, turn), white, 4);
+        P.add(new THREE.PlaneGeometry(9, 2.8).rotateX(Math.PI / 2).translate(14.25, 4.55, pz - 1.4), front, rgb('#d9b98a'), 4);
+        for (let i = 0; i < 12; i++) box(D, front, 10.1 + i * 0.755, 4.36, pz - 1.4, 0.13, 0.19, 2.8, wood);
         wall(m, l, 0, 6.3, [[p, 1.32, 0.005, 2.8]], 0.2);
         shutter(m, p - 3.9); shutter(m, p + 3.9);
         for (const x of [p - 5.6, p + 5.6]) door(m, x);
         for (const e of [-1, 1]) {
-            const w = side(14.25 + e * 1.5, e > 0 ? -DEEP + 0.3 : zc, e > 0 ? -Math.PI / 2 : Math.PI / 2);
-            P.add(new THREE.PlaneGeometry(DEEP + zc - 0.3, 4.4).translate((DEEP + zc - 0.3) / 2, 2.2, 0), w, white, 4);
+            const w = side(14.25 + e * 1.5, e > 0 ? pz : zc, e > 0 ? -Math.PI / 2 : Math.PI / 2);
+            P.add(new THREE.PlaneGeometry(long, 4.4).translate(long / 2, 2.2, 0), w, white, 4);
             column(front, 14.25 + e * 1.47, zc - 0.05, 0, 2.8, 0.18);
         }
-        P.add(new THREE.PlaneGeometry(3, DEEP + zc).rotateX(Math.PI / 2).translate(14.25, 4.3, (zc - DEEP) / 2), front, white, 4);
+        P.add(new THREE.PlaneGeometry(3, long).rotateX(Math.PI / 2).translate(14.25, 4.3, (zc + pz) / 2), front, white, 4);
         for (const x of [-1.25, 1.25]) box(D, front, 14.25 + x, 0, zc - 1, 0.06, 2.8, 0.06, iron);
         box(D, front, 14.25, 2.74, zc - 1, 2.5, 0.06, 0.06, iron);
     }
@@ -206,6 +212,9 @@ export function buildOffices(world, materials) {
     const floor = rgb('#a89f92');
     S.box((xa + xd) / 2, -0.9, (zc + 1.0) / 2, xd - xa, 0.9, 1.0 - zc, 4, floor);
     S.box(14.25, -0.9, (zc - DEEP) / 2, 3.1, 0.9, DEEP + zc, 4, floor);
+    S.box(14.25, -0.9, -DEEP + 1.3, 9.0, 0.9, 3.8, 4, floor);
+    S.box(14.25, -0.9, -DEEP - 0.75, 9.3, 0.72, 0.4, 4, rgb('#b9b1a4'));
+    S.box(14.25, -0.9, -DEEP - 1.1, 9.9, 0.52, 0.4, 4, rgb('#b9b1a4'));
     S.box((xa + xd) / 2, -0.9, 1.05, xd - xa + 0.3, 0.92, 0.3, 4, rgb('#b9b1a4'));
     S.box(xa - 1.6, -0.55, 0.6, 3.4, 0.45, 1.1, 4, floor);                                  // ramp with its handrails
     for (const z of [0.12, 1.1]) {
@@ -259,7 +268,9 @@ export function buildOffices(world, materials) {
 
     // --- where one cannot walk
     line([0, 0], [9.6, 0]); line([18.9, 0], [LEN, 0]); line([LEN, 0], [LEN, -DEEP]); line([0, 0], [0, -DEEP]);
-    line([0, -DEEP], [12.7, -DEEP]); line([15.8, -DEEP], [LEN, -DEEP]); line([12.75, zc], [12.75, -DEEP]); line([15.75, zc], [15.75, -DEEP]);
+    line([0, -DEEP], [LEN, -DEEP]); line([12.75, zc - 1], [15.75, zc - 1]);            // the gate is shut, the porch stands high over the playground
+    for (const x of [9.75, 18.75]) line([x, -DEEP], [x, -DEEP + 3.2]);
+    for (const [x, o] of [[12.75, 9.75], [15.75, 18.75]]) { line([x, zc], [x, -DEEP + 3.2]); line([x, -DEEP + 3.2], [o, -DEEP + 3.2]); world.addCircle(...at(x, -DEEP + 0.2), 0.22); }
     line([xa, 0], [xa, zc]); line([xd, 0], [xd, zc]); line([xa, zc], [12.75, zc]); line([15.75, zc], [xd, zc]);
     for (const x of three(court).slice(0, 2).map(v => v + court / 6)) for (const z of [za + 0.15, zb - 0.15]) world.addCircle(...at(xb + x, z), 0.22);
     for (const z of three(run).slice(0, 2).map(v => v + run / 6)) for (const x of [xb - 0.15, xc + 0.15]) world.addCircle(...at(x, za - z), 0.22);
