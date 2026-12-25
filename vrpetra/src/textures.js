@@ -274,7 +274,7 @@ function soil(g, w, h, r) {
 
 // ------------------------------------------------------------ doors and windows
 // Tiles of the openings atlas: [column, row] in a grid of 4 columns and ATLAS_ROWS rows.
-const ATLAS_ROWS = 6;
+const ATLAS_ROWS = 7;
 export const TILE = {
     window: [0, 0], windowOpen: [1, 0], roller: [2, 0], grille: [3, 0],
     door: [0, 1], persiana: [1, 1], planks: [2, 1], blank: [3, 1],
@@ -283,6 +283,8 @@ export const TILE = {
     // doors of two leaves that fill their tile, painted pale like the shutters
     boards: [0, 4], panelled: [1, 4], halfShutter: [2, 4], modern: [3, 4],
     sheet: [0, 5], ribbed: [1, 5], sectional: [2, 5], footplate: [3, 5],
+    // railings: pale bars, stone balusters, glass
+    paleRailing: [0, 6], balusters: [1, 6], glassRailing: [2, 6],
 };
 
 // Corners of an atlas tile, slightly inside its edges: [u0, u1, v0, v1]
@@ -528,11 +530,38 @@ function openings(g, W, H, r) {
             g.beginPath(); g.ellipse(i * 32 + 16, 200, 11, 140, 0, Math.PI, 0); g.fill();
         }
     });
-    at(TILE.railing, () => {
-        g.fillStyle = '#17191a';
-        g.fillRect(0, 0, S, 16);
-        g.fillRect(0, S - 16, S, 16);
-        for (let x = 0; x < S; x += 25.6) g.fillRect(x, 0, 7, S);
+    const bars = (color, light) => () => {
+        g.fillStyle = color;
+        g.fillRect(0, 0, S, 14);
+        g.fillRect(0, S - 22, S, 10);
+        for (let x = 0; x < S; x += 25.6) {
+            g.fillStyle = color; g.fillRect(x, 0, 7, S - 12);
+            g.fillStyle = light; g.fillRect(x, 0, 2, S - 12);
+        }
+    };
+    at(TILE.railing, bars('#17191a', 'rgba(255,255,255,0.12)'));
+    at(TILE.paleRailing, bars('#d9d8d2', 'rgba(255,255,255,0.6)'));
+    // Turned stone balusters, five across
+    at(TILE.balusters, () => {
+        const n = 5, w = S / n, shape = [[0, 0.3], [0.05, 0.3], [0.06, 0.2], [0.2, 0.16], [0.42, 0.2], [0.62, 0.36], [0.76, 0.37], [0.88, 0.22], [0.93, 0.31], [1, 0.31]];
+        for (let i = 0; i < n; i++) {
+            const m = (i + 0.5) * w, gr = g.createLinearGradient(m - w * 0.37, 0, m + w * 0.37, 0);
+            for (const [t, c] of [[0, '#8f8877'], [0.35, '#fffaf0'], [0.6, '#e6dfcf'], [1, '#7f7868']]) gr.addColorStop(t, c);
+            g.fillStyle = gr;
+            g.beginPath();
+            shape.forEach(([t, k], j) => g[j ? 'lineTo' : 'moveTo'](m - k * w, t * S));
+            [...shape].reverse().forEach(([t, k]) => g.lineTo(m + k * w, t * S));
+            g.fill();
+        }
+    });
+    at(TILE.glassRailing, () => {
+        const gl = g.createLinearGradient(0, 0, S, S);
+        for (const [t, c] of [[0, '#b9cdd0'], [0.4, '#dfeaea'], [0.55, '#a9c0c4'], [1, '#8ea7ab']]) gl.addColorStop(t, c);
+        g.fillStyle = gl;
+        g.fillRect(3, 0, S - 6, S);
+        g.fillStyle = '#c9ced0';
+        g.fillRect(0, 0, S, 9);
+        g.fillRect(0, S - 12, S, 12);
     });
     doors(g, S, r, at);
 }
