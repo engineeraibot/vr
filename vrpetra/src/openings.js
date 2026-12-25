@@ -148,6 +148,15 @@ export class Facade {
                 h.rise = Math.min(h.rise, 0.6);
             }
             if (h.a < 0.12 || h.b > this.l - 0.12) continue;
+            // measured in the photo: a tall door may reach up to the window over it, so both give way a little
+            for (const k of kept) {
+                const over = k.y1 + 0.15 - h.y0;
+                if (over <= 0 || over > 0.8 || k.y0 >= h.y0 || k.a > h.b || k.b < h.a) continue;
+                const up = h.balcony || h.kind === 'terrace' ? 0 : Math.min(over / 2, (h.y1 - h.y0) * 0.15);
+                h.y0 += up;
+                k.y1 -= over - up;
+                k.rise = Math.min(k.rise, (k.y1 - k.y0) / 3);
+            }
             // narrow fronts: what touches its neighbour is made narrower, as long as it still looks like a window
             const near = kept.filter(k => k.a < h.b + 0.05 && k.b > h.a - 0.05 && k.y0 < h.y1 + 0.1 && k.y1 > h.y0 - 0.1);
             for (const k of near) if (k.a + k.b < h.a + h.b) h.a = Math.max(h.a, k.b + 0.14); else h.b = Math.min(h.b, k.a - 0.14);
