@@ -34,3 +34,7 @@ ca06faad-3c80 w w b - ..G...
 
 # Dimonis 2016 (zCXK7J8EciY), Carrer de sa Rutla from Carrer d'en Collet, 10:46 to 10:54
 9849008ED0894N s r e - D..../.....
+
+# Looked at again beside the model: the photo of the Catastro does show this front.
+9749006ED0894N ok
+9851016ED0895S ok
