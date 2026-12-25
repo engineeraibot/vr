@@ -3,7 +3,7 @@
 // buttresses, octagonal bell tower with a stepped roof. TALL stretches it to the surveyed heights:
 // nave 22.5 m, chapels 9 m, sacristy 7.5 m, tower 39 m.
 import * as THREE from 'three';
-import { Mesher, rgb } from './build.js';
+import { Mesher, finer, rgb } from './build.js';
 import { toPoints } from './world.js';
 
 const STONE = '#f0d3a0';
@@ -174,7 +174,7 @@ export function buildChurch(world, materials) {
     S.box(0.9 + bay * 2.5, sink, 1.0, 5.4, -sink + 0.1, 2.0, k, pale);
 
     for (const [m, mat] of [[S, 'stone'], [T, 'tiles'], [D, 'dark'], [O, 'openings']]) {
-        if (!m.empty) { const q = m.mesh(materials[mat]); q.matrixAutoUpdate = true; group.add(q); }
+        if (!m.empty) { const q = m.mesh(materials[mat]); q.matrixAutoUpdate = true; if (mat === 'stone') finer(q); group.add(q); }
     }
     // The tower stands on the ground with its own collision outline inside the church walls.
     return group;

@@ -2,7 +2,7 @@
 // front with an arched doorway, and a square bell tower. Outline and heights are surveyed:
 // church 18.6 m, bell tower 30 m (LiDAR of 2024).
 import * as THREE from 'three';
-import { Mesher, rgb } from './build.js';
+import { Mesher, finer, rgb } from './build.js';
 import { tileUV } from './textures.js';
 import { toPoints } from './world.js';
 
@@ -91,6 +91,6 @@ export function buildConvent(world, materials) {
     D.prism(tx, belfry + 1.5, tz, 0.55, 0.28, 0.9, 12, 1, [0.09, 0.07, 0.03]);
     D.box(tx, belfry + 2.4, tz, 0.12, 1.2, 0.12, 1, dark);
 
-    group.add(S.mesh(materials.stone), R.mesh(materials.rubble), T.mesh(materials.tiles), O.mesh(materials.openings, false), D.mesh(materials.dark, false));
+    group.add(finer(S.mesh(materials.stone)), R.mesh(materials.rubble), T.mesh(materials.tiles), O.mesh(materials.openings, false), D.mesh(materials.dark, false));
     return group;
 }

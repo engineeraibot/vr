@@ -8,6 +8,7 @@ import { buildConvent } from './convent.js';
 import { buildFronts } from './fronts.js';
 import { buildProps } from './props.js';
 import { Editor } from './editor.js';
+import { landTexture, openSky, shaded } from './light.js';
 import { Survey } from './survey.js';
 import { Input } from './input.js';
 import { BodyMotion } from './motion.js';
@@ -45,8 +46,8 @@ class App {
         const aerial = this.aerial(world.aerialImage);
         const lam = o => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
         this.materials = {
-            stone: weathered(lam({ map: tex.stone, color: evenly('stone') }), tex.weather, '#cdc6bb'),
-            plaster: weathered(lam({ map: tex.plaster, color: evenly('plaster') }), tex.weather, '#c6c0b6', 1),
+            stone: weathered(lam({ map: tex.stone, color: evenly('stone') }), tex.weather, '#d6cfc4'),
+            plaster: weathered(lam({ map: tex.plaster, color: evenly('plaster') }), tex.weather, '#d6d1c8', 1),
             rubble: weathered(lam({ map: tex.rubble, color: evenly('rubble') }), tex.weather, '#cbc5bb'),
             tiles: weathered(lam({ map: tex.tiles }), tex.weather, '#c6bfae'),
             roofs: fromAbove(weathered(lam({ map: tex.tiles, color: evenly('tiles') }), tex.weather, '#c6bfae'), aerial, world.half),
@@ -59,10 +60,13 @@ class App {
             foliage: lam({ map: tex.foliage, alphaTest: 0.45, side: THREE.DoubleSide }),
             frond: lam({ map: tex.frond, alphaTest: 0.4, side: THREE.DoubleSide }),
         };
-        this.sky = new Sky(this.scene, r);
+        const open = openSky(world);
+        world.land = landTexture(world);
+        for (const k of ['stone', 'plaster', 'rubble', 'edges', 'openings', 'leaves', 'plain']) shaded(this.materials[k], open, world);
+        this.sky = new Sky(this.scene, r, this.isPhone);
         this.editor = new Editor(this);            // loads saved changes before the houses are built
         this.houses = new Houses(world, this.materials);
-        this.scene.add(buildGround(world, tex, aerial), this.houses.group, buildChurch(world, this.materials), buildConvent(world, this.materials),
+        this.scene.add(buildGround(world, tex, aerial, m => shaded(m, open, world)), this.houses.group, buildChurch(world, this.materials), buildConvent(world, this.materials),
             buildFronts(world, this.houses, this.materials), buildProps(world, this.materials, tex));
 
         this.trees = this.scene.getObjectsByProperty('name', 'trees');

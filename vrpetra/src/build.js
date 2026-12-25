@@ -109,6 +109,13 @@ export class Mesher {
     get empty() { return !this.pos.length; }
 }
 
+// The churches are built of smaller blocks than the houses.
+export function finer(mesh) {
+    const uv = mesh.geometry.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 1.6, uv.getY(i) * 1.6);
+    return mesh;
+}
+
 const _c = new THREE.Color();
 export function rgb(hex, k = 1) {
     _c.set(hex);

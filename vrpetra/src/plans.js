@@ -96,6 +96,19 @@ export class FacadePlans {
         });
     }
 
+    // Size of each opening where it could be measured in the photo, in metres: { w, h, y: foot, over the street }
+    sizes(front) {
+        if (!front.z) return null;
+        return front.sizes ||= front.z.split('/').map((line, floor) => {
+            const marks = line.split(' '), out = [];
+            for (const { 0: k, index } of front.r[floor].matchAll(/L+|O+|[^.LO]/g)) {
+                const m = marks.shift();
+                if (k.length === 1 && m && m !== '-') { const [w, h, y] = m.split(',').map(v => v / 100); out[index] = { w, h, y }; }
+            }
+            return out;
+        });
+    }
+
     // How wide the opening at place i can be before it meets the next one, or the end of the front.
     room(spot, share, i, length) {
         const { m } = spot[i];
@@ -147,7 +160,7 @@ export class FacadePlans {
         const shutters = { code: front.w[1], colour: rgb(st.paint || PAINT[st.shutters] || st.shutters || PAINT.green) };
         const panes = front.x === undefined ? null : front.x.split('/').map(k => k.match(/\d[a-z]?/g) || []);      // one for each window
         const rails = front.b ? front.b.split(' ') : [], extra = [];             // one for each balcony, row of L and row of O
-        const spots = this.spots(front);
+        const spots = this.spots(front), sizes = this.sizes(front);
         front.r.forEach((row, floor) => {
             const marks = [...row].map(c => panes && 'Wwn'.includes(c) ? panes[floor].shift() : null);
             const share = [...row].map((c, i) => marks[i] ? 0.45 + 0.55 * paneWidth(marks[i]) : WIDE.includes(c) ? 1.5 : c === '.' ? 0.8 : 1);
@@ -178,8 +191,8 @@ export class FacadePlans {
                 if (kind === 'window' && r() < 0.2) kind = 'pane';
                 const y = front.ground + floor * front.step + 0.1, low = front.low && floor === front.r.length - 1;
                 const place = Math.max(0.5, Math.min(room, F.l - 0.3)), real = code && code !== '~' && !own && !(c === 'S' && code[0] === 'v');
-                const mark = marks[i];
-                const h = mark ? pane(c, mark, shutters, place, r) : real ? realDoor(c, code, shutters, place, r) : opening(kind, 0, 0, st.paint || st.shutters, place);
+                const mark = marks[i], size = sizes?.[floor]?.[i];
+                const h = mark ? pane(c, mark, shutters, place, r, size, floor > 0) : real ? realDoor(c, code, shutters, place, r, size) : opening(kind, 0, 0, st.paint || st.shutters, place, size);
                 kind = h.kind;
                 const w = (h.b - h.a) / 2, s = Math.min(Math.max(mid, w + 0.14), F.l - w - 0.14), g = F.ground(s);
                 h.a = s - w; h.b = s + w;
@@ -194,6 +207,10 @@ export class FacadePlans {
                 else if (kind === 'persiana') h.y0 = y + 0.05;
                 else h.y0 = y + (low ? 0.6 : kind === 'attic' ? 1.15 : 0.92);
                 if (floor && c === 'R') h.y1 = 2.05;
+                if (size) {
+                    if (h.y0 && !onGround) { h.y0 = Math.max(front.ground + size.y, g + 0.05); h.floor = Math.min(h.floor, h.y0); }
+                    h.y1 = size.h + (onGround ? Math.max(0, size.y) : 0);      // a car may hide the foot of a door
+                }
                 h.y1 += h.y0;
                 if (!real && (kind === 'door' || kind === 'portalWood')) { const v = 0.75 + r() * 0.5; h.tint = [v, v * (0.92 + r() * 0.1), v * 0.95]; }
                 if (kind === 'open' && !low && (front.n % 2) && w > 0.7) h.rise = Math.min(0.5, w);
