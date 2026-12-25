@@ -1,0 +1,33 @@
+# Fronts read from the videos of Televisió de Petra (TVPetra), used with the permission of the owner of the channel.
+# plot, direction the front faces, wall, shutters, base, floors from the ground up (letters as in readings.txt).
+# "plot ok" means that a video confirms the photo of the Catastro, although it does not fit the measured height or colour.
+
+# Una volta pel poble durant el confinament (Rc1Bu01eIPo), Carrer Major, 4:36 to 5:04
+9849119ED0894N w o w d P.n.W..R...W/....w....w..
+9750504ED0895S w p b p D...D..W/.B.....W
+9750505ED0895S w s l - W.....P..R/w.....W...
+9750009ED0895S w w b a W..R.W/.B..LL/w...ww
+9750011ED0895S ok
+9751011ED0895S w w r t W.R..R....W..W/w..B..B...W..W
+9749001ED0894N e o d t W...P...W/W......W
+9749101ED0894N ok
+9650406ED0895S ok
+9650405ED0895S ok
+9650401ED0895S e o d g ..D...w.S/....W..W.
+9651501ED0895S e o d - ...n.R...W/.....W...W
+9651329ED0895S e t y a W..D.D/L.LLL/B...B/w...w
+9651329ED0895S s t y a W..G/LLLL/.B..
+9651506ED0895S e y d t ..R.R..W/...W..W./...w..w.
+
+# The same video, Carrer des Sol from Carrer de Monterrei to the square, 8:20 to 8:41
+9952007ED0895S s y g d G..G.W.R.W/W..W..W..W
+9951201ED0895S n s e - ..W..D./.W...W.
+9951216ED0895S n y u - ..W...R..n.W..../..W...W....W....
+9851301ED0895S n w g - .W..R.n./.W..W...
+
+# GoPro Angels 2014 (6kWBJzy6i7k), Carrer Major going down to the convent, 0:16 to 0:56
+579ac2ff-103d e r g - .W..R.../..W...W.
+9748823ED0894N e r e - .W./.w.
+9748011ED0894N e w d t .P...W../W....W..
+ca06faad-3c80 w w b - ..G...
+9849022ED0894N w r e - .W..W./.n....

@@ -21,6 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 TO_VILLAGE = Transformer.from_crs(25831, '+proj=tmerc +lat_0=39.6143884 +lon_0=3.1121998 +ellps=GRS80', always_xy=True).transform
 EAVES = 5.35, 7.9, 10.7                # walls higher than this usually have 2, 3 and 4 floors (from the photos)
+FACES = dict(n=180, nw=225, w=270, sw=315, s=0, se=45, e=90, ne=135)      # direction of a wall whose front faces that way
 CENTRE, SQUARE = (33, -20), 46         # the square, where the houses were modelled one by one
 WIDTH = dict(zip('GMASOPaDRBLWwn', (2.2, 2.2, 2.0, 1.6, 1.5, 1.2, 1.2, 1.0, 1.0, 1.1, 1.0, 0.8, 0.7, 0.4)))   # narrowest, in metres
 
@@ -41,8 +42,23 @@ def readings():
             rows = [r.split('|') for r in rows.split('/')]
             parts = max(len(r) for r in rows)
             fronts = [[r[k] if k < len(r) else '' for r in rows] for k in range(parts)]
-            out[ref] = {'pots': 'pots' in line[5:], 'style': wall + shutters + base, 'fronts': [tidy(f) for f in fronts]}
+            out[ref] = {'pots': 'pots' in line[5:], 'style': wall + shutters + base, 'levels': len(rows), 'fronts': [tidy(f) for f in fronts]}
     return out
+
+
+def watched():
+    """What the videos of TVPetra show: {plot: [(direction the front faces, style, rows)]}, and the plots whose
+    photo a video confirms."""
+    out, sure = collections.defaultdict(list), set()
+    with open(os.path.join(HERE, 'videos.txt')) as f:
+        for line in f:
+            line = line.split('#')[0].split()
+            if len(line) == 2:
+                sure.add(line[0])
+            elif line:
+                ref, faces, wall, shutters, base, rows = line
+                out[ref].append((FACES[faces], wall + shutters + base, tidy(rows.split('/'))))
+    return out, sure
 
 
 def tidy(rows):
@@ -128,12 +144,12 @@ class Village:
                 found.append((math.dist(p, q), (self.eave(v, p) + self.eave(v, q)) / 2))
         return max((h for l, h in found if l > 0.35 * max(found)[0]), default=None)
 
-    def doubt(self, g, rows):
+    def doubt(self, g, rows, levels):
         """Some photos of the Catastro show another house. Why this one does not fit the measured front."""
-        tall, floors = g['tall'] or 0, storeys(rows)
+        tall, floors = g['tall'] or 0, max(storeys(rows), levels - 0.35)      # with the plain floors on top
         if tall and tall < floors * 2.1 and max(self.buildings[w[0]]['v'][w[1]].get('f') or 0 for w in g['walls']) < len(rows):
             return f'the photo shows {len(rows)} floors, the measured height is {tall:.1f} m'
-        if tall > floors * 3.4 + 3.2:
+        if tall > floors * 3.6 + 4:
             return f'the photo shows {len(rows)} floor{"s" if len(rows) > 1 else ""}, the measured height is {tall:.1f} m'
         need = max(sum(WIDTH.get(c, 0) for c in r) for r in rows)
         if need > g['span'] * 1.15:
@@ -193,7 +209,7 @@ def fronts(walls):
     return sorted(groups, key=lambda g: -g['len'])
 
 
-def match(groups, seen, floors):
+def match(groups, seen, levels, floors):
     """Pairs the fronts in a photo, from left to right, with those of the plot."""
     known = [k for k, f in enumerate(seen) if f]
     if len(seen) > 1 and len(groups) > 1:
@@ -210,7 +226,7 @@ def match(groups, seen, floors):
     # a plot between two streets has two long fronts: the photo shows the one with as many floors
     rows = seen[known[0]]
     long = [g for g in groups if g['len'] > 0.6 * groups[0]['len']]
-    return [(min(long, key=lambda g: abs(floors(g['walls']) - len(rows))), rows)]
+    return [(min(long, key=lambda g: abs(floors(g['walls']) - levels)), rows)]
 
 
 def unlike(d, t, stretch):
@@ -226,7 +242,7 @@ def unlike(d, t, stretch):
 
 
 def main():
-    village, notes = Village(), readings()
+    village, notes, (videos, sure) = Village(), readings(), watched()
     done, todo, styles, tones = [], [], {}, {}
     colours = load('tools', 'colours.json')              # measured in the photos, see colours.py
     count, doubtful = collections.Counter(), []
@@ -239,15 +255,26 @@ def main():
         for g in groups:
             g['tall'] = village.wall_height(g['walls'])
         year = village.buildings[walls[0][0]].get('y') or village.years.get(key)
-        pairs = match(groups, note['fronts'], village.floors) if note else []
-        doubts = [(g, village.doubt(g, rows) or village.clash(walls, note['style'])) for g, rows in pairs]
+        pairs = match(groups, note['fronts'], note['levels'], village.floors) if note else []
+        doubts = [(g, key not in sure and (village.doubt(g, rows, note['levels']) or village.clash(walls, note['style']))) for g, rows in pairs]
         if any(why for _, why in doubts):
             g, why = next(d for d in doubts if d[1])
             doubtful.append({'ref': key, 'house': g['walls'][0][0], 'view': village.view(g), 'why': why})
             pairs, note = [], None
             count['photo that does not fit'] += 1
+        filmed = []
+        for faces, style, rows in videos.get(key, []):
+            g = min(groups, key=lambda g: (abs((g['angle'] - faces + 180) % 360 - 180) > 50, -g['len']))
+            pairs = [p for p in pairs if p[0] is not g]
+            filmed.append((g, rows))
+            tone = colours.get(key) if note and note['style'][0] == style[0] else None
+            done.append({**g, 'tone': tone, 'year': year, 'pots': False, 'style': style, 'rows': rows, 'floors': village.floors(g['walls'])})
+            if not note:
+                note = {'style': style}
         for g, rows in pairs:
             done.append({**g, 'tone': colours.get(key), 'year': year, 'pots': note['pots'], 'style': note['style'], 'rows': rows, 'floors': village.floors(g['walls'])})
+        pairs = pairs + filmed
+        count['front seen in a video'] += len(filmed)
         count['photo' if pairs else 'plot without photo' if len(key) == 14 and '-' not in key else 'no plot'] += 1
         for g in groups:
             if not any(g is h for h, _ in pairs):
