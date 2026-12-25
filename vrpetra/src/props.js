@@ -60,29 +60,45 @@ export function buildProps(world, materials, tex) {
     }
 
     // ---- garden walls
-    for (const w of world.data.walls) {
-        const p = toPoints(w);
+    world.data.walls.forEach((w, j) => {
+        const p = toPoints(w), known = world.data.wallHeights[j] / 10;
         for (let i = 0; i + 1 < p.length; i++) {
-            // high around the yards of the village, low dry-stone walls in the fields
+            // as measured from the air; elsewhere high around the yards of the village, low dry-stone walls in the fields
             const town = world.ground(...p[i]).built > -3.9 || world.ground(...p[i]).street > -3;
-            gardenWall(world, R, p[i], p[i + 1], town ? 1.9 + (w.length % 5) * 0.12 : 1.1, town ? 0.3 : 0.45, rgb('#c8b395'));
+            gardenWall(world, R, p[i], p[i + 1], known || (town ? 1.9 : 1.1), town ? 0.3 : 0.45, rgb('#c8b395'));
         }
-    }
-    // ---- low wall with pillars in front of the church, open towards the square
-    const yard = [[-145.6, -64], [-147.4, -72], [-152.3, -93], [-111.5, -116.5]];
-    for (let i = 0; i + 1 < yard.length; i++) {
+    });
+    // ---- low wall with pillars around the churchyard, with a gap for the steps to the west door. The pillars of the
+    // northern part have pointed tops, those of the southern part are flat.
+    for (const [yard, pointed] of [[[[-144.6, -77.6], [-148.7, -92.3], [-138, -98.6], [-125, -107], [-111.5, -116.5]], true], [[[-143.4, -73.6], [-140.4, -62]], false]]) for (let i = 0; i + 1 < yard.length; i++) {
         const [a, b] = [yard[i], yard[i + 1]];
-        gardenWall(world, S, a, b, 1.05, 0.45, rgb('#dfc99e'));
+        gardenWall(world, S, a, b, 1.3, 0.45, rgb('#cdb691'));
         world.addLine(a[0], a[1], b[0], b[1]);
         const l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.round(l / 7));
-        for (let k = 0; k <= m; k++) {
+        const ang = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
+        for (let k = i && pointed ? 1 : 0; k <= m; k++) {
             const x = a[0] + (b[0] - a[0]) * k / m, z = a[1] + (b[1] - a[1]) * k / m;
-            const ang = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
-            S.box(x, y(x, z) - 0.3, z, 0.7, 2.0, 0.7, 4, STONE, ang);
-            S.box(x, y(x, z) + 1.7, z, 0.9, 0.16, 0.9, 4, PALE, ang);
-            S.prism(x, y(x, z) + 1.86, z, 0.5, 0.02, 0.55, 4, 4, STONE, ang + Math.PI / 4, false);
+            S.box(x, y(x, z) - 0.3, z, 0.7, 2.25, 0.7, 4, STONE, ang);
+            S.box(x, y(x, z) + 1.95, z, 0.86, 0.14, 0.86, 4, PALE, ang);
+            if (!pointed) continue;
+            S.prism(x, y(x, z) + 2.09, z, 0.44, 0.4, 0.2, 8, 4, STONE, ang);
+            S.prism(x, y(x, z) + 2.29, z, 0.4, 0.08, 0.42, 8, 4, STONE, ang, false);
+            S.prism(x, y(x, z) + 2.71, z, 0.1, 0.03, 0.12, 6, 4, STONE, ang);
         }
     }
+    arcade(world, S);
+    {                                                // bust on a pedestal inside a clipped hedge
+        const [bx, bz, a] = [-143.6, -89.2, 0.3], b = y(bx, bz);
+        for (const [u, v, w, d] of [[0, 1, 2.4, 0.4], [0, -1, 2.4, 0.4], [1, 0, 0.4, 1.6], [-1, 0, 0.4, 1.6]]) G.box(bx + u * Math.cos(a) + v * Math.sin(a), b - 0.2, bz - u * Math.sin(a) + v * Math.cos(a), w, 0.75, d, 1.5, rgb('#46653a'), a);
+        S.box(bx, b - 0.2, bz, 0.7, 0.4, 0.7, 4, PALE, a);
+        S.box(bx, b + 0.2, bz, 0.5, 0.95, 0.5, 4, STONE, a);
+        const m = new THREE.Matrix4().makeTranslation(bx, b + 1.15, bz), bronze = rgb('#4d5a4c');
+        P.add(new THREE.SphereGeometry(0.26, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.9, 0.65).rotateY(a + Math.PI / 2), m, bronze);
+        P.add(new THREE.CylinderGeometry(0.06, 0.08, 0.16, 8).translate(0, 0.27, 0), m, bronze);
+        P.add(new THREE.SphereGeometry(0.12, 12, 10).scale(1, 1.25, 1).translate(0, 0.44, 0), m, bronze);
+        world.addCircle(bx, bz, 1.3);
+    }
+    group.add(shrubs(world, [[-158.6, -81.2, 1.1], [-156.9, -82.6, 0.8], [-156.4, -79.8, 0.9], [-155.9, -76.4, 1.2], [-141.6, -92.8, 1.9], [-139, -95.6, 2]], materials));
 
     // the south garden: a low wall with square pillars along the street, oleanders behind it
     {
@@ -232,53 +248,123 @@ function gardenWall(world, S, a, b, h, w, col) {
     }
 }
 
-// Monument to Juniper Serra (0, 0): stepped base, tall pedestal with a shield, standing friar with a cross.
+// Two rows of arches on columns that are left of an old cloister opposite the church: one from the corner of the
+// neighbouring house to the street and one along it, 4.7 m high in the laser survey.
+function arcade(world, S) {
+    const old = rgb('#a89a84'), warm = rgb('#cdb08a'), g = world.height(-157.5, -81.5), low = -1.6;
+    const V = (x, y) => new THREE.Vector2(x, y), TOP = 4.7, SILL = 0.75, SPRING = 2.82, R = 1.3, STEP = 3.02;
+    for (const [a, b, first] of [[[-161.5, -82.6], [-155.2, -85], 0.25], [[-155.2, -85], [-153.3, -78.4], 0.62]]) {
+        const l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = new THREE.Matrix4().makeRotationY(Math.atan2(a[1] - b[1], b[0] - a[0])).setPosition(a[0], g, a[1]);
+        const put = (geometry, col) => S.add(geometry, m, col, 4);
+        const wall = new THREE.Shape([V(-0.2, SILL), V(l + 0.2, SILL), V(l + 0.2, TOP - (first > 0.5 ? 0.7 : 0)), V(l - 0.1, TOP), V(-0.2, TOP)]);
+        const mids = [first + R, first + R + STEP], ends = [first, first + R + STEP / 2, first + STEP + 2 * R];
+        for (const x of mids) {
+            const h = new THREE.Path();
+            h.moveTo(x - R, SILL + 0.01); h.lineTo(x - R, SPRING); h.absarc(x, SPRING, R, Math.PI, 0, true); h.lineTo(x + R, SILL + 0.01); h.closePath();
+            wall.holes.push(h);
+        }
+        // between the two openings only the column stays, so the strip of wall there starts at the capital
+        const cut = new THREE.Shape(wall.getPoints());
+        const loop = new THREE.Path();
+        loop.moveTo(mids[0] - R, SILL + 0.01); loop.lineTo(mids[0] - R, SPRING); loop.absarc(mids[0], SPRING, R, Math.PI, 0, true);
+        loop.lineTo(mids[1] - R, SPRING); loop.absarc(mids[1], SPRING, R, Math.PI, 0, true); loop.lineTo(mids[1] + R, SILL + 0.01); loop.closePath();
+        cut.holes.push(loop);
+        put(new THREE.ExtrudeGeometry(cut, { depth: 0.42, bevelEnabled: false, curveSegments: 18 }).translate(0, 0, -0.21), old);
+        for (const x of mids) put(new THREE.TorusGeometry(R - 0.03, 0.1, 6, 24, Math.PI).translate(x, SPRING, 0), warm);
+        for (const x of ends) {
+            put(new THREE.CylinderGeometry(0.165, 0.185, SPRING - SILL - 0.3, 14).translate(x, (SPRING + SILL) / 2 - 0.02, 0), warm);
+            put(new THREE.CylinderGeometry(0.26, 0.17, 0.12, 14).translate(x, SPRING - 0.15, 0), warm);
+            put(new THREE.BoxGeometry(0.5, 0.09, 0.5).translate(x, SPRING - 0.045, 0), warm);
+            put(new THREE.CylinderGeometry(0.2, 0.25, 0.1, 14).translate(x, SILL + 0.13, 0), warm);
+            put(new THREE.BoxGeometry(0.54, 0.08, 0.54).translate(x, SILL + 0.04, 0), warm);
+        }
+        put(new THREE.BoxGeometry(l + 0.5, 0.14, 0.6).translate(l / 2, SILL - 0.07, 0), old);
+        put(new THREE.BoxGeometry(l + 0.4, SILL - 0.14 - low, 0.44).translate(l / 2, (SILL - 0.14 + low) / 2, 0), warm);
+        world.addLine(...a, ...b);
+    }
+    const e = [[-153.3, -78.4], [-151.6, -73.8]];
+    gardenWall(world, S, ...e, 0.75, 0.44, old);
+    world.addLine(...e[0], ...e[1]);
+    gardenWall(world, S, [-161.6, -83.5], [-155.4, -85.9], 0.35, 0.5, old);
+}
+
+// Monument to Juniper Serra (0, 0), after a photo; the laser survey gives 4.1 m to the top of the pedestal. A flower
+// bed with clipped hedges inside a low kerb, stepped base, a tapering pedestal with scrolls, an inscription in a carved
+// frame, a figure on each flank, and the friar in his habit holding a tall cross.
 function monument(world, S, P, G) {
-    const y0 = world.height(0, 0);
-    const T = 0.29;                               // the square is turned like the streets
-    const old = rgb('#d2bd96'), light = rgb('#e2cfa6');
-    S.box(0, y0 - 0.5, 0, 8.4, 0.72, 8.4, 4, PALE, T);
-    // planting inside an iron railing between four stone posts
-    const turnT = (dx, dz) => [dx * Math.cos(T) + dz * Math.sin(T), -dx * Math.sin(T) + dz * Math.cos(T)];
-    for (const [dx, dz, w, d] of [[0, 2.9, 6.6, 1.0], [0, -2.9, 6.6, 1.0], [2.9, 0, 1.0, 4.8], [-2.9, 0, 1.0, 4.8]]) {
-        const [x, z] = turnT(dx, dz);
-        G.box(x, y0 + 0.2, z, w, 0.32, d, 1.5, rgb('#54733a'), T);
+    const y0 = world.height(0, 0), T = 0.29;       // the square is turned like the streets
+    const old = rgb('#cdb48b'), light = rgb('#e2cba2'), dark = rgb('#9b8a70');
+    const m = new THREE.Matrix4().makeRotationY(T).setPosition(0, y0, 0);
+    const put = (g, col, turn = 0) => S.add(g, m.clone().multiply(new THREE.Matrix4().makeRotationY(turn)), col, 4);
+    const local = (x, z) => [x * Math.cos(T) + z * Math.sin(T), -x * Math.sin(T) + z * Math.cos(T)];
+    const slab = (y, w, h, col, w1 = w) => put(new THREE.CylinderGeometry(w1 / Math.SQRT2, w / Math.SQRT2, h, 4, 1).rotateY(Math.PI / 4).translate(0, y + h / 2, 0), col);
+    // bed: kerb, earth, hedges and flowering bushes
+    const H = 3.3;
+    put(new THREE.BoxGeometry(2 * H - 0.3, 0.3, 2 * H - 0.3).translate(0, 0, 0), rgb('#6d5a41'));
+    for (let i = 0; i < 4; i++) {
+        const a = i * Math.PI / 2, q = m.clone().multiply(new THREE.Matrix4().makeRotationY(a));
+        put(new THREE.BoxGeometry(2 * H, 0.8, 0.32).translate(0, -0.12, H - 0.16), PALE, a);
+        for (const [x, w] of [[-1.75, 2.1], [1.75, 2.1]]) G.add(new THREE.BoxGeometry(w, 0.62, 0.6).translate(x, 0.45, H - 0.8), q, rgb('#3d5a2b'), 1.5);
+        for (let k = 0; k < 7; k++) G.add(new THREE.IcosahedronGeometry(0.34 + (k % 3) * 0.07, 1).scale(1.2, 0.8, 1).translate(-2.1 + k * 0.7, 0.36 + (k % 2) * 0.08, H - 1.38), q, rgb(k % 2 ? '#56743a' : '#476530'), 1.5);
+        for (let k = 0; k < 9; k++) P.add(new THREE.IcosahedronGeometry(0.026).translate(-2 + k * 0.5, 0.72 + (k % 3) * 0.05, H - 1.3 + (k % 2) * 0.16), q, rgb('#a9b8e6'));
     }
-    for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-        const [x, z] = turnT(sx * 3.75, sz * 3.75);
-        S.box(x, y0 + 0.2, z, 0.62, 1.35, 0.62, 4, light, T);
-        S.box(x, y0 + 1.55, z, 0.8, 0.14, 0.8, 4, PALE, T);
-    }
-    for (const [ax, az] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
-        const rail = (h, t) => { const [x, z] = turnT(ax * 3.75, az * 3.75); P.box(x, y0 + h, z, ax ? t : 6.9, t, ax ? 6.9 : t, 1, IRON, T); };
-        rail(0.32, 0.05);
-        rail(1.18, 0.05);
-        for (let k = -3.3; k < 3.35; k += 0.22) {
-            const [x, z] = turnT(ax ? ax * 3.75 : k, az ? az * 3.75 : k);
-            P.box(x, y0 + 0.2, z, 0.022, 1.12, 0.022, 1, IRON, T);
+    put(new THREE.BoxGeometry(1.25, 0.1, 0.62).rotateX(0.5).translate(-1.6, 0.62, H - 0.28), rgb('#a5a19a'));       // memorial slab
+    // steps, plinth and the lower die with its cornice
+    S.prism(0, y0 - 0.1, 0, 1.95, 1.95, 0.4, 8, 4, old, Math.PI / 8 - T);
+    S.prism(0, y0 + 0.3, 0, 1.68, 1.68, 0.16, 8, 4, old, Math.PI / 8 - T);
+    slab(0.46, 2.0, 0.55, dark); slab(1.01, 2.0, 0.16, dark, 1.62);
+    slab(1.17, 1.5, 0.68, old);
+    for (const [x, z] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) put(new THREE.BoxGeometry(0.3, 0.7, 0.3).translate(x * 0.68, 1.51, z * 0.68), old);
+    slab(1.85, 1.62, 0.07, light); slab(1.92, 1.86, 0.11, light); slab(2.03, 1.7, 0.06, light);
+    // shaft
+    slab(2.09, 1.24, 0.5, old, 1.1); slab(2.59, 1.06, 1.25, light, 0.94);
+    slab(3.84, 1.02, 0.05, light); slab(3.89, 0.98, 0.26, old); slab(4.15, 1.08, 0.07, light, 1.24); slab(4.22, 1.26, 0.09, light);
+    for (let i = 0; i < 4; i++) {
+        const a = i * Math.PI / 2;
+        for (const x of [-0.28, 0, 0.28]) put(new THREE.TorusGeometry(0.075, 0.028, 5, 10).translate(x, 4.02, 0.5), light, a);
+        for (const x of [-0.55, 0.55]) {             // scrolls at the foot of the shaft
+            put(new THREE.TorusGeometry(0.15, 0.07, 6, 14).translate(x, 2.27, 0.66), light, a);
+            put(new THREE.SphereGeometry(0.08, 8, 6).translate(x, 2.27, 0.68), old, a);
+            put(new THREE.TorusGeometry(0.1, 0.05, 6, 12).translate(x * 0.96, 2.62, 0.56), light, a);
+        }
+        if (i % 2 === 0) {                           // inscription in an oval frame with a shell on top
+            put(new THREE.SphereGeometry(0.33, 16, 10).scale(1, 1.3, 0.2).translate(0, 3.0, 0.54), light, a);
+            put(new THREE.TorusGeometry(0.35, 0.065, 7, 24).scale(1, 1.28, 1).translate(0, 3.0, 0.56), old, a);
+            for (const [x, y, r] of [[0, 3.52, 0.13], [-0.13, 3.47, 0.09], [0.13, 3.47, 0.09], [-0.36, 3.26, 0.08], [0.36, 3.26, 0.08], [-0.34, 2.68, 0.09], [0.34, 2.68, 0.09], [0, 2.5, 0.1]]) put(new THREE.DodecahedronGeometry(r).translate(x, y, 0.57), old, a);
+        } else {                                     // standing figure
+            put(new THREE.CylinderGeometry(0.13, 0.24, 0.75, 9).scale(1, 1, 0.75).translate(0, 2.55, 0.66), light, a);
+            put(new THREE.CylinderGeometry(0.1, 0.15, 0.36, 9).translate(0, 3.08, 0.63), light, a);
+            put(new THREE.SphereGeometry(0.1, 10, 8).translate(0, 3.38, 0.63), light, a);
+            put(new THREE.CapsuleGeometry(0.045, 0.3, 3, 6).rotateZ(0.9).translate(0.12, 3.05, 0.76), light, a);
         }
     }
-    const b = [[4.2, 0.3], [3.4, 0.3], [2.6, 0.35], [2.0, 1.1], [2.25, 0.18], [1.45, 2.2], [1.8, 0.2], [1.2, 0.7], [1.4, 0.16]];
-    let y = y0 + 0.2;
-    for (const [w, h] of b) { S.box(0, y, 0, w, h, w, 4, h < 0.3 ? light : old, T); y += h; }
-    const m = new THREE.Matrix4().makeRotationY(T);
-    const put = (g, col) => S.add(g, m, col, 4);
-    // carved shield and garland on the pedestal
-    for (const a of [0, Math.PI]) {
-        const q = new THREE.Matrix4().makeRotationY(T + a);
-        S.add(new THREE.SphereGeometry(0.42, 12, 10).scale(1, 1.35, 0.35).translate(0, y0 + 4.0, 0.78), q, light, 4);
-        S.add(new THREE.TorusGeometry(0.56, 0.12, 6, 16).scale(1, 1.3, 1).translate(0, y0 + 4.0, 0.74), q, old, 4);
+    // the friar: long habit in folds, short cape with the hood, wide sleeves, the cross in his raised hand
+    const f = 4.31;
+    const robe = [[0, 0], [0.42, 0], [0.4, 0.14], [0.34, 0.6], [0.29, 1.0], [0.3, 1.25], [0.34, 1.5], [0.27, 1.68], [0.12, 1.76], [0, 1.77]].map(p => new THREE.Vector2(...p));
+    const habit = new THREE.LatheGeometry(robe, 40), v = habit.attributes.position;
+    for (let i = 0; i < v.count; i++) {
+        const x = v.getX(i), z = v.getZ(i), y = v.getY(i), k = 1 + 0.07 * Math.sin(Math.atan2(z, x) * 10) * Math.max(0, 1 - y / 1.15);
+        v.setXYZ(i, x * k * 1.08, y, z * k * 0.86);
     }
-    // the friar
-    const robe = [[0.0, 0], [0.5, 0], [0.47, 0.3], [0.38, 0.95], [0.36, 1.25], [0.42, 1.65], [0.36, 1.95], [0.2, 2.1], [0, 2.12]].map(p => new THREE.Vector2(...p));
-    put(new THREE.LatheGeometry(robe, 14).translate(0, y, 0), light);
-    put(new THREE.TorusGeometry(0.24, 0.1, 6, 14).rotateX(Math.PI / 2).translate(0, y + 2.08, 0), old);
-    put(new THREE.SphereGeometry(0.21, 14, 12).scale(0.92, 1.15, 1).translate(0, y + 2.38, 0.02), light);
-    put(new THREE.CylinderGeometry(0.09, 0.14, 0.95, 8).rotateZ(-0.75).translate(0.5, y + 2.0, 0.1), light);   // raised arm
-    put(new THREE.CylinderGeometry(0.1, 0.14, 0.8, 8).rotateX(-0.9).translate(-0.34, y + 1.45, 0.25), light);
-    P.add(new THREE.BoxGeometry(0.06, 1.0, 0.06).rotateZ(-0.25).translate(0.88, y + 2.62, 0.1), m, WOOD);
-    P.add(new THREE.BoxGeometry(0.44, 0.06, 0.06).rotateZ(-0.25).translate(0.95, y + 2.85, 0.1), m, WOOD);
-    const c = [[-4.3, -4.3], [4.3, -4.3], [4.3, 4.3], [-4.3, 4.3]].map(([x, z]) => [x * Math.cos(T) + z * Math.sin(T), -x * Math.sin(T) + z * Math.cos(T)]);
+    habit.computeVertexNormals();
+    put(habit.translate(0, f, 0), light);
+    put(new THREE.TorusGeometry(0.29, 0.025, 5, 24).rotateX(Math.PI / 2).scale(1.08, 1, 0.88).translate(0, f + 1.04, 0), old);        // cord
+    for (const x of [0.04, 0.1]) put(new THREE.CylinderGeometry(0.016, 0.016, 0.62, 5).translate(x, f + 0.72, 0.3), old);
+    put(new THREE.TorusGeometry(0.17, 0.075, 7, 18).rotateX(Math.PI / 2 - 0.2).translate(0, f + 1.72, -0.02), old);
+    put(new THREE.SphereGeometry(0.135, 14, 12).scale(0.92, 1.2, 1).translate(0, f + 1.96, 0.03), light);
+    put(new THREE.TorusGeometry(0.12, 0.03, 5, 14).rotateX(Math.PI / 2 + 0.25).translate(0, f + 1.99, 0.01), old);
+    const limb = (a, b, r0, r1) => {
+        const d = new THREE.Vector3(...b).sub(new THREE.Vector3(...a)), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
+        put(new THREE.CylinderGeometry(r1, r0, d.length(), 10).applyQuaternion(q).translate((a[0] + b[0]) / 2, f + (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), light);
+    };
+    limb([0.3, 1.55, 0], [0.42, 1.18, 0.08], 0.12, 0.15); limb([0.42, 1.18, 0.08], [0.3, 1.52, 0.27], 0.16, 0.06);
+    limb([-0.3, 1.55, 0], [-0.42, 1.15, 0.08], 0.12, 0.15); limb([-0.42, 1.15, 0.08], [-0.02, 1.28, 0.32], 0.16, 0.06);
+    put(new THREE.SphereGeometry(0.06, 8, 6).translate(0.3, f + 1.57, 0.28), light);
+    put(new THREE.SphereGeometry(0.06, 8, 6).translate(0.02, f + 1.3, 0.33), light);
+    const cross = m.clone().multiply(new THREE.Matrix4().makeRotationZ(-0.1).setPosition(0.3, f + 1.57, 0.29)), metal = [0.09, 0.075, 0.06];
+    P.add(new THREE.BoxGeometry(0.035, 1.05, 0.035).translate(0, 0.42, 0), cross, metal);
+    P.add(new THREE.BoxGeometry(0.26, 0.035, 0.035).translate(0, 0.74, 0), cross, metal);
+    const c = [[-H, -H], [H, -H], [H, H], [-H, H]].map(p => local(...p));
     c.forEach((p, i) => { const q = c[(i + 1) % 4]; world.addLine(p[0], p[1], q[0], q[1]); });
 }
 

@@ -5,12 +5,15 @@ https://centrodedescargas.cnig.es, in tools/cache/ and run this after fetch_offi
   lidar.json   the roof of every surveyed building part, parts built since, parts that are gone
   lidar.png    terrain heights every 5 m, in cm above 80 m
   lidar-trees.png   height of the plants above the ground, in dm, in squares of 2 m
+  lidar-low.png     the highest thing below 4 m, in steps of 2 cm above the ground, in squares of half a metre; 0 where no
+                    point was measured. It tells which garden walls stand and how high (python3 tools/lidar.py low: only this)
 so the point cloud itself is not needed again. Needs laspy[lazrs]. Then run build_data.py and facades.py.
 """
 import glob
 import json
 import math
 import os
+import sys
 
 import laspy
 import numpy as np
@@ -193,10 +196,23 @@ def new_parts(p, official, built, street, avoid):
     return out
 
 
+def low_things(p, official):
+    """How high garden walls, hedges and other low things are."""
+    n = 4 * HALF
+    h = p[:, 2] - official.height(p[:, 0], p[:, 1])
+    k = (h < 4) & (h > -1) & (p[:, 3] != 7)
+    out = np.zeros((n, n))
+    np.maximum.at(out, (((HALF - p[k, 1]) * 2).astype(int).clip(0, n - 1), ((p[k, 0] + HALF) * 2).astype(int).clip(0, n - 1)), 1 + h[k].clip(0, 4) * 50)
+    Image.fromarray(out.round().astype(np.uint8)).save(os.path.join(HERE, 'lidar-low.png'), optimize=True)
+
+
 def main():
     official = Official(CACHE, PROJ, HALF)
     p = read(official)
     print(len(p), 'points')
+    if sys.argv[1:] == ['low']:
+        official.use_lidar_ground()
+        return low_things(p, official)
     roads = unary_union([ln.buffer(ROAD_HALF.get(c, 3.6) - 0.6) for ln, c, _ in load_streets()])
     vols = official.volumes(lidar=False)
     houses = load_buildings()
@@ -216,6 +232,7 @@ def main():
     np.maximum.at(tall, (((HALF - plants[:, 1]) / 2).astype(int).clip(0, HALF - 1), ((plants[:, 0] + HALF) / 2).astype(int).clip(0, HALF - 1)),
                   (plants[:, 2] - official.height(plants[:, 0], plants[:, 1])).clip(0, 25) * 10)
     Image.fromarray(tall.round().astype(np.uint8)).save(os.path.join(HERE, 'lidar-trees.png'))
+    low_things(p, official)
 
     roof, ground = p[p[:, 3] == ROOF], p[p[:, 3] == GROUND]
     known = [(v['id'], v['poly']) for v in vols] + newer
