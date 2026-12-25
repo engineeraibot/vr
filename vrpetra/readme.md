@@ -116,6 +116,9 @@ The map of 2004 draws neighbouring houses of the same height as one. `tools/buil
 ends and the next begins, so that each house gets its own front. A single house that stands on two plots is listed under
 `one_house` in `tools/streets.json`, as a point on its front, and stays whole.
 
+`tools/cables.txt` has the electricity cables and rain pipes of each front, found in its straightened photo. Fronts without a
+photo get the usual ones.
+
 `tools/neighbours.txt` holds fronts without a photo of their own, read at the edge of the photo of another house. The camera of
 each photo was worked out from its house, which tells what other walls it shows and where. The places are in metres. The
 letters are explained at the top of the file. Its second part was read from the IDEIB aerial photo of 2023, 15 cm per pixel. High
@@ -135,7 +138,8 @@ from the numbers of the houses on both sides (between 07 and 09 stands 08). If o
 `tools/colours.py`. Photos differ in light, so each colour is drawn towards what is usual for that kind of wall.
 
 `tools/streets.json` holds what was read by hand off the 2024 aerial photo for the streets: car parks, street trees, hedges,
-and green or dark spots that are not trees (the football pitch, parked cars). Parking bays and widenings are found
+and green or dark spots that are not trees (the football pitch, parked cars). It also lists the lamps and poles that the photos of the
+fronts show differently from the 2004 survey. Parking bays and widenings are found
 automatically: ground that the survey leaves outside every block and that the photo shows as grey as a street.
 
 `tools/added.json` holds the houses built since the 2004 survey, traced from the 2024 aerial photo. `tools/lidar.json`,

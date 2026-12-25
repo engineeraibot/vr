@@ -4,7 +4,7 @@ import { Mesher, rgb } from './build.js';
 import { rng, toPoints } from './world.js';
 import { signAtlas } from './textures.js';
 
-const STONE = rgb('#e6d2ab'), PALE = rgb('#efe0bf'), WOOD = rgb('#6b4a2e'), IRON = [0.03, 0.045, 0.04];
+const STONE = rgb('#e6d2ab'), PALE = rgb('#efe0bf'), WOOD = rgb('#6b4a2e'), IRON = [0.03, 0.045, 0.04], GREEN = rgb('#2f5247'), CAST = rgb('#26352f');
 
 export function buildProps(world, materials, tex) {
     const group = new THREE.Group();
@@ -137,6 +137,8 @@ export function buildProps(world, materials, tex) {
     world.addCircle(58.1, 30.1, 0.35);
     for (const [x, z, a] of [[-11, 2, 1.86], [11, -1, 1.86], [1, -11.5, T], [-120, -58.8, T], [-104, -63.5, T], [-138, -54, 1.86], [33, 24, 1.86], [38, 11.5, T]]) bench(P, x, y(x, z), z, a);
 
+    for (const [x, n, a] of world.data.benches) if (!inSquare([x, -n])) bench(P, x, y(x, -n), -n, a * Math.PI / 180);
+
     // ---- swimming pools and water tanks in the yards
     for (const flat of world.data.pools) {
         const p = toPoints(flat), h = Math.max(...p.map(k => y(...k))) + 0.06;
@@ -147,22 +149,25 @@ export function buildProps(world, materials, tex) {
         }
     }
 
-    // ---- lamp posts
-    for (const [x, z] of toPoints(world.data.posts)) {
+    // ---- lamp posts, wooden electricity poles and the lanterns on the walls
+    const posts = toPoints(world.data.posts);
+    for (const [x, z] of posts) world.addCircle(x, z, 0.12);
+    group.add(lampPosts(world, posts, r, materials));
+    for (const [x, z] of toPoints(world.data.poles || [])) {
         const h = y(x, z);
-        P.prism(x, h - 0.2, z, 0.09, 0.05, 3.9, 6, 1, IRON);
-        P.prism(x, h + 3.7, z, 0.12, 0.2, 0.42, 6, 1, rgb('#f7e8bd'));
-        P.prism(x, h + 4.12, z, 0.26, 0.04, 0.22, 6, 1, IRON, 0, false);
-        world.addCircle(x, z, 0.12);
+        P.prism(x, h - 0.4, z, 0.14, 0.09, 8.2, 8, 1, rgb('#7d6f60'));
+        P.box(x, h + 7.3, z, 0.9, 0.08, 0.08, 1, rgb('#6b5e50'), r() * 3);
+        world.addCircle(x, z, 0.16);
     }
-
-    // ---- lanterns and name plates from the map data
     for (const [px, py, nx, ny] of world.data.lamps) {
-        const x = px / 100, z = -py / 100, a = Math.atan2(nx, -ny), h = y(x, z) + 3.9;
-        P.box(x + nx * 0.3, h + 0.75, z - ny * 0.3, 0.05, 0.05, 0.65, 1, IRON, a);
-        P.box(x + nx * 0.6, h, z - ny * 0.6, 0.24, 0.42, 0.24, 1, rgb('#f7e8bd'), a);
-        P.prism(x + nx * 0.6, h + 0.42, z - ny * 0.6, 0.26, 0.04, 0.24, 4, 1, rgb('#1f4a3a'), Math.PI / 4 - a);
-        P.box(x + nx * 0.6, h - 0.05, z - ny * 0.6, 0.28, 0.05, 0.28, 1, rgb('#1f4a3a'), a);
+        const x = px / 100, z = -py / 100, a = Math.atan2(nx, -ny), h = y(x, z) + 4.0;
+        const out = d => [x + nx * d, z - ny * d];
+        const [ax, az] = out(0.32), [bx, bz] = out(0.17), [lx, lz] = out(0.62), [wx, wz] = out(0.03);
+        P.box(wx, h + 0.35, wz, 0.12, 0.62, 0.05, 1, GREEN, a);
+        P.box(ax, h + 0.86, az, 0.035, 0.035, 0.64, 1, GREEN, a);
+        P.box(bx, h + 0.62, bz, 0.03, 0.24, 0.03, 1, GREEN, a);
+        P.box(lx, h + 0.7, lz, 0.03, 0.17, 0.03, 1, GREEN, a);
+        lantern(P, lx, h, lz, Math.PI / 4 - a);
     }
     const names = [...new Set(world.data.signs.map(s => s[4]))];
     const atlas = signAtlas(names);
@@ -178,6 +183,35 @@ export function buildProps(world, materials, tex) {
 
     group.add(S.mesh(materials.stone), R.mesh(materials.rubble), P.mesh(materials.plain), G.mesh(materials.leaves));
     return group;
+}
+
+// The lantern used all over the village: four panes, wider at the top, under a green cap.
+function lantern(P, x, y, z, turn) {
+    P.prism(x, y, z, 0.13, 0.13, 0.03, 4, 1, GREEN, turn);
+    P.prism(x, y + 0.03, z, 0.115, 0.225, 0.4, 4, 1, rgb('#efe6c8'), turn, false);
+    for (let i = 0; i < 4; i++) {
+        const a = turn + i * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), n = [-s * 0.014, c * 0.014], g = GREEN;
+        const p = (r, h, k) => [x + c * r + n[0] * k, y + h, z + s * r + n[1] * k];
+        P.quad(p(0.125, 0.03, 1), p(0.125, 0.03, -1), p(0.24, 0.43, -1), p(0.24, 0.43, 1), [0, 0], [0, 0], [0, 0], [0, 0], g);
+    }
+    P.prism(x, y + 0.43, z, 0.27, 0.25, 0.04, 4, 1, GREEN, turn);
+    P.prism(x, y + 0.47, z, 0.25, 0.07, 0.16, 4, 1, GREEN, turn);
+    P.prism(x, y + 0.63, z, 0.07, 0.02, 0.1, 6, 1, GREEN);
+}
+
+// Cast posts with a fluted foot, 3.9 m high.
+function lampPosts(world, list, r, materials) {
+    const P = new Mesher();
+    P.prism(0, -0.3, 0, 0.17, 0.17, 0.42, 8, 1, CAST);
+    P.prism(0, 0.12, 0, 0.13, 0.085, 0.75, 8, 1, CAST, 0, false);
+    P.prism(0, 0.87, 0, 0.11, 0.11, 0.07, 8, 1, CAST);
+    P.prism(0, 0.94, 0, 0.06, 0.038, 2.1, 6, 1, CAST, 0, false);
+    P.prism(0, 2.2, 0, 0.07, 0.07, 0.05, 6, 1, CAST);
+    P.prism(0, 3.0, 0, 0.045, 0.1, 0.12, 6, 1, CAST);
+    lantern(P, 0, 3.12, 0, Math.PI / 4);
+    const ms = list.map(([x, z]) => new THREE.Matrix4().compose(new THREE.Vector3(x, world.height(x, z), z),
+        new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.29 + (r() - 0.5) * 0.3), new THREE.Vector3(1, 1, 1)));
+    return instances(P.geometry(), materials.plain, ms);
 }
 
 function gardenWall(world, S, a, b, h, w, col) {
