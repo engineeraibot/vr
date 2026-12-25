@@ -214,7 +214,7 @@ function lampPosts(world, list, r, materials) {
     return instances(P.geometry(), materials.plain, ms);
 }
 
-function gardenWall(world, S, a, b, h, w, col) {
+export function gardenWall(world, S, a, b, h, w, col) {
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (L < 0.05) return;
     const ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, nx = -uz * w / 2, nz = ux * w / 2;
@@ -374,7 +374,7 @@ function cafeTable(P, x, y, z, turn, parasol) {
     }
 }
 
-function bench(P, x, y, z, a) {
+export function bench(P, x, y, z, a) {
     for (let i = 0; i < 4; i++) P.box(x + Math.sin(a) * (i * 0.12 - 0.2), y + 0.44, z + Math.cos(a) * (i * 0.12 - 0.2), 1.8, 0.04, 0.1, 1, WOOD, a);
     for (let i = 0; i < 3; i++) P.box(x - Math.sin(a) * 0.28, y + 0.55 + i * 0.13, z - Math.cos(a) * 0.28, 1.8, 0.1, 0.04, 1, WOOD, a);
     for (const s of [-0.75, 0.75]) P.box(x + Math.cos(a) * s, y - 0.1, z - Math.sin(a) * s, 0.06, 0.55, 0.45, 1, IRON, a);
@@ -390,7 +390,7 @@ function instances(geometry, material, matrices, colors) {
     return m;
 }
 
-function palmTrees(world, list, materials) {
+export function palmTrees(world, list, materials) {
     const T = new Mesher(), F = new Mesher();
     const r = rng('palm');
     for (let i = 0; i < 10; i++) T.prism(0, i * 0.1, 0, 1, i === 9 ? 0.95 : 0.82, 0.1, 9, 3, rgb(i % 2 ? '#7d6448' : '#8d7352'), i * 0.4);
@@ -422,7 +422,7 @@ function palmTrees(world, list, materials) {
 
 // Round-headed trees: a trunk, a dark core and clusters of leaves around it.
 // list: [x, z, radius of the crown, height if measured]
-function crowns(world, list, color, materials, simple = false) {
+export function crowns(world, list, color, materials, simple = false) {
     const trunkH = 2.3, rx = 2.3, ry = 1.65, cy = trunkH + 1.5;      // before scaling
     const T = new Mesher(), C = new Mesher(), F = new Mesher(), r = rng(color);
     T.prism(0, -0.4, 0, 0.17, 0.1, trunkH + 1.2, simple ? 5 : 8, 1, rgb('#6d5a45'), 0, false);
@@ -510,8 +510,48 @@ function pines(world, list, materials) {
     return g;
 }
 
+// Dark cypresses and junipers that have grown wide: clumps of leaves around a trunk, almost to the ground.
+// list: [x, z, radius, height]
+export function conifers(world, list, materials) {
+    const T = new Mesher(), C = new Mesher(), F = new Mesher(), r = rng('conifer'), ms = [], cs = [];
+    leafBall(C, F, r, 0, 1, 1, false, 0.42);
+    for (const [x, z, rad, h] of list) {
+        const y = world.height(x, z), n = Math.round(h * 1.1);
+        T.prism(x, y - 0.3, z, 0.19, 0.08, h * 0.8, 7, 1, rgb('#6d5a45'), 0, false);
+        for (let i = 0; i < n; i++) {
+            const t = (i + 0.5) / n, a = i * 2.4 + r(), s = rad * (0.62 - 0.3 * t * t) * (0.9 + r() * 0.2), d = i === n - 1 ? 0 : rad * 0.5 * (1 - t * 0.7);
+            ms.push(new THREE.Matrix4().compose(new THREE.Vector3(x + Math.cos(a) * d, y + 1.7 + (h - 1.7 - s) * t, z + Math.sin(a) * d), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), r() * 6.28), new THREE.Vector3(s, s * 1.15, s)));
+            cs.push(new THREE.Color('#66844a').offsetHSL((r() - 0.5) * 0.03, 0, (r() - 0.5) * 0.06));
+        }
+    }
+    const g = new THREE.Group();
+    g.add(T.mesh(materials.plain), instances(C.geometry(), materials.leaves, ms, cs), instances(F.geometry(), materials.foliage, ms, cs));
+    return g;
+}
+
+// Norfolk Island pine: a straight trunk with whorls of level branches that turn up at their ends
+export function araucaria(world, [x, z, rad, h], materials) {
+    const T = new Mesher(), F = new Mesher(), r = rng('araucaria'), y = world.height(x, z);
+    T.prism(x, y - 0.3, z, 0.2, 0.03, h + 0.2, 8, 1, rgb('#75675a'), 0, false);
+    for (let at = 2.6, k = 0; at < h - 0.4; at += 0.72, k++) {
+        const len = rad * Math.min(1, (h - at) / h * 1.5 + 0.1), n = 7;
+        for (let i = 0; i < n; i++) {
+            const a = i / n * 6.283 + k * 0.5 + r() * 0.2, c = Math.cos(a), s = Math.sin(a), w = 0.26 + len * 0.07;
+            const p = (t, e) => [x + c * len * t - s * w * e, y + at - 0.25 * Math.sin(t * 2.6) * len * 0.4 + t * t * t * len * 0.22 - Math.abs(e) * 0.05, z + s * len * t + c * w * e];
+            for (let j = 0; j < 3; j++) for (const e of [-1, 1]) {
+                const t0 = j / 3, t1 = (j + 1) / 3, q = [p(t0, 0), p(t1, 0), p(t1, e), p(t0, e)], u = [[t0, 0.5], [t1, 0.5], [t1, e > 0 ? 1 : 0], [t0, e > 0 ? 1 : 0]];
+                if (e > 0) { q.reverse(); u.reverse(); }
+                F.quad(...q, ...u, [0.75, 0.9, 0.7]);
+            }
+        }
+    }
+    const g = new THREE.Group();
+    g.add(T.mesh(materials.plain), F.mesh(materials.frond));
+    return g;
+}
+
 // Bushes that touch the ground. list: [x, z, radius]
-function shrubs(world, list, materials) {
+export function shrubs(world, list, materials) {
     const C = new Mesher(), F = new Mesher(), r = rng('shrub');
     leafBall(C, F, r, 0.75, 1, 0.95, false, 0.36);
     const ms = list.map(([x, z, s]) => new THREE.Matrix4().compose(new THREE.Vector3(x, world.height(x, z), z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), r() * 6.28), new THREE.Vector3(s, s * 1.15, s)));
