@@ -68,23 +68,31 @@ export class Editor {
     }
 
     // x, y: position on the screen from -1 to 1
-    pick(x, y) {
+    pick(x, y) { this.select(this.hit(x, y)); }
+
+    hit(x, y) {
         const app = this.app;
         app.camera.updateWorldMatrix(true, false);
         this.ray.setFromCamera(new THREE.Vector2(x, y), app.camera);
         this.ray.far = 200;
         const hit = this.ray.intersectObject(app.houses.group, true)[0];
-        this.select(hit ? app.houses.at(hit.point.x, hit.point.z) : null);
+        return hit ? app.houses.at(hit.point.x, hit.point.z) : null;
+    }
+
+    // Draws a line around the roof of a house.
+    mark(b) {
+        this.outline.visible = !!b;
+        if (!b) return;
+        this.outline.geometry.dispose();
+        this.outline.geometry = new THREE.BufferGeometry().setFromPoints(b.pts.map(p => new THREE.Vector3(p[0], b.top + 0.1, p[1])));
     }
 
     select(b) {
         this.house = b;
         document.getElementById('ed-form').hidden = !b;
         document.getElementById('ed-none').hidden = !!b;
-        this.outline.visible = !!b;
+        this.mark(b);
         if (!b) return;
-        this.outline.geometry.dispose();
-        this.outline.geometry = new THREE.BufferGeometry().setFromPoints(b.pts.map(p => new THREE.Vector3(p[0], b.top + 0.1, p[1])));
         const st = this.app.houses.style(b);
         for (const f of ['floors', 'wall', 'shutters', 'door', 'roof']) document.getElementById('ed-' + f).value = st[f];
         const street = this.app.world.streetAt((b.front.a[0] + b.front.b[0]) / 2, (b.front.a[1] + b.front.b[1]) / 2);

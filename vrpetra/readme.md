@@ -16,6 +16,9 @@ around the main square, the church, the convent and the monument were modelled o
 
 ## Run
 
+Online: <https://engineeraibot.github.io/vr/vrpetra/>. GitHub Pages publishes the main branch, a minute or two after every
+merge. After the first visit it also opens without signal. To work on it, run it on the computer:
+
 ```
 python serve.py          (in the repository's main folder)
 ngrok http 8000          (only needed for the phone or headset)
@@ -35,11 +38,22 @@ ngrok http 8000          (only needed for the phone or headset)
 | F | fly (Space up, C down, wheel changes speed) |
 | T | morning, midday, late afternoon |
 | E | edit houses |
+| G | which fronts are real and which are guessed |
 
 The address bar keeps your position, so reloading after a change brings you back to the same spot.
 
 Phone on screen: the left joystick walks and the right one turns the view. Slide your thumb past the edge of the left
 one to run. Dragging on the picture also turns the view.
+
+Buttons to correct the village while you walk through the real one with the phone:
+
+- **Real or guessed** colours the fronts, also on the map: green follows a photo, orange is guessed, blue is one you reported
+- **Where I am** moves you to the position of the phone and follows it until you use the left joystick. A phone is easily
+  5 to 10 m off, so check the house. A blue dot on the map shows the position
+- **Fix a house** takes the house in the middle of the screen, or the one you tap, with photos and a note
+- **Send** packs them into `petra-fixes-<date>.zip`: `fixes.json`, with the id of each house, and the photos
+
+The photos stay in the browser of the phone until they are sent and deleted there. They never go into the repository.
 
 Phone headset: look around with your head, walk in place to move (jog to run) or hold the button. Press the
 button twice quickly to jump to the next place. If the two images don't line up, change **Lenses** on the first screen.
@@ -134,6 +148,8 @@ python facades.py          (writes facades.json from readings.txt and videos.txt
 - `src/ground.js` terrain, street surfaces, raised pavements, sky and light, map drawing
 - `src/textures.js` every texture, painted in code
 - `src/editor.js` house editor
+- `src/survey.js` real or guessed, GPS position, photos of houses to correct; `src/zip.js` packs them
+- `sw.js` keeps a copy of the page on the phone, for streets without signal
 - `src/main.js` movement, VR, screen
 - `src/cardboard.js`, `src/motion.js` phone headset view and step detection, from `vrsupermariobros`
 

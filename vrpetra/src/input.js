@@ -58,6 +58,7 @@ export class Input {
         this.wheel = 0;
         this.prev = {};
         this.onKey = null;
+        this.onTap = null;           // a short touch on the picture, with its place on the screen
         this.holdWalks = true;       // resting a finger on the picture walks: for a phone inside a headset
         this.move = new Stick(pads.move);
         this.look = new Stick(pads.look);
@@ -99,7 +100,7 @@ export class Input {
         const end = e => {
             for (const t of e.changedTouches) {
                 const s = this.touches.get(t.identifier);
-                if (s && !s.moved && performance.now() / 1000 - s.t0 < TAP) this.tap();
+                if (s && !s.moved && performance.now() / 1000 - s.t0 < TAP) { this.tap(); if (e.type === 'touchend') this.onTap?.(t.clientX, t.clientY); }
                 this.touches.delete(t.identifier);
             }
         };

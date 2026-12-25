@@ -8,6 +8,7 @@ import { buildConvent } from './convent.js';
 import { buildFronts } from './fronts.js';
 import { buildProps } from './props.js';
 import { Editor } from './editor.js';
+import { Survey } from './survey.js';
 import { Input } from './input.js';
 import { BodyMotion } from './motion.js';
 import { PhoneHead, StereoView } from './cardboard.js';
@@ -88,9 +89,11 @@ class App {
 
         this.label = this.makeLabel();
         this.map = drawMap(world, 1400);
+        this.survey = new Survey(this);
         this.setupUI();
         if (!this.fromHash()) this.goTo(0);
         this.onResize();
+        this.survey.restore();
         r.setAnimationLoop((t, frame) => this.frame(frame));
     }
 
@@ -150,14 +153,20 @@ class App {
         }
 
         const canvas = this.renderer.domElement;
+        // choosing a house, for the editor or to correct it
+        const point = (x, y) => {
+            const tool = this.editor.active ? this.editor : this.survey.active ? this.survey : null;
+            tool?.pick(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2);
+            return !!tool;
+        };
         canvas.addEventListener('click', e => {
             if (!this.started || this.inVR) return;
-            if (this.editor.active) this.editor.pick(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2);
-            else if (!this.isTouch) this.lock();
+            if (!point(e.clientX, e.clientY) && !this.isTouch) this.lock();
         });
+        this.input.onTap = (x, y) => { if (this.started && !this.inVR) point(x, y); };
         // While editing the pointer is free: drag to look around.
         canvas.addEventListener('pointermove', e => {
-            if (this.editor.active && e.pointerType === 'mouse' && e.buttons & 3) {
+            if ((this.editor.active || this.survey.active) && e.pointerType === 'mouse' && e.buttons & 3) {
                 this.input.lookX -= e.movementX * 0.004;
                 this.input.lookY -= e.movementY * 0.004;
             }
@@ -183,6 +192,7 @@ class App {
         if (code === 'Escape') {
             if (this.bigMap) this.toggleMap(false);
             else if (this.editor.active) this.editor.toggle(false);
+            else if (this.survey.active) this.survey.close();
             return;
         }
         if (!this.started) { if (code === 'Enter') this.start(); return; }
@@ -190,7 +200,8 @@ class App {
         else if (code === 'KeyF') this.toggleFly();
         else if (code === 'KeyM') this.toggleMap();
         else if (code === 'KeyT') this.nextLight();
-        else if (code === 'KeyE') this.editor.toggle();
+        else if (code === 'KeyE') { if (this.survey.active) this.survey.close(); this.editor.toggle(); }
+        else if (code === 'KeyG') this.survey.tint();
         else if (code === 'KeyH') this.showTitle(true);
         else if (code === 'KeyR') this.needRecenter = true;
     }
@@ -208,7 +219,7 @@ class App {
     }
 
     lock() {
-        if (this.isTouch || this.editor.active || this.inVR) return;
+        if (this.isTouch || this.editor.active || this.survey.active || this.inVR) return;
         const p = this.renderer.domElement.requestPointerLock?.();
         if (p?.catch) p.catch(() => {});
     }
@@ -229,11 +240,11 @@ class App {
 
     nextLight() { this.toast(this.sky.set(this.sky.index + 1)); }
 
-    toast(text) {
+    toast(text, ms = 1600) {
         $('toast').textContent = text;
         $('toast').classList.add('on');
         clearTimeout(this.toastTimer);
-        this.toastTimer = setTimeout(() => $('toast').classList.remove('on'), 1600);
+        this.toastTimer = setTimeout(() => $('toast').classList.remove('on'), ms);
     }
 
     // ------------------------------------------------------------ places
@@ -282,6 +293,7 @@ class App {
         Promise.resolve(el.requestFullscreen?.({ navigationUI: 'hide' })).catch(() => {}).then(() => screen.orientation?.lock?.('landscape').catch(() => {}));
         this.keepAwake();
         if (this.editor.active) this.editor.toggle(false);
+        if (this.survey.active) this.survey.close();
         this.stereo.active = true;
         this.started = true;
         this.showTitle(false);
@@ -325,6 +337,7 @@ class App {
         session.addEventListener('selectend', () => this.input.selectEnd());
         session.addEventListener('end', () => this.leftVR());
         if (this.editor.active) this.editor.toggle(false);
+        if (this.survey.active) this.survey.close();
         this.started = true;
         this.showTitle(false);
         this.needRecenter = true;
@@ -391,6 +404,7 @@ class App {
         this.motion.update(now, dt);
         this.input.holdWalks = vr || !this.isTouch;
         const inp = this.input.poll(dt, xr ? this.renderer.xr.getSession() : null);
+        if (this.started && !vr) this.survey.update(dt, inp);
         if (this.started) this.step(inp, dt, vr);
         this.placeCamera(dt, vr, phone);
         this.updateHud(dt, vr);
@@ -501,6 +515,7 @@ class App {
         g.fillRect(0, 0, size, size);
         const S = size / view;
         g.drawImage(M, (cx - view / 2 + H) * k, (cz - view / 2 + H) * k, view * k, view * k, 0, 0, size, size);
+        if (this.survey.mapTint) g.drawImage(this.survey.mapTint, (cx - view / 2 + H) * k, (cz - view / 2 + H) * k, view * k, view * k, 0, 0, size, size);
         const X = (this.pos.x - cx) * S + size / 2, Y = (this.pos.z - cz) * S + size / 2;
         if (this.bigMap) {
             g.font = `700 ${size / 48}px system-ui, sans-serif`;
@@ -515,6 +530,14 @@ class App {
                 g.fillStyle = '#fff';
                 g.fillText(i + 1, x, y);
             });
+        }
+        const gps = this.survey.gps;
+        if (gps) {                                         // the phone, and how sure it is
+            const x = (gps.x - cx) * S + size / 2, y = (gps.z - cz) * S + size / 2;
+            g.fillStyle = 'rgba(53,118,221,0.25)';
+            g.beginPath(); g.arc(x, y, Math.max(gps.accuracy * S, size / 60), 0, 7); g.fill();
+            g.fillStyle = '#3576dd';
+            g.beginPath(); g.arc(x, y, size / 60, 0, 7); g.fill();
         }
         g.save();
         g.translate(X, Y);
@@ -542,3 +565,11 @@ World.load().then(async world => {
     console.error(e);
     $('loading').textContent = `Petra could not be loaded: ${e.message}`;
 });
+
+// Keep a copy on the phone, for streets without signal
+if (navigator.serviceWorker && window.caches) {
+    navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(async () => {
+        const cache = await caches.open('petra'), used = [location.href.split('#')[0], ...performance.getEntriesByType('resource').map(r => r.name)];
+        for (const url of new Set(used)) if (url.startsWith('http') && !url.endsWith('/sw.js') && !await cache.match(url)) await cache.add(url).catch(() => {});
+    }).catch(() => {});
+}
