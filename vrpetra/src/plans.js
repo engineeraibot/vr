@@ -4,7 +4,7 @@
 //   P arched wooden door     A arched garage     a arched iron gate    G painted garage     M metal garage
 //   S shop window or glazed door   B balcony with a door   L doors on a long balcony   O open loggia or porch   . wall
 import { rgb } from './build.js';
-import { PAINT, door as realDoor, opening } from './openings.js';
+import { PAINT, door as realDoor, opening, pane, paneWidth } from './openings.js';
 import { rng } from './world.js';
 
 const WALL = {
@@ -100,8 +100,10 @@ export class FacadePlans {
         const r = rng('front' + front.n + '/' + at), list = [], runs = [];
         const doors = front.d ? front.d.split(' ') : [];        // one for each door of the ground floor
         const shutters = { code: front.w[1], colour: rgb(st.paint || PAINT[st.shutters] || st.shutters || PAINT.green) };
+        const panes = front.x === undefined ? null : front.x.split('/').map(k => k.match(/\d[a-z]?/g) || []);      // one for each window
         front.r.forEach((row, floor) => {
-            const share = [...row].map(c => WIDE.includes(c) ? 1.5 : c === '.' ? 0.8 : 1);
+            const marks = [...row].map(c => panes && 'Wwn'.includes(c) ? panes[floor].shift() : null);
+            const share = [...row].map((c, i) => marks[i] ? 0.45 + 0.55 * paneWidth(marks[i]) : WIDE.includes(c) ? 1.5 : c === '.' ? 0.8 : 1);
             const total = share.reduce((a, b) => a + b, 0), unit = front.l / total;
             let x = 0, run = null;
             [...row].forEach((c, i) => {
@@ -117,14 +119,18 @@ export class FacadePlans {
                 if (kind === 'window' && r() < 0.2) kind = 'pane';
                 const y = front.ground + floor * front.step + 0.1, low = front.low && floor === front.r.length - 1;
                 const place = Math.max(0.5, Math.min(room, F.l - 0.3)), real = code && code !== '~' && !own && !(c === 'S' && code[0] === 'v');
-                const h = real ? realDoor(c, code, shutters, place, r) : opening(kind, 0, 0, st.paint || st.shutters, place);
+                const mark = marks[i];
+                const h = mark ? pane(c, mark, shutters, place, r) : real ? realDoor(c, code, shutters, place, r) : opening(kind, 0, 0, st.paint || st.shutters, place);
                 kind = h.kind;
                 const w = (h.b - h.a) / 2, s = Math.min(Math.max(mid, w + 0.14), F.l - w - 0.14), g = F.ground(s);
                 h.a = s - w; h.b = s + w;
                 h.floor = floor ? y + 0.15 : g + 0.3;
-                if (low && kind !== 'attic') h.y1 = kind === 'open' ? 1.0 : 0.75;
+                h.plain = front.m === 0;
+                if (low && mark) h.y1 = Math.min(h.y1, h.round ? 0.62 : 0.85);
+                else if (low && kind !== 'attic') h.y1 = kind === 'open' ? 1.0 : 0.75;
                 const onGround = !floor && !['window', 'pane', 'glass', 'attic'].includes(kind);
                 if (onGround) { h.y0 = Math.max(F.ground(h.a), F.ground(h.b)) + 0.06; h.floor = undefined; }
+                else if (mark) h.y0 = low ? y + 0.6 : floor ? y + h.sill : Math.max(y + h.sill, g + Math.min(0.7, h.sill));
                 else if (!floor) h.y0 = Math.max(y + 0.9, g + 0.8) + (kind === 'attic' ? 0.45 : 0);
                 else if (kind === 'persiana') h.y0 = y + 0.05;
                 else h.y0 = y + (low ? 0.6 : kind === 'attic' ? 1.15 : 0.92);
