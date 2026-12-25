@@ -145,6 +145,24 @@ def standing(walls):
     return out, heights
 
 
+def bow(pts, flags):
+    """The survey cuts the round corner of Es Casino into three straight walls; this draws the curve they stand for."""
+    pts, n = [np.array(p[:2]) for p in pts], len(pts)
+    short = [flags[i] == 's' and np.hypot(*(pts[(i + 1) % n] - pts[i])) < 1.6 for i in range(n)]
+    if sum(short) != 3:
+        return pts, flags
+    first = next(i for i in range(n) if short[i] and not short[i - 1])
+    a, b = pts[first], pts[(first + 3) % n]
+    into, out = a - pts[first - 1], pts[(first + 4) % n] - b
+    into, out = into / np.hypot(*into), out / np.hypot(*out)
+    turn = np.arccos(np.clip(into @ out, -1, 1))
+    reach = 4 / 3 * np.tan(turn / 4) * np.hypot(*(b - a)) / (2 * np.sin(turn / 2))
+    p, q = a + into * reach, b - out * reach
+    curve = [(1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * p + 3 * (1 - t) * t * t * q + t ** 3 * b for t in np.arange(10) / 10]
+    rest = [(first + 3 + i) % n for i in range(n - 3)]
+    return [*curve, *(pts[i] for i in rest)], 's' * 10 + ''.join(flags[i] for i in rest)
+
+
 def level(height, track):
     """Lowers the 5 m grid where its slopes would stick out through the bed of the railway."""
     line, grid = np.array(track), height.copy()
@@ -314,6 +332,8 @@ def main():
         for i in members:
             v = vols[i]
             pts, flags = edges(vols, i, vtree, probe, properties)
+            if h['id'] == '3fab23c6-a7fe':
+                pts, flags = bow(pts, flags)
             q = {'p': cm(pts), 'e': flags}
             if v['poly'].interiors:
                 q['h'] = [cm(list(x.coords)[:-1]) for x in v['poly'].interiors]

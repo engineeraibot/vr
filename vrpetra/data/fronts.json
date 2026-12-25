@@ -4,7 +4,6 @@
  {"house": "79010847-4ee8", "face": "E", "kind": "sign", "text": "BancaMarch", "color": "#4a525c", "ink": "#f2f2f0", "y": 3.1},
  {"house": "3842a9f2-450c", "face": "N", "kind": "sign", "text": "Bankia", "color": "#4b4a45", "ink": "#b7cf3a", "y": 3.3},
  {"house": "be6e3316-324b", "face": "N", "kind": "awning", "text": "Tomeu 1945", "color": "#1f8f96", "ink": "#ffffff"},
- {"house": "22df5236-b81b", "face": "N", "kind": "sign", "text": "ES CASINO", "color": "#d9b79c", "ink": "#4a2f24", "y": 2.95},
  {"house": "55100e17-d203", "face": "S", "kind": "awning", "text": "CA NA BEL  ·  BAR CAFETERIA", "color": "#c4213a", "ink": "#ffffff", "width": 8.6, "at": 0.47, "y": 3.3},
  {"house": "b585b9cb-8b70", "face": "S", "kind": "sign", "text": "HOTEL  ·  RESTAURANT", "color": "#e2bfa8", "ink": "#3a2c1c", "y": 2.95},
  {"house": "605bffca-bad7", "face": "N", "kind": "sign", "text": "Farmàcia Apotecaria Riera", "color": "#ece0bf", "ink": "#2b2622", "y": 3.0},

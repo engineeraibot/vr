@@ -120,7 +120,7 @@ ends and the next begins, so that each house gets its own front. A single house 
 photo get the usual ones.
 
 `tools/railway.json` holds the centre line of the railway and its height, measured on the aerial photo and the laser survey of 2024.
-`src/railway.js` builds the tracks, wires, level crossing and station from it. `src/mills.js` draws the round towers of the windmills.
+`src/casino.js` adds the round corner of Es Casino. `src/railway.js` builds the tracks, wires, level crossing and station from it. `src/mills.js` draws the round towers of the windmills.
 
 `tools/frames.txt` lists the houses whose doors and windows are framed with dark stones, and the colour of those stones.
 
