@@ -19,7 +19,7 @@ from shapely import STRtree, contains_xy, linestrings, points, prepare, wkb
 from shapely import transform as shp_transform
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.geometry.polygon import orient
-from shapely.ops import linemerge, polygonize, unary_union
+from shapely.ops import linemerge, polygonize, substring, unary_union
 
 import aerial
 from official import Official, Properties, assign, edges, is_flat, read_lidar
@@ -101,6 +101,48 @@ def load_streets():
         for ln in lines(g):
             roads.append((ln, row['class'], row['names']['primary'] if row['names'] else None))
     return roads
+
+
+def standing(walls):
+    """The parts of the garden walls that the laser survey met, and their height in dm. The survey map also draws kerbs,
+    steps and plot borders as walls; where nothing stands there, there is no wall."""
+    with Image.open(os.path.join(HERE, 'lidar-low.png')) as im:
+        low = np.asarray(im) / 50.0 - 0.02
+    n, out, heights = len(low), [], []
+    for w in walls:
+        ln = LineString(np.reshape(w, (-1, 2)) / 100)
+        k = max(2, round(ln.length / 0.5))
+        at = [(i + 0.5) / k * ln.length for i in range(k)]
+        xy = np.array([ln.interpolate(t).coords[0] for t in at])
+        i, j = ((HALF - xy[:, 1]) * 2).astype(int).clip(1, n - 2), ((xy[:, 0] + HALF) * 2).astype(int).clip(1, n - 2)
+        h = np.max([low[i, j], low[i - 1, j], low[i + 1, j], low[i, j - 1], low[i, j + 1]], 0)
+        h[(h < 0) | (h > 2.6)] = np.nan                    # not measured, or under a tree or an eave
+        up = np.where(np.isnan(h), np.nan, h > 0.35)
+        share = np.full(k, np.nan)
+        for m in range(k):                                 # judged over four and a half metres
+            u = up[max(0, m - 4):m + 5]
+            if (~np.isnan(u)).sum() > 1:
+                share[m] = np.nanmean(u)
+        judged = np.flatnonzero(~np.isnan(share))
+        # where trees hide the wall it goes on as it does beside them; without any measurement it stays as drawn
+        keep = [not len(judged) or share[judged[abs(judged - m).argmin()]] > 0.35 for m in range(k)]
+        m = 0
+        while m < k:
+            e = m
+            while e + 1 < k and keep[e + 1] == keep[m]:
+                e += 1
+            if e + 1 - m < min(k, 7):                      # a short stump is a car or a bin beside the line
+                keep[m] = False
+            if keep[m]:
+                part = substring(ln, m / k * ln.length, (e + 1) / k * ln.length)
+                if part.length > 0.8:
+                    q = h[m:e + 1][up[m:e + 1] == 1]
+                    out.append(cm(part.coords))
+                    heights.append(round(10 * float(np.median(q))) if len(q) > 2 else 0)      # 0: not known
+            m = e + 1
+    print(len(walls), 'garden walls drawn,', round(sum(LineString(np.reshape(w, (-1, 2)) / 100).length for w in walls)), 'm;',
+          len(out), 'parts stand,', round(sum(LineString(np.reshape(w, (-1, 2)) / 100).length for w in out)), 'm')
+    return out, heights
 
 
 def main():
@@ -226,6 +268,8 @@ def main():
             h['y'] = int(year)
         if o in special:
             h['k'] = special[o]
+        elif 'Escoles Velles' in h.get('n', ''):
+            h['k'] = 'offices'                             # modelled by hand too, see src/offices.js
         h['v'] = []
         for i in members:
             v = vols[i]
@@ -280,6 +324,7 @@ def main():
                     c = ext.interpolate(ext.project(q))
                     pts.insert(0 if end == 0 else len(pts), (c.x, c.y))
             walls.append(cm(pts))
+    walls, wall_heights = standing(walls)
 
     # ------------------------------------------------ street name plates and wall lanterns on the facades
     ftree = STRtree([f for f, _ in fronts])
@@ -428,6 +473,7 @@ def main():
         'paving': aerial.paving(lit, HALF, pavement),
         'kerbs': kerbs,
         'walls': walls,
+        'wallHeights': wall_heights,
         'hedges': [cm(h) for h in seen['hedges']],
         'signs': [[*cm([s[:2]]), round(s[2], 3), round(s[3], 3), s[4]] for s in signs],
         'lamps': [[*cm([s[:2]]), round(s[2], 3), round(s[3], 3)] for s in lamps],

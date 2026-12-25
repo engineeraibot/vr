@@ -54,9 +54,9 @@ export class World {
             for (let i = 0; i + 1 < p.length; i++) this.addLine(p[i][0], p[i][1], p[i + 1][0], p[i + 1][1]);
         }
         for (const b of data.buildings) {
-            if (b.k) b.p = b.v[0].p;                // one outline for the church and the convent
+            if (b.k) b.p = b.v[0].p;                // one outline for the buildings that are modelled by hand
             for (const v of b.v) v.pts = toPoints(v.p);
-            if (b.k === 'church') continue;         // the church adds its own outline
+            if (b.k === 'church' || b.k === 'offices') continue;         // these add their own outline
             for (const { pts: p, e } of b.v) for (let i = 0; i < p.length; i++) {
                 if (e[i] === 'x' || e[i] === 'p') continue;      // against another part of the house or a neighbour
                 const q = p[(i + 1) % p.length];

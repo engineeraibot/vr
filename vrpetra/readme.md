@@ -145,7 +145,7 @@ fronts show differently from the 2004 survey. Parking bays and widenings are fou
 automatically: ground that the survey leaves outside every block and that the photo shows as grey as a street.
 
 `tools/added.json` holds the houses built since the 2004 survey, traced from the 2024 aerial photo. `tools/lidar.json`,
-`lidar.png` and `lidar-trees.png` hold what the 2024 LiDAR flight measured: the ridge, slopes and height of every roof, parts
+`lidar.png`, `lidar-trees.png` and `lidar-low.png` (which garden walls stand, and how high) hold what the 2024 LiDAR flight measured: the ridge, slopes and height of every roof, parts
 built or demolished since 2004, the ground every 5 m and the height of the trees. `tools/lidar.py` makes them and says which
 four files to download first; it is only needed again for a newer flight. After changing it, run `build_data.py` and `facades.py`.
 
@@ -174,7 +174,8 @@ python facades.py          (writes facades.json from readings.txt and videos.txt
 - `src/plans.js` fronts read from photos: what stands where on each wall
 - `src/openings.js` walls cut around doors and windows, shutters, balconies
 - `src/church.js` Sant Pere church, measured from photos of its front, south side and tower and from the laser survey
-- `src/convent.js` convent church of Sant Bernadí
+- `src/convent.js` convent church of Sant Bernadí, with its front, bell tower and wings after photos and the laser survey
+- `src/offices.js` ses Escoles Velles, the municipal offices: arcades, courtyard and well. Its east and north sides are a guess
 - `src/fronts.js` awnings and signs
 - `src/props.js` monument, trees, pools, cafés, garden walls, name plates, lamps
 - `src/ground.js` terrain, street surfaces, raised pavements, sky and light, map drawing
@@ -203,5 +204,5 @@ python facades.py          (writes facades.json from readings.txt and videos.txt
   with some buildings from © Instituto Geográfico Nacional de España and Microsoft
 - Photographs were used only as a visual reference; none are included. House fronts: facade photos of the Dirección
   General del Catastro (Sede Electrónica del Catastro). Some fronts and the colours: videos of Televisió de Petra
-  (TVPetra), with permission. Square and squares: Mapillary, photos by elgaard, 30 November 2018 ([CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/)). Church and monument:
+  (TVPetra), with permission. Square and squares: Mapillary, photos by elgaard, 30 November 2018 ([CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/)). Convent, church, arches, offices and monument: photos sent for the project. Church and monument:
   Wikimedia Commons
