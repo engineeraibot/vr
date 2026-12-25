@@ -570,7 +570,7 @@
 9751004ED0895S p b - ......|..../W.W.LL|LL.W.W/W.W.LL|LL.W.W
 9751005ED0895S p d - W..R..D/W..R.B./W..W.W.
 9751007ED0895S r u - W.D.W..G./w........
-9751008ED0895S w d - .S.a..G/.B....B
+9751008ED0895S r d - .S.a..G/.B....B
 9751009ED0895S y y r W.R.G/B.W.LL/LLLLL
 9751010ED0895S t d - R.R.D.|S.R.R/B.W..B|.W.W/B.W..B|.w.w
 9751011ED0895S w r t R..R.....R..|./W..B....B.W.|.

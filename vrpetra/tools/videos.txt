@@ -1,6 +1,6 @@
 # Fronts read from the videos of Televisió de Petra (TVPetra), used with the permission of the owner of the channel.
 # plot, direction the front faces, wall, shutters, base, floors from the ground up (letters as in readings.txt).
-# "plot ok" means that a video confirms the photo of the Catastro, although it does not fit the measured height or colour.
+# "plot ok" means that a video, or the row of houses in the photos of the neighbours, confirms the photo of the Catastro, although it does not fit the measured height or colour.
 
 # Una volta pel poble durant el confinament (Rc1Bu01eIPo), Carrer Major, 4:36 to 5:04
 9849119ED0894N w o w d P.n.W..R...W/....w....w..
@@ -37,3 +37,10 @@ ca06faad-3c80 w w b - ..G...
 # Looked at again beside the model: the photo of the Catastro does show this front.
 9749006ED0894N ok
 9851016ED0895S ok
+
+# Houses at the main square and nearby whose place in the row is certain from the photos of their neighbours
+9751009ED0895S ok
+9751302ED0895S ok
+9751305ED0895S ok
+9851026ED0895S ok
+9953309ED0895S ok

@@ -12,8 +12,8 @@ and shutter colours, measured in the photo of each house. The width, height and 
 photos too; the others have the usual size of their kind. Older houses are more worn, with damp at the foot of the wall. Most come from the
 photo the Catastro publishes of each property, some from the videos of Televisió de Petra, and some from aerial photos that
 show walls from the side. About 84% of the length of the street fronts follows such a photo or video. The rest copies a similar house nearby, because there is no photo, the photo
-shows another side, or it does not fit the house. That neighbour has a similar wall height, width and age. The houses
-around the main square, the church, the convent and the monument were modelled one by one.
+shows another side, or it does not fit the house. That neighbour has a similar wall height, width and age. The church,
+the convent and the monument were modelled one by one.
 
 ## Run
 
