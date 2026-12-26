@@ -218,6 +218,8 @@ export function buildTheatreInside(world, outside) {
     { const M = R.M.glowplain, a = L + 2.6, b = R1 - 2.6, z = END + 0.35, hues = [[0.32, 0.55, 0.95], [0.1, 0.24, 0.8], [0.035, 0.08, 0.42], [0.02, 0.035, 0.2]], ys = [STAGE, STAGE + 0.9, STAGE + 2.6, 5]; for (let i = 0; i < 3; i++) M.quad([a, ys[i], z], [b, ys[i], z], [b, ys[i + 1], z], [a, ys[i + 1], z], [0, 0], [0, 0], [0, 0], [0, 0], hues[i], hues[i + 1]); }
     drape(R.frame(), L, L + 2.7, STAGE + 0.02, 5, APRON - 0.45, BLUE); drape(R, R1 - 2.7, R1, STAGE + 0.02, 5, APRON - 0.45, BLUE); drape(R, L, R1, 4.75, HIGH, APRON - 0.25, BLUE);
     for (let i = 0; i < 10; i++) { const x = L + 4 + i * 0.93; R.frame(x, 4.62, -23.6).add('plain', new THREE.CylinderGeometry(0.1, 0.07, 0.28, 8), BLACK); R.add('glowplain', new THREE.CircleGeometry(0.08, 8).rotateX(Math.PI / 2).translate(0, -0.142, 0), i % 2 ? [0.6, 0.7, 1] : [1, 0.8, 0.95]); }
+    R.frame((L + R1) / 2, 0, -24.33); R.box('plain', 0, 0.13, 0, 7.84, 4.52, 0.04, BLACK);
+    for (const s of [-1, 1]) { R.box('plain', s * 3.4, STAGE, 0, 0.05, 0.75, 0.05, BLACK); R.box('plain', s * 3.4, STAGE, 0, 0.06, 0.04, 1.0, BLACK); }
     piano(R, 37.6, STAGE, -25.4, 0.95);
     for (const [x, z] of [[33.2, -24.9], [34.4, -25.6]]) { R.frame(x, STAGE, z, -0.3 + (x - 33) * 0.4); R.box('plain', 0, 0.44, 0, 0.42, 0.05, 0.42, BLACK); R.box('plain', 0, 0.62, -0.2, 0.42, 0.34, 0.03, BLACK); for (const s of [-1, 1]) for (const e of [-1, 1]) R.box('plain', s * 0.18, 0, e * 0.18, 0.025, 0.44, 0.025, STEEL); bar(R, 'plain', [0, 0, 0.75], [0, 1.05, 0.75], 0.012, BLACK, 4); R.add('plain', new THREE.BoxGeometry(0.48, 0.32, 0.015).rotateX(-0.45).translate(0, 1.15, 0.75), BLACK); for (let k = 0; k < 3; k++) bar(R, 'plain', [0, 0.25, 0.75], [Math.sin(k * 2.1) * 0.25, 0, 0.75 + Math.cos(k * 2.1) * 0.25], 0.01, BLACK, 3); }
 
@@ -258,6 +260,12 @@ export function buildTheatreInside(world, outside) {
     for (const [x, w, h] of [[ARCH, 1.9, 2.95], ...SLOTS.map(s => [s, 0.9, 2.9])]) far.add(new THREE.PlaneGeometry(w, h).rotateY(Math.PI).translate(x, h / 2, BACK - 0.05), G.matrixWorld, dark);
     const m = new THREE.Vector3(28, 0, -10).applyMatrix4(G.matrixWorld);
     G.add(R.finish([0.4, 0.38, 0.35]));
-    G.userData = { room: R, middle: [m.x, m.z], reach: 42, far: far.mesh(outside.plain), name: 'Teatre de Petra', seats, inside: (x, z) => { const [u, v] = g.back(x, z); return v < -0.2 && u > EAST && u < R1 && v > (u < L ? BACK : END); } };
+    // the screen for films, in front of the black cloths; src/screen.js fills it
+    const SCREEN = [(L + R1) / 2 - 3.8, (L + R1) / 2 + 3.8, 0.25, 4.525, -24.3], [a, b, y0, y1, zs] = SCREEN;
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(b - a, y1 - y0), new THREE.MeshBasicMaterial({ toneMapped: false }));
+    screen.position.set((a + b) / 2, (y0 + y1) / 2, zs);
+    G.add(screen);
+    g.line(a, zs, b, zs);
+    G.userData = { room: R, middle: [m.x, m.z], reach: 42, far: far.mesh(outside.plain), name: 'Teatre de Petra', seats, screen: { mesh: screen, corners: [[a, y1], [b, y1], [b, y0], [a, y0]].map(([x, y]) => new THREE.Vector3(x, y, zs).applyMatrix4(G.matrixWorld)), hall: (x, z) => { const [u, v] = g.back(x, z); return u > L && u < R1 && v < REAR && v > zs + 0.4; } }, inside: (x, z) => { const [u, v] = g.back(x, z); return v < -0.2 && u > EAST && u < R1 && v > (u < L ? BACK : END); } };
     return [G];
 }

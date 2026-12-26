@@ -25,6 +25,8 @@ import { buildProps } from './props.js';
 import { Editor } from './editor.js';
 import { landTexture, openSky, shaded } from './light.js';
 import { Survey } from './survey.js';
+import { Cinema } from './screen.js';
+import { Tours } from './tours.js';
 import { Input } from './input.js';
 import { BodyMotion } from './motion.js';
 import { PhoneHead, StereoView } from './cardboard.js';
@@ -117,6 +119,8 @@ class App {
         this.label = this.makeLabel();
         this.map = drawMap(world, 1400);
         this.survey = new Survey(this);
+        this.cinema = new Cinema(this, this.rooms.find(g => g.userData.screen).userData.screen, './data/');
+        this.tours = new Tours(this, './data/');
         this.setupUI();
         if (!this.fromHash()) this.goTo(0);
         this.onResize();
@@ -184,11 +188,12 @@ class App {
         const point = (x, y) => {
             const tool = this.editor.active ? this.editor : this.survey.active ? this.survey : null;
             tool?.pick(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2);
-            return !!tool;
+            return !!tool || this.tours.pick(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2);
         };
         canvas.addEventListener('click', e => {
             if (!this.started || this.inVR) return;
-            if (!point(e.clientX, e.clientY) && !this.isTouch) this.lock();
+            const held = document.pointerLockElement === canvas;        // then the cross in the middle points
+            if (!point(held ? innerWidth / 2 : e.clientX, held ? innerHeight / 2 : e.clientY) && !this.isTouch) this.lock();
         });
         this.input.onTap = (x, y) => { if (this.started && !this.inVR) point(x, y); };
         // While editing the pointer is free: drag to look around.
@@ -216,6 +221,7 @@ class App {
     }
 
     key(code) {
+        if (this.started && this.tours.key(code)) return;
         if (code === 'Escape') {
             if (this.bigMap) this.toggleMap(false);
             else if (this.editor.active) this.editor.toggle(false);
@@ -231,6 +237,7 @@ class App {
         else if (code === 'KeyG') this.survey.tint();
         else if (code === 'KeyH') this.showTitle(true);
         else if (code === 'KeyR') this.needRecenter = true;
+        else if (code === 'KeyP') this.cinema.next();
     }
 
     start() {
@@ -246,7 +253,7 @@ class App {
     }
 
     lock() {
-        if (this.isTouch || this.editor.active || this.survey.active || this.inVR) return;
+        if (this.isTouch || this.editor.active || this.survey.active || this.tours.open || this.inVR) return;
         const p = this.renderer.domElement.requestPointerLock?.();
         if (p?.catch) p.catch(() => {});
     }
@@ -435,6 +442,8 @@ class App {
         if (this.started) this.step(inp, dt, vr);
         this.placeCamera(dt, vr, phone);
         this.updateHud(dt, vr);
+        this.tours.update(dt, vr);
+        this.cinema.update(dt, vr);
         const inside = !this.fly && this.rooms.some(g => g.userData.inside(this.pos.x, this.pos.z));
         const reach = inside ? 70 : this.isPhone && !this.fly ? 180 : Infinity;      // from the street the houses hide the rest
         this.houses.showNear(_v.set(this.pos.x, this.feet + EYE, this.pos.z), this.isPhone ? 40 : 130, reach);
@@ -460,7 +469,7 @@ class App {
         let fx, fz, fy = 0;
         if (vr) {
             if (inp.snap) this.rigYaw -= inp.snap * Math.PI / 6;
-            if (inp.next) this.goTo((this.place + 1) % PLACES.length);
+            if (inp.next) { if (this.tours.touring) this.tours.go(1); else this.goTo((this.place + 1) % PLACES.length); }
             if (this.needRecenter && this.hasHead) {     // face the way the place wants
                 this.needRecenter = false;
                 _v.set(0, 0, -1).applyQuaternion(this.headQuat);
@@ -535,7 +544,7 @@ class App {
         if (name && name !== this.street) {
             this.street = name;
             $('street').textContent = name;
-            if (this.started) this.showLabel(name);
+            if (this.started && !this.tours.touring) this.showLabel(name);
         }
         if (vr) return;
         if (this.saveTime > 0.6 && this.started) { this.saveTime = 0; this.saveHash(); }
