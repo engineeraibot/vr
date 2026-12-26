@@ -146,7 +146,7 @@ export class Shops {
             g.font = '600 12px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top'; g.lineJoin = 'round';
             const taken = [...out.map(p => [p.x, p.y, r]), ...pins.map(p => [p.x, p.y, p.r])].map(([x, y, q]) => [x - q, y - q, x + q, y + q]);
             for (const { s, x, y } of out) {
-                const w = g.measureText(s.name).width / 2 + 2, spots = [[x, y + r + 3], [x, y - r - 16], [x + r + 4 + w, y - 6], [x - r - 4 - w, y - 6]];
+                const w = g.measureText(s.name).width / 2 + 2, mid = clamp(x, w + 3, css - w - 3), spots = [[mid, y + r + 3], [mid, y - r - 16], [x + r + 4 + w, y - 6], [x - r - 4 - w, y - 6]];
                 const spot = spots.find(([a, b]) => a - w > 2 && a + w < css - 2 && b > 2 && b < css - 16 && !taken.some(t => a - w < t[2] && a + w > t[0] && b < t[3] && b + 13 > t[1]));
                 if (!spot) continue;
                 taken.push([spot[0] - w, spot[1], spot[0] + w, spot[1] + 13]);
