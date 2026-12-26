@@ -8,6 +8,8 @@ import { buildChurch } from './church.js';
 import { buildChurchInside } from './church_inside.js';
 import { buildConvent } from './convent.js';
 import { buildConventInside } from './convent_inside.js';
+import { buildSchoolyards } from './schoolyard.js';
+import { buildSerraInside, openHouses } from './serra_inside.js';
 import { buildOffices } from './offices.js';
 import { buildTownhall } from './townhall.js';
 import { buildLandmarks } from './landmarks.js';
@@ -75,13 +77,15 @@ class App {
         for (const k of ['stone', 'plaster', 'rubble', 'edges', 'openings', 'leaves', 'plain']) shaded(this.materials[k], open, world);
         this.sky = new Sky(this.scene, r, this.isPhone);
         this.editor = new Editor(this);            // loads saved changes before the houses are built
+        openHouses(world);
         this.houses = new Houses(world, this.materials);
         const church = buildChurch(world, this.materials), convent = buildConvent(world, this.materials);
-        this.rooms = [buildChurchInside(world, church, this.materials), buildConventInside(world, convent, this.materials)];       // the churches one can walk into
+        this.rooms = [buildChurchInside(world, church, this.materials), buildConventInside(world, convent, this.materials), ...buildSerraInside(world, this.materials)];       // the buildings one can walk into
         church.add(this.rooms[0]);
         convent.add(this.rooms[1]);
+        this.scene.add(...this.rooms.slice(2).flatMap(g => [g, g.userData.far]));
         this.scene.add(buildGround(world, tex, aerial, m => shaded(m, open, world)), this.houses.group, church, convent, buildOffices(world, this.materials), buildTownhall(world, this.materials), buildLandmarks(world, this.materials), buildCasino(world, this.materials), buildSerra(world, this.materials), buildRailway(world, this.materials),
-            buildSchool(world, this.materials), buildFronts(world, this.houses, this.materials), buildProps(world, this.materials, tex));
+            buildSchool(world, this.materials), buildSchoolyards(world, this.materials), buildFronts(world, this.houses, this.materials), buildProps(world, this.materials, tex));
 
         buildAround(world, tex, './data/', this.isPhone).then(g => this.scene.add(g)).catch(e => console.warn('no surroundings', e));
         this.trees = this.scene.getObjectsByProperty('name', 'trees');
@@ -438,11 +442,12 @@ class App {
         else this.renderer.render(this.scene, this.camera);
     }
 
-    // The inside of a church is drawn only when one is near it. Its light is worked out little by little after loading.
+    // The inside of a building is drawn only when one is near it. Its light is worked out little by little after loading.
     showRooms(x, z, ms) {
         for (const g of this.rooms) {
-            const { room, middle, reach } = g.userData;
+            const { room, middle, reach, far } = g.userData;
             g.visible = Math.hypot(x - middle[0], z - middle[1]) < reach;
+            if (far) far.visible = !g.visible;
             if (room.baking && ms) { room.work(ms); ms = 0; }
         }
     }
@@ -483,12 +488,12 @@ class App {
         for (let i = 0; i < steps; i++) {
             this.pos.x += this.vel.x * dt / steps;
             this.pos.z += this.vel.z * dt / steps;
-            if (!this.fly) this.world.collide(this.pos, RADIUS);
+            if (!this.fly) this.world.collide(this.pos, RADIUS, this.feet);
         }
         const H = this.world.half - 5;
         this.pos.x = clamp(this.pos.x, -H, H);
         this.pos.z = clamp(this.pos.z, -H, H);
-        const g = this.world.floor(this.pos.x, this.pos.z);
+        const g = this.world.floor(this.pos.x, this.pos.z, this.feet);
         if (this.fly) this.feet = Math.max(this.feet + this.vel.y * dt, g);
         else this.feet += (g - this.feet) * (1 - Math.exp(-dt * 14));
     }

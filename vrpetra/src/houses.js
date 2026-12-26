@@ -268,13 +268,15 @@ export class Houses {
             const over = flat && rim(i) === 'r' ? 0.06 : parapet;      // a balustrade takes the place of the parapet
             const F = new Facade(p, q, (x, z) => W.height(x, z), foot(i, face.base), k => roofY(k) + over, cross);
             (v.tops ||= [])[i] = [roofY(p) + over, roofY(q) + over];
-            const holes = detailed && open(i) && (v.e[i] === 's' ? l > (seenIn(this.plans.wall(b.id, part, i)) ? 1.2 : 1.9) : l > 3.2) ? this.openings(b, v, face.st, floors, i, F, H, g0, i === door, out) : [];
+            const cut = W.cutouts.get(`${b.id}/${part}/${i}`);
+            const holes = cut ? cut(F, low) : detailed && open(i) && (v.e[i] === 's' ? l > (seenIn(this.plans.wall(b.id, part, i)) ? 1.2 : 1.9) : l > 3.2) ? this.openings(b, v, face.st, floors, i, F, H, g0, i === door, out) : [];
             // Party walls too start at the ground: the map leaves slits between some houses.
             // A darker band at the foot of the others: rising damp and dust.
             const band = detailed && v.e[i] !== 'p';
             F.wall(out[mat], foundation ? out[foundation.mat] : out[mat], low, s, foundation ? size[foundation.mat] : s, col,
                 band ? foundation ? even(rgb(foundation.color, shade)) : col : null, holes);
             for (const h of holes) {
+                if (h.through) continue;          // the module that opened it draws the rest
                 if (h.y0 < g0 + 1.4) out.taken.push({ wall: p, x0: h.a, x1: h.b });
                 F.back(out.openings, h, col);
                 F.detail(out.sills, out.leaves, h, col, r, frames(mat), mat !== 'plaster' && !(b.y >= 1960), this.plans.wall(b.id, part, i)?.front.q);

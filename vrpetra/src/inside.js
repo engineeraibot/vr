@@ -149,9 +149,65 @@ function atlas() {
     cell('panels', 0, 1792, 256, 256, (w, h) => { g.fillStyle = '#9a5a2c'; g.fillRect(0, 0, w, h); for (let y = 0; y < 5; y++) for (let x = 0; x < 3; x++) { const X = x * 85 + 43, Y = y * 51 + 26; g.strokeStyle = '#5c2f14'; g.lineWidth = 4; g.strokeRect(X - 36, Y - 20, 72, 40); g.beginPath(); const n = [8, 6, 4][(x + y) % 3]; for (let i = 0; i <= n; i++) g.lineTo(X + Math.cos(i / n * 6.283) * 28, Y + Math.sin(i / n * 6.283) * 17); g.stroke(); } });
     cell('plank', 256, 1792, 256, 256, (w, h) => { for (let i = 0; i < 8; i++) { const k = 200 + r() * 40; g.fillStyle = `rgb(${k},${k},${k})`; g.fillRect(i * 32, 0, 31, h); } for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(70,50,40,${r() * 0.2})`; g.fillRect(r() * w, r() * h, 1.5, 30 + r() * 120); } });
     cell('frieze', 512, 1792, 512, 128, (w, h) => { marble('#5e5a58', ['#a9a29a', '#2c2928', '#8d5a48'])(w, h); });
+    // The museum: white mission churches under the sky of California, a portrait, a map, a bedspread, papers in a showcase
+    for (const [i, name] of ['mission0', 'mission1'].entries()) cell(name, 1024 + i * 256, 1792, 256, 256, (w, h) => {
+        g.fillStyle = i ? '#a9c6d8' : '#d8cfae'; g.fillRect(0, 0, w, h); for (let k = 0; k < 9; k++) blob(r() * w, r() * 90, 30, 9, 'rgba(255,255,255,0.35)');
+        g.fillStyle = '#a98a5c'; g.fillRect(0, 190, w, 66); blob(200, 188, 90, 34, '#8f9a74');
+        g.fillStyle = '#e8dcc0'; g.fillRect(40, 110, 150, 90); g.fillStyle = '#f3ead4'; g.fillRect(i ? 40 : 128, 62, 62, 138);
+        g.fillStyle = '#a4583a'; g.fillRect(36, 102, 158, 12); g.beginPath(); g.moveTo(i ? 34 : 122, 64); g.lineTo(i ? 71 : 159, 34); g.lineTo(i ? 108 : 196, 64); g.fill();
+        for (let k = 0; k < 5; k++) { g.fillStyle = '#6b5138'; g.beginPath(); g.arc((i ? 118 : 54) + k * 15, 170, 6, Math.PI, 0); g.lineTo((i ? 124 : 60) + k * 15, 200); g.lineTo((i ? 112 : 48) + k * 15, 200); g.fill(); }
+        blob(i ? 71 : 159, 88, 9, 12, '#5a4632'); g.fillStyle = '#5a4632'; g.fillRect(i ? 62 : 150, 160, 18, 40); age(w, h, 14, '90,60,30');
+    });
+    cell('friar', 1536, 1792, 160, 256, (w, h) => {
+        const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#8aa3b8'); sky.addColorStop(0.7, '#c9b08a'); sky.addColorStop(1, '#6b5a3e'); g.fillStyle = sky; g.fillRect(0, 0, w, h);
+        blob(80, 250, 58, 120, '#6b4d34'); blob(80, 118, 40, 26, '#5b402b'); blob(80, 72, 24, 25, '#4a3222'); blob(80, 82, 18, 25, '#c99a76'); blob(80, 57, 14, 8, '#c99a76'); blob(72, 80, 2.5, 2, '#33221a'); blob(88, 80, 2.5, 2, '#33221a'); blob(80, 95, 6, 1.6, '#8c5a48');
+        g.strokeStyle = '#e6d9b8'; g.lineWidth = 4; g.beginPath(); g.moveTo(40, 212); g.lineTo(122, 212); g.moveTo(98, 212); g.lineTo(98, 252); g.stroke();
+        g.strokeStyle = '#2c1c10'; g.lineWidth = 5; g.beginPath(); g.moveTo(80, 140); g.lineTo(80, 178); g.moveTo(68, 152); g.lineTo(92, 152); g.stroke(); age(w, h, 14, '40,25,10');
+    });
+    cell('map', 1696, 1792, 160, 256, (w, h) => {
+        g.fillStyle = '#e6dcc0'; g.fillRect(0, 0, w, h); g.fillStyle = '#c8b27c'; g.beginPath(); g.moveTo(30, 10); g.lineTo(150, 10); g.lineTo(150, 240); g.lineTo(128, 232); g.lineTo(96, 170); g.lineTo(58, 130); g.lineTo(44, 80); g.closePath(); g.fill();
+        g.strokeStyle = '#8c3a28'; g.lineWidth = 2; g.beginPath(); g.moveTo(52, 60); g.lineTo(66, 124); g.lineTo(104, 166); g.lineTo(130, 222); g.stroke(); for (let k = 0; k < 9; k++) blob([52, 56, 60, 66, 78, 92, 104, 117, 130][k], [60, 80, 100, 124, 137, 152, 166, 194, 222][k], 4, 4, '#8c3a28');
+    });
+    cell('quilt', 1856, 1792, 192, 256, (w, h) => {
+        g.fillStyle = '#e9e2d4'; g.fillRect(0, 0, w, h);
+        for (let y = 12; y < h; y += 34) for (let x = 0; x < w; x += 24) { g.strokeStyle = y % 68 < 34 ? '#c98a86' : '#7c86a0'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x, y + 8); g.lineTo(x + 12, y - 4); g.lineTo(x + 24, y + 8); g.stroke(); if (y % 68 < 34) { g.beginPath(); g.moveTo(x + 12, y + 12); g.lineTo(x + 18, y + 19); g.lineTo(x + 12, y + 26); g.lineTo(x + 6, y + 19); g.closePath(); g.stroke(); } }
+    });
+    cell('papers', 512, 1920, 512, 128, (w, h) => {
+        g.fillStyle = '#a8282c'; g.fillRect(0, 0, w, h);
+        for (let k = 0; k < 13; k++) { const x = 8 + k * 39 + r() * 6, y = 10 + (k % 2) * 48, a = 28 + r() * 8, b = 38 + r() * 14; g.fillStyle = ['#e9dfc6', '#d9c9a2', '#f1ecdf', '#2b2a2a'][k % 4]; g.fillRect(x, y, a, b); g.fillStyle = 'rgba(60,45,30,0.55)'; if (k % 4 < 3) for (let j = 5; j < b - 4; j += 5) g.fillRect(x + 4, y + j, a - 8 - r() * 6, 1.4); else blob(x + a / 2, y + b / 2, 9, 12, '#8a7650'); }
+    });
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
+    return t;
+}
+
+// Floors and ceilings of the old houses, two metres of them: pebbles set in mortar, six-sided red tiles, reeds
+function underfoot(kind) {
+    const c = document.createElement('canvas'), n = 512, g = c.getContext('2d'), r = rng(kind);
+    c.width = c.height = n;
+    const wrap = (x, y, m, f) => { for (const a of [0, n, -n]) for (const b of [0, n, -n]) if (x + a > -m && x + a < n + m && y + b > -m && y + b < n + m) { g.save(); g.translate(x + a, y + b); f(); g.restore(); } };
+    if (kind === 'cobble') {
+        g.fillStyle = '#8f7a58'; g.fillRect(0, 0, n, n);
+        for (let j = 0; j < 34; j++) for (let i = 0; i < 26; i++) {
+            const a = 6.5 + r() * 4, b = 4.5 + r() * 2.5, t = r() * 3, k = 165 + r() * 75, w = r() * 26;
+            wrap((i + (j % 2) / 2 + r() * 0.5) * n / 26, (j + r() * 0.5) * n / 34, 14, () => { g.rotate(t); g.fillStyle = 'rgba(50,38,24,0.5)'; g.beginPath(); g.ellipse(1, 1.6, a + 1, b + 1, 0, 0, 7); g.fill(); g.fillStyle = `rgb(${k},${k - 8 - w / 2},${k - 22 - w})`; g.beginPath(); g.ellipse(0, 0, a, b, 0, 0, 7); g.fill(); });
+        }
+    } else if (kind === 'hex') {
+        g.fillStyle = '#6e3a24'; g.fillRect(0, 0, n, n);
+        const w = n / 8, h = n / 8;          // 8 across, 8 rows: close to regular, and it repeats
+        for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) {
+            const k = 0.86 + r() * 0.24;
+            wrap((i + (j % 2) / 2) * w, j * h, w, () => { g.fillStyle = `rgb(${[186, 92, 52].map(v => v * k | 0)})`; g.beginPath(); for (const [x, y] of [[0, -0.66], [0.49, -0.34], [0.49, 0.34], [0, 0.66], [-0.49, 0.34], [-0.49, -0.34]]) g.lineTo(x * w, y * h); g.closePath(); g.fill(); g.strokeStyle = '#7d4228'; g.lineWidth = 1.5; g.stroke(); });
+        }
+    } else {
+        for (let x = 0; x < n; x += 4) { const k = 90 + r() * 80; g.fillStyle = `rgb(${k},${k * 0.72 | 0},${k * 0.46 | 0})`; g.fillRect(x, 0, 4, n); }
+        for (let y = 0; y < 4; y++) { g.fillStyle = 'rgba(50,30,14,0.55)'; g.fillRect(0, y * 128 + 20, n, 4); }
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
     return t;
 }
 
@@ -182,6 +238,7 @@ function materials(outside) {
     return shared = {
         stone: basic({ map: outside.stone.map, color: outside.stone.color }), plaster: basic({ map: outside.plaster.map, color: outside.plaster.color }),
         marble: basic({ map: tiles([150, 122, 92], 0.2, '#3d3026', 'a') }), ochre: basic({ map: tiles([188, 146, 92], 0.16, '#5b452d', 'b') }),
+        cobble: basic({ map: underfoot('cobble') }), hex: basic({ map: underfoot('hex') }), reed: basic({ map: underfoot('reed') }),
         paint: basic({ map: atlas(), side: THREE.DoubleSide }), plain: basic({}),
     };
 }
@@ -189,10 +246,11 @@ function materials(outside) {
 // ------------------------------------------------------------ building
 // One room. Geometry goes into a mesher per material; what is in `glow` shines by itself (glass, flames, the open air).
 export class Interior {
-    constructor(outside) {
+    constructor(outside, cell = 0.4) {
+        this.cell = cell;              // size of the cubes that the light is worked out with
         this.mats = materials(outside);
         this.M = {};
-        for (const k of ['stone', 'plaster', 'marble', 'ochre', 'paint', 'plain', 'glow', 'glowplain']) this.M[k] = new Mesher();
+        for (const k of ['stone', 'plaster', 'marble', 'ochre', 'cobble', 'hex', 'reed', 'paint', 'plain', 'glow', 'glowplain']) this.M[k] = new Mesher();
         this.lamps = [];
         this.frame();
     }
@@ -519,7 +577,7 @@ export class Interior {
 
     * bake(ambient) {
         // The room as a grid of small cubes: 1 for the building, 2 for the things in it
-        const C = 0.4, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+        const C = this.cell, off = C * 1.1, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
         for (const { geo } of this.parts) { const p = geo.attributes.position.array; for (let i = 0; i < p.length; i++) { lo[i % 3] = Math.min(lo[i % 3], p[i]); hi[i % 3] = Math.max(hi[i % 3], p[i]); } }
         const N = lo.map((v, i) => Math.ceil((hi[i] - v) / C) + 1), grid = new Uint8Array(N[0] * N[1] * N[2]);
         const cell = (x, y, z) => { const i = (x - lo[0]) / C | 0, j = (y - lo[1]) / C | 0, k = (z - lo[2]) / C | 0; return i < 0 || j < 0 || k < 0 || i >= N[0] || j >= N[1] || k >= N[2] ? -1 : (i * N[1] + j) * N[2] + k; };
@@ -544,7 +602,7 @@ export class Interior {
                 const nx = nor[i], ny = nor[i + 1], nz = nor[i + 2], key = `${Math.round(p[i] * 12)},${Math.round(p[i + 1] * 12)},${Math.round(p[i + 2] * 12)},${Math.round(nx * 3)},${Math.round(ny * 3)},${Math.round(nz * 3)}`;
                 let l = seen.get(key);
                 if (!l) {
-                    const x = p[i] + nx * 0.45, y = p[i + 1] + ny * 0.45, z = p[i + 2] + nz * 0.45;
+                    const x = p[i] + nx * off, y = p[i + 1] + ny * off, z = p[i + 2] + nz * off;
                     let open = 0, all = 0;
                     for (const d of dirs) {                    // how open the place is
                         const f = d[0] * nx + d[1] * ny + d[2] * nz;
@@ -607,7 +665,8 @@ export function ground(world, group) {
     return {
         out, back,
         line: (...p) => { for (let i = 0; i + 3 < p.length; i += 2) world.addLine(...out(p[i], p[i + 1]), ...out(p[i + 2], p[i + 3])); },
+        level(lo, hi, ...p) { for (let i = 0; i + 3 < p.length; i += 2) world.addLine(...out(p[i], p[i + 1]), ...out(p[i + 2], p[i + 3]), oy + lo, oy + hi); },
         rect(x0, x1, z0, z1) { this.line(x0, z0, x1, z0, x1, z1, x0, z1, x0, z0); },
-        deck: f => world.rooms.push((x, z) => { const [u, v] = back(x, z), y = f(u, v); return y === undefined ? -Infinity : oy + y; }),
+        deck: f => world.rooms.push((x, z, h) => { const [u, v] = back(x, z), y = f(u, v, h - oy); return y === undefined ? -Infinity : oy + y; }),
     };
 }

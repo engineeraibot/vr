@@ -60,6 +60,7 @@ export class World {
         this.decks = [];               // heights feet can stand on: (x, z) => y, or -Infinity where there is nothing
         this.rooms = [];               // floors inside buildings: (x, z) => y, or -Infinity outside them
         this.cuts = [];                // four corners of every place where the terrain is left out, under such a floor
+        this.cutouts = new Map();      // 'house/part/wall' of the walls with an open door in them: (facade, low) => its openings
         this.handmade = new Set();     // 'house/part/wall' of the walls that a module of their own finishes, from a photo
         for (const w of [...data.walls, ...(data.hedges || [])]) {
             const p = toPoints(w);
@@ -68,7 +69,7 @@ export class World {
         for (const b of data.buildings) {
             if (b.k) b.p = b.v[0].p;                // one outline for the buildings that are modelled by hand
             for (const v of b.v) { v.pts = toPoints(v.p); v.round = v.t !== undefined && circle(v.pts); }
-            if (b.k === 'church' || b.k === 'convent' || b.k === 'offices' || b.k === 'station' || b.k === 'museum') continue;         // these add their own outline
+            if (b.k === 'church' || b.k === 'convent' || b.k === 'offices' || b.k === 'station' || b.k === 'museum' || b.k === 'oven') continue;         // these add their own outline
             for (const { pts: p, e } of b.v) for (let i = 0; i < p.length; i++) {
                 if (e[i] === 'x' || e[i] === 'p') continue;      // against another part of the house or a neighbour
                 const q = p[(i + 1) % p.length];
@@ -89,9 +90,10 @@ export class World {
     }
 
     // Where feet stand: the terrain, a pavement raised above it, or a deck such as a platform of the station.
-    floor(x, z) {
-        for (const room of this.rooms) { const y = room(x, z); if (y > -Infinity) return y; }
-        return this.decks.reduce((y, deck) => Math.max(y, deck(x, z)), this.pavement(x, z));
+    // `y` tells the storeys of a building apart: where the feet are now.
+    floor(x, z, y = -Infinity) {
+        for (const room of this.rooms) { const f = room(x, z, y); if (f > -Infinity) return f; }
+        return this.decks.reduce((h, deck) => Math.max(h, deck(x, z)), this.pavement(x, z));
     }
 
     pavement(x, z) {
@@ -110,8 +112,9 @@ export class World {
         return { street: m[k] / 255 * 8 - 4, paved: m[k + 1] / 255 * 8 - 4, built: m[k + 2] / 255 * 8 - 4 };
     }
 
-    addLine(x0, z0, x1, z1) {
-        const line = [x0, z0, x1, z1];
+    // `lo` and `hi` limit it to feet between these heights, for walls on one storey only
+    addLine(x0, z0, x1, z1, lo = -Infinity, hi = Infinity) {
+        const line = [x0, z0, x1, z1, lo, hi];
         const S = 8, R = 0.6;
         for (let i = Math.floor((Math.min(x0, x1) - R) / S); i <= Math.floor((Math.max(x0, x1) + R) / S); i++) {
             for (let j = Math.floor((Math.min(z0, z1) - R) / S); j <= Math.floor((Math.max(z0, z1) + R) / S); j++) {
@@ -122,6 +125,15 @@ export class World {
         }
     }
 
+    // Opens the wall from p to q between a and b metres along it
+    openLine(p, q, a, b) {
+        const same = l => Math.abs(l[0] - p[0]) + Math.abs(l[1] - p[1]) + Math.abs(l[2] - q[0]) + Math.abs(l[3] - q[1]) < 0.01, l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+        for (const [k, list] of this.grid) this.grid.set(k, list.filter(w => !same(w)));
+        const at = s => [p[0] + (q[0] - p[0]) * s / l, p[1] + (q[1] - p[1]) * s / l];
+        this.addLine(...p, ...at(a));
+        this.addLine(...at(b), ...q);
+    }
+
     addCircle(x, z, r) {
         for (let i = 0; i < 8; i++) {
             const a = i * Math.PI / 4, b = a + Math.PI / 4;
@@ -130,12 +142,13 @@ export class World {
     }
 
     // Push a circle out of the walls around it.
-    collide(p, r) {
+    collide(p, r, y) {
         const near = this.grid.get(Math.floor(p.x / 8) * 10007 + Math.floor(p.z / 8));
         if (!near) return;
         for (let pass = 0; pass < 3; pass++) {
             let hit = false;
-            for (const [x0, z0, x1, z1] of near) {
+            for (const [x0, z0, x1, z1, lo, hi] of near) {
+                if (y < lo || y > hi) continue;
                 const dx = x1 - x0, dz = z1 - z0;
                 const t = Math.min(1, Math.max(0, ((p.x - x0) * dx + (p.z - z0) * dz) / (dx * dx + dz * dz || 1)));
                 const ex = p.x - x0 - dx * t, ez = p.z - z0 - dz * t;
@@ -192,6 +205,8 @@ export const PLACES = [
     { name: 'Convent de Sant Bernadí', x: -72, z: 312, look: [-52, 308] },
     { name: 'Inside Sant Pere', x: -125.7, z: -79.3, look: [-92, -90], inside: true },
     { name: 'Inside the convent', x: -26.7, z: 305.5, look: [-57, 315.3], inside: true },
+    { name: 'Casa natal de Fra Juníper Serra', x: -118.2, z: 348.0, look: [-124.5, 346.6], inside: true },
+    { name: 'Museu Juníper Serra', x: -143.4, z: 330.6, look: [-143.5, 345], inside: true },
 ];
 
 export function toPoints(flat) {
