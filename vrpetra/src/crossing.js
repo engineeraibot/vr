@@ -42,7 +42,7 @@ export class Crossing {
         this.town = village(world, app.houses, app.materials);
         scene.add(this.town);
         $('b-cross').onclick = () => { this.go(); app.lock(); };
-        $('m-wide').onclick = () => { app.wide = !app.wide; this.words(); };
+        $('m-wide').onclick = () => { app.wide = !app.wide; this.words(); app.shops.open(); };
         this.words();
     }
 
