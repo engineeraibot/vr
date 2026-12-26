@@ -70,7 +70,7 @@ export class World {
         for (const b of data.buildings) {
             if (b.k) b.p = b.v[0].p;                // one outline for the buildings that are modelled by hand
             for (const v of b.v) { v.pts = toPoints(v.p); v.round = v.t !== undefined && circle(v.pts); }
-            if (b.k === 'church' || b.k === 'convent' || b.k === 'offices' || b.k === 'station' || b.k === 'museum' || b.k === 'oven') continue;         // these add their own outline
+            if (b.k === 'church' || b.k === 'convent' || b.k === 'offices' || b.k === 'station' || b.k === 'museum' || b.k === 'oven' || b.k === 'hotel') continue;         // these add their own outline
             for (const { pts: p, e } of b.v) for (let i = 0; i < p.length; i++) {
                 if (e[i] === 'x' || e[i] === 'p') continue;      // against another part of the house or a neighbour
                 const q = p[(i + 1) % p.length];

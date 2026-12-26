@@ -289,6 +289,8 @@ def main():
             h['k'] = 'oven'
         elif h['id'] == 'v910143':                         # the porch in the garden of the museum, see src/serra.js
             h['k'], h['n'] = 'museum', 'Museu Juníper Serra'
+        elif h['id'] == 'f8f249fd-c08a':                   # on the corner opposite the church, see src/hotel.js
+            h['k'], h['n'] = 'hotel', 'Hotel Bytra'
         elif h['id'] == 'ee462566-dc14':                   # the map has the name on a house round the corner
             h['n'] = 'Casa natal del Fra Juníper Serra'
         elif h['id'] == '6daea93d-a136':
@@ -371,6 +373,8 @@ def main():
                 a, b = ln.interpolate(max(d - 1, 0)), ln.interpolate(min(d + 1, ln.length))
                 m = math.dist((a.x, a.y), (b.x, b.y)) or 1
                 hit = on_facade((a.x + b.x) / 2, (a.y + b.y) / 2, ((b.x - a.x) / m, (b.y - a.y) / m))
+                if hit and math.dist(hit[:2], (-93.8, 53.1)) < 2:      # no plate on the front of Hotel Bytra
+                    continue
                 if hit and name and all(s[4] != name or math.dist(s[:2], hit[:2]) > 45 for s in signs):
                     signs.append([*hit, name])
     # Street lamps where the survey has them: posts, also those close to a wall, and lanterns on the facades. What the
