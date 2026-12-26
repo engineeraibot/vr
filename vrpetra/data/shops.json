@@ -31,6 +31,7 @@
 {"kind": "shop", "name": "Tabacs", "what": "Tobacconist", "where": "Carrer del Sol, 63", "x": -16, "n": -60, "about": 1},
 {"kind": "shop", "name": "Bodega Galmés i Ferrer", "what": "Winery, visits by appointment", "where": "Carrer des Barracar Alt, 56", "x": -18, "n": -568},
 {"kind": "shop", "name": "Vins Can Coleto", "what": "Winery, visits by appointment", "where": "Camí de Son Fogó, 2", "x": 497, "n": -165},
+{"kind": "shop", "name": "Ca na Mulineta", "what": "Supermarket, with coffee, pastries and sandwiches", "where": "Plaça de Ramon Llull, 1", "x": 25, "n": -35},
 {"kind": "health", "name": "Farmàcia Riera", "what": "Pharmacy", "where": "Carrer de Ciutat, 53", "x": 20, "n": 18},
 {"kind": "health", "name": "Health centre", "what": "Doctor and nurse", "where": "Carrer de Bellavista", "x": -34, "n": -632, "about": 1},
 {"kind": "health", "name": "Clínica Veterinària MiVet", "what": "Vet", "where": "Carrer de Miquel Ramis i Moragues, 2", "x": 324, "n": 158, "about": 1},

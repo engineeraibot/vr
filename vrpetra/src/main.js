@@ -32,6 +32,7 @@ import { landTexture, openSky, shaded } from './light.js';
 import { Survey } from './survey.js';
 import { Cinema } from './screen.js';
 import { Tours } from './tours.js';
+import { Festivals } from './festivals.js';
 import { Input } from './input.js';
 import { BodyMotion } from './motion.js';
 import { PhoneHead, StereoView } from './cardboard.js';
@@ -137,6 +138,7 @@ class App {
         this.shops = new Shops(this, './data/');
         this.cinema = new Cinema(this, this.rooms.find(g => g.userData.screen).userData.screen, './data/');
         this.tours = new Tours(this, './data/');
+        this.festivals = new Festivals(this, './data/');
         this.setupUI();
         if (!this.fromHash()) this.goTo(0);
         this.onResize();
@@ -246,7 +248,7 @@ class App {
     }
 
     key(code) {
-        if (this.started && this.tours.key(code)) return;
+        if (this.started && (this.festivals.key(code) || this.tours.key(code))) return;
         if (code === 'Escape') {
             if (this.bigMap) this.toggleMap(false);
             else if (this.editor.active) this.editor.toggle(false);
@@ -278,7 +280,7 @@ class App {
     }
 
     lock() {
-        if (this.isTouch || this.editor.active || this.survey.active || this.tours.open || this.inVR) return;
+        if (this.isTouch || this.editor.active || this.survey.active || this.tours.open || this.festivals.open || this.inVR) return;
         const p = this.renderer.domElement.requestPointerLock?.();
         if (p?.catch) p.catch(() => {});
     }

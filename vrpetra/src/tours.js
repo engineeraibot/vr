@@ -156,6 +156,7 @@ export class Tours {
         $('g-end').textContent = this.word('end');
         this.sound(this.speaker.on);
         this.app.cinema?.setLang(lang, this.data);
+        this.app.festivals?.words();
     }
 
     sound(on = !this.speaker.on) {
@@ -182,6 +183,7 @@ export class Tours {
     menu() {
         if (!this.data) return;
         this.end(false);
+        this.app.festivals.show(false);
         this.open = true;
         $('tours').hidden = false;
         document.exitPointerLock?.();
