@@ -1,0 +1,98 @@
+{
+"words": {
+ "title": { "en": "Festivals", "de": "Feste", "es": "Fiestas", "ca": "Festes" },
+ "head": { "en": "Festivals and traditions", "de": "Feste und Bräuche", "es": "Fiestas y tradiciones", "ca": "Festes i tradicions" },
+ "note": { "en": "The day follows the custom of each festival. Programmes can change, so check with the town council before you travel:", "de": "Die Tage folgen dem Brauch jedes Festes. Das Programm kann sich ändern, deshalb vor der Reise bei der Gemeinde nachsehen:", "es": "El día sigue la costumbre de cada fiesta. El programa puede cambiar, así que consulta el Ayuntamiento antes de venir:", "ca": "El dia segueix el costum de cada festa. El programa pot canviar, així que consulta l'Ajuntament abans de venir:" },
+ "next": { "en": "Next festival", "de": "Nächstes Fest", "es": "Próxima fiesta", "ca": "Pròxima festa" },
+ "now": { "en": "Today!", "de": "Heute!", "es": "¡Hoy!", "ca": "Avui!" },
+ "week": { "en": "Every week", "de": "Jede Woche", "es": "Cada semana", "ca": "Cada setmana" },
+ "go": { "en": "Go there", "de": "Hingehen", "es": "Ir allí", "ca": "Anar-hi" },
+ "close": { "en": "Close", "de": "Schließen", "es": "Cerrar", "ca": "Tancar" }
+},
+"festivals": [
+ { "id": "antoni", "when": { "month": 1, "day": 16, "days": 2 },
+  "name": { "en": "Sant Antoni", "de": "Sant Antoni", "es": "Sant Antoni", "ca": "Sant Antoni" },
+  "text": {
+   "en": "On the evening of the 16th the devil lights the bonfires. The next day the animals of the village come to be blessed, because Sant Antoni is their patron saint.",
+   "de": "Am Abend des 16. zündet der Teufel die Feuer an. Am Tag danach werden die Tiere des Dorfes gesegnet, denn Sant Antoni ist ihr Schutzheiliger.",
+   "es": "La noche del 16 el demonio enciende las hogueras. Al día siguiente se bendicen los animales del pueblo, porque Sant Antoni es su patrón.",
+   "ca": "El vespre del 16 el dimoni encén els foguerons. L'endemà es fan les beneïdes dels animals del poble, perquè Sant Antoni n'és el patró." } },
+ { "id": "davallament", "when": { "easter": -2 }, "place": 2,
+  "name": { "en": "Good Friday", "de": "Karfreitag", "es": "Viernes Santo", "ca": "Divendres Sant" },
+  "text": {
+   "en": "In the evening the figure of Christ is taken down from the cross in the church of Sant Pere, and a procession follows.",
+   "de": "Am Abend wird in der Kirche Sant Pere die Christusfigur vom Kreuz genommen, danach folgt eine Prozession.",
+   "es": "Por la noche se baja de la cruz la figura de Cristo en la iglesia de Sant Pere, y después hay procesión.",
+   "ca": "El vespre es fa el davallament a l'església de Sant Pere, i després hi ha processó." } },
+ { "id": "bonany", "when": { "easter": 2 }, "place": 12,
+  "name": { "en": "Easter Tuesday walk to Bonany", "de": "Osterdienstag: zu Fuß nach Bonany", "es": "Subida a Bonany", "ca": "Pancaritat a Bonany" },
+  "text": {
+   "en": "On the Tuesday after Easter the village walks up to the hermitage of Bonany and shares a picnic on the hill.",
+   "de": "Am Dienstag nach Ostern geht das Dorf zu Fuß zur Einsiedelei von Bonany hinauf und macht oben gemeinsam Picknick.",
+   "es": "El martes después de Pascua el pueblo sube a pie a la ermita de Bonany y merienda junto en lo alto.",
+   "ca": "La tercera festa de Pasqua el poble puja a peu a l'ermita de Bonany i hi fa una berenada popular." } },
+ { "id": "clovelles", "when": { "month": 7, "weekday": 6, "nth": 2 }, "at": [4.6, 58], "look": [-0.4, 70],
+  "name": { "en": "Festa de ses Clovelles", "de": "Festa de ses Clovelles", "es": "Festa de ses Clovelles", "ca": "Festa de ses Clovelles" },
+  "text": {
+   "en": "Santa Praxedis wins the key of the village back from the devil. Then about two tonnes of almond shells, with plenty of water, rain down from the balcony of the old town hall. In recent years on the second Saturday of July.",
+   "de": "Santa Praxedis holt sich vom Teufel den Schlüssel des Dorfes zurück. Dann regnen rund zwei Tonnen Mandelschalen und viel Wasser vom Balkon des alten Rathauses. In den letzten Jahren am zweiten Samstag im Juli.",
+   "es": "Santa Praxedis recupera la llave del pueblo de manos del demonio. Después llueven unas dos toneladas de cáscaras de almendra y mucha agua desde el balcón del antiguo ayuntamiento. En los últimos años, el segundo sábado de julio.",
+   "ca": "Santa Praxedis recupera la clau del poble de mans del dimoni. Després plouen unes dues tones de clovelles d'ametla i molta aigua des del balcó de la Casa de la Vila. Els darrers anys, el segon dissabte de juliol." } },
+ { "id": "praxedis", "when": { "month": 7, "day": 21 }, "place": 1,
+  "name": { "en": "Santa Praxedis", "de": "Santa Praxedis", "es": "Santa Praxedis", "ca": "Santa Praxedis" },
+  "text": {
+   "en": "The day of the patron saint closes weeks of concerts, dinners and dances. The devil goes round with the giants, there is a solemn mass and, to finish, traditional dancing.",
+   "de": "Der Tag der Schutzpatronin beschließt Wochen voller Konzerte, Abendessen und Tänze. Der Teufel zieht mit den Riesen umher, es gibt ein Hochamt und Volkstänze.",
+   "es": "El día de la patrona cierra semanas de conciertos, cenas y verbenas. El demonio sale con los gigantes, hay misa solemne y baile tradicional.",
+   "ca": "El dia de la patrona tanca setmanes de concerts, sopars i revetles. El dimoni surt amb els gegants, hi ha ofici solemne i mostra de ball." } },
+ { "id": "angels", "when": { "month": 8, "day": 2 }, "place": 6,
+  "name": { "en": "Our Lady of the Angels", "de": "Unsere Liebe Frau von den Engeln", "es": "Mare de Déu dels Àngels", "ca": "Mare de Déu dels Àngels" },
+  "text": {
+   "en": "The festival of the convent. It drew so many people from Petra and the villages around that the day was made a local holiday.",
+   "de": "Das Fest des Klosters. Es zog so viele Menschen aus Petra und den Nachbardörfern an, dass der Tag zum Feiertag des Ortes wurde.",
+   "es": "La fiesta del convento. Atraía a tanta gente de Petra y de los pueblos vecinos que el día se declaró festivo en el municipio.",
+   "ca": "La festa del convent. Hi venia tanta gent de Petra i dels pobles veïns que el dia va ser declarat festiu al municipi." } },
+ { "id": "carros", "when": { "month": 8, "weekday": 0, "nth": 2 },
+  "name": { "en": "By cart to Son Serra", "de": "Mit dem Karren nach Son Serra", "es": "En carro a Son Serra", "ca": "Anada a Son Serra amb carro" },
+  "text": {
+   "en": "When the work in the fields was done, farmers used to move to the coast for the summer. People still make the trip to Son Serra by cart, by bicycle or on foot.",
+   "de": "Wenn die Feldarbeit getan war, zogen die Bauern für den Sommer an die Küste. Heute geht es wieder nach Son Serra, mit Karren, Fahrrad oder zu Fuß.",
+   "es": "Al terminar las tareas del campo, los payeses se iban a la costa a pasar el verano. Hoy se repite el viaje a Son Serra en carro, en bicicleta o a pie.",
+   "ca": "Quan acabaven les feines del camp, els pagesos anaven a la costa a passar l'estiu. Avui es repeteix l'anada a Son Serra amb carro, amb bicicleta o a peu." } },
+ { "id": "fira", "when": { "month": 9, "weekday": 6, "nth": 3 }, "place": 1,
+  "name": { "en": "Sa Fira", "de": "Sa Fira", "es": "Sa Fira", "ca": "Sa Fira" },
+  "text": {
+   "en": "The fair fills Carrer de l'Hospital, Carrer des Sol and the squares from early morning. It probably began with traders who stopped here on their way to the fair of Manacor the next day.",
+   "de": "Der Jahrmarkt füllt ab dem frühen Morgen die Carrer de l'Hospital, die Carrer des Sol und die Plätze. Wahrscheinlich begann er mit Händlern, die auf dem Weg zum Markt von Manacor hier haltmachten.",
+   "es": "La feria llena la calle de l'Hospital, la calle des Sol y las plazas desde primera hora. Seguramente nació con los comerciantes que paraban aquí de camino a la feria de Manacor del día siguiente.",
+   "ca": "La fira omple el carrer de l'Hospital, el carrer des Sol i les places des de primera hora. Segurament va néixer amb els comerciants que s'aturaven aquí de camí a la fira de Manacor de l'endemà." } },
+ { "id": "serra", "when": { "month": 9, "weekday": 0, "nth": 3 }, "place": 0,
+  "name": { "en": "Homage to Juníper Serra", "de": "Ehrung für Juníper Serra", "es": "Homenaje a Juníper Serra", "ca": "Homenatge a Juníper Serra" },
+  "text": {
+   "en": "Floats, giants, pipers and town bands parade in honour of the friar who was born in Petra in 1713. It ends with flowers at his monument.",
+   "de": "Festwagen, Riesen, Dudelsackpfeifer und Musikkapellen ziehen zu Ehren des Paters durch den Ort, der 1713 in Petra geboren wurde. Am Ende werden Blumen an seinem Denkmal niedergelegt.",
+   "es": "Carrozas, gigantes, xeremiers y bandas de música desfilan en honor del fraile nacido en Petra en 1713. Termina con una ofrenda de flores en su monumento.",
+   "ca": "Carrosses, gegants, xeremiers i bandes de música desfilen en honor del frare nascut a Petra el 1713. Acaba amb una ofrena floral al seu monument." } },
+ { "id": "mostra", "when": { "month": 10, "weekday": 0, "nth": 4, "shift": -1, "days": 2 }, "place": 1,
+  "name": { "en": "Petra Fest and Mostra d'Art i Empresa", "de": "Petra Fest und Mostra d'Art i Empresa", "es": "Petra Fest y Mostra d'Art i Empresa", "ca": "Petra Fest i Mostra d'Art i Empresa" },
+  "text": {
+   "en": "Local makers, businesses and associations show what they do, with art, food, music and dancing. In 2026 it was all on the Saturday, from the afternoon until after midnight.",
+   "de": "Handwerker, Betriebe und Vereine aus dem Ort zeigen, was sie machen, dazu Kunst, Essen, Musik und Tanz. 2026 fand alles am Samstag statt, vom Nachmittag bis nach Mitternacht.",
+   "es": "Artesanos, empresas y asociaciones del pueblo enseñan lo que hacen, con arte, comida, música y baile. En 2026 fue todo el sábado, desde la tarde hasta pasada la medianoche.",
+   "ca": "Artesans, empreses i associacions del poble mostren el que fan, amb art, menjar, música i ball. El 2026 va ser tot el dissabte, de l'horabaixa fins passada mitjanit." } },
+ { "id": "matines", "when": { "month": 12, "day": 24 }, "place": 7,
+  "name": { "en": "Matines and the Song of the Sibyl", "de": "Mette und Gesang der Sibylle", "es": "Maitines y Canto de la Sibila", "ca": "Matines i Cant de la Sibil·la" },
+  "text": {
+   "en": "On Christmas Eve the Cant de la Sibil·la, a medieval song about the end of the world, is sung in the church of Sant Pere. In 2026 it began at 19:00.",
+   "de": "An Heiligabend erklingt in der Kirche Sant Pere der Cant de la Sibil·la, ein mittelalterlicher Gesang über das Ende der Welt. 2026 begann er um 19:00 Uhr.",
+   "es": "En Nochebuena se canta en la iglesia de Sant Pere el Cant de la Sibil·la, un canto medieval sobre el fin del mundo. En 2026 empezó a las 19:00.",
+   "ca": "La nit de Nadal es canta a l'església de Sant Pere el Cant de la Sibil·la, un cant medieval sobre la fi del món. El 2026 va començar a les 19:00." } },
+ { "id": "mercat", "when": { "weekly": 3 }, "place": 1,
+  "name": { "en": "Market day", "de": "Markttag", "es": "Día de mercado", "ca": "Dia de mercat" },
+  "text": {
+   "en": "Every Wednesday morning the stalls stand in Carrer de l'Hospital and around the squares.",
+   "de": "Jeden Mittwochvormittag stehen die Stände in der Carrer de l'Hospital und rund um die Plätze.",
+   "es": "Cada miércoles por la mañana hay puestos en la calle de l'Hospital y alrededor de las plazas.",
+   "ca": "Cada dimecres dematí hi ha parades al carrer de l'Hospital i al voltant de les places." } }
+]
+}
