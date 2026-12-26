@@ -99,6 +99,42 @@
         @media (orientation: portrait) { body.touch #fixer { left: 14px; width: auto; } body.touch.fixing #toast { bottom: auto; top: 150px; } }
         body.touch #street { left: 14px; top: 14px; bottom: auto; transform: none; max-width: calc(100vw - 172px); }
         @media (orientation: portrait) { .stick { bottom: 76px; } body.touch #toast { bottom: 222px; } }
+        #film { position: fixed; left: 0; top: 0; z-index: 10; width: 1280px; height: 720px; border: 0; background: #000; transform-origin: 0 0; }
+        #veil { position: fixed; inset: 0; z-index: 15; background: #1c1813; opacity: 0; transition: opacity 0.24s; pointer-events: none; }
+        #veil.on { opacity: 1; }
+        #cinema { position: absolute; left: 50%; bottom: 62px; transform: translateX(-50%); max-width: calc(100vw - 28px); padding: 8px 12px; border-radius: 12px; background: rgba(251,243,224,0.92); text-align: center; }
+        #c-label { font: 600 15px/1.3 Georgia, serif; }
+        #c-films { display: flex; gap: 5px; justify-content: center; flex-wrap: wrap; }
+        #c-films button { padding: 6px 10px; }
+        #c-films button.on { background: var(--green); color: #fff; }
+        #c-now { margin: 4px 0 0; font-size: 12px; color: #6d5a44; }
+        #c-now:empty { display: none; }
+        #g-talk { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); padding: 11px 20px; background: var(--green); color: #fff; font-weight: 600; box-shadow: 0 4px 18px rgba(40,25,10,0.35); }
+        #g-talk:hover { background: #235739; }
+        #g-talk kbd, #g-next kbd { color: var(--ink); }
+        #tours { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 8; width: min(520px, calc(100vw - 24px)); max-height: calc(100% - 24px); overflow-y: auto; padding: 20px 22px; border-radius: 16px; background: var(--paper); box-shadow: 0 18px 60px rgba(40,25,10,0.4); }
+        #tours h2 { margin: 0; font: 600 26px/1.2 Georgia, serif; }
+        #tours p { margin: 6px 0 14px; }
+        #t-langs { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 12px; }
+        #t-langs button { padding: 6px 12px; }
+        #t-langs button.on { background: var(--clay); color: #fff; }
+        #t-list { display: grid; gap: 7px; }
+        #t-list button { display: flex; align-items: center; gap: 14px; padding: 12px 16px; background: var(--green); color: #fff; font-weight: 600; text-align: left; }
+        #t-list button:hover { background: #235739; }
+        #t-list b { font: 600 26px/1 Georgia, serif; }
+        #t-list small { display: block; font-weight: 400; opacity: 0.85; }
+        #tours .row, #guide .row { display: flex; gap: 6px; flex-wrap: wrap; }
+        #tours .row { margin-top: 14px; }
+        #guide { position: absolute; left: 50%; bottom: 62px; transform: translateX(-50%); z-index: 6; width: min(680px, calc(100vw - 28px)); padding: 13px 16px; border-radius: 14px; background: rgba(251,243,224,0.95); box-shadow: 0 8px 30px rgba(40,25,10,0.35); }
+        #g-text { display: grid; align-content: center; min-height: 3em; margin: 0 0 10px; font-size: 18px; line-height: 1.4; }
+        #guide .row { align-items: center; }
+        #g-count { margin-right: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+        #g-next.go { background: var(--green); color: #fff; font-weight: 600; }
+        #guide button:disabled { opacity: 0.4; cursor: default; }
+        body.cinema.touring #guide { bottom: 158px; }
+        body.touch.touring #tools, body.touch.touring #survey, body.touch #g-talk kbd, body.touch #g-next kbd, body.touring #g-talk { display: none; }
+        @media (orientation: portrait) { body.touch #guide { bottom: 214px; padding: 10px 12px; } body.touch #g-text { font-size: 16px; } body.touch #g-talk { bottom: 218px; } body.touch #guide button { padding: 8px 8px; font-size: 13.5px; } body.touch #cinema { bottom: 214px; left: 14px; right: 14px; transform: none; } body.touch.cinema.touring #cinema { bottom: auto; top: 140px; } body.touch.cinema.touring #guide { bottom: 214px; } }
+        @media (orientation: landscape) { body.touch #guide { bottom: 8px; width: calc(100vw - 316px); padding: 8px 12px; } body.touch #g-text { font-size: 15px; line-height: 1.3; min-height: 2.6em; margin-bottom: 6px; } body.touch #guide button { padding: 6px 9px; font-size: 14px; } body.touch #cinema { bottom: 8px; max-width: calc(100vw - 316px); } body.touch.cinema.touring #guide { bottom: 8px; } body.touch.cinema #tools { display: none; } body.touch.cinema.touring #cinema { bottom: auto; top: 62px; left: 14px; transform: none; max-width: calc(100vw - 172px); } }
     </style>
 </head>
 <body>
@@ -116,6 +152,23 @@
     </div>
     <div id="cross"></div>
     <div id="toast"></div>
+    <button id="g-talk" hidden><kbd>Enter</kbd> <span></span></button>
+    <section id="tours" role="dialog" aria-labelledby="t-title" hidden>
+        <h2 id="t-title"></h2>
+        <p id="t-hello"></p>
+        <div id="t-langs"></div>
+        <div id="t-list"></div>
+        <div class="row"><button id="t-voice"></button><button id="t-close"></button></div>
+    </section>
+    <section id="guide" aria-label="Guided tour" hidden>
+        <p id="g-text" aria-live="polite"></p>
+        <div class="row"><span id="g-count"></span><button id="g-voice"></button><button id="g-end"></button><button id="g-again"></button><button id="g-back"></button><button id="g-next"><kbd>Enter</kbd> <span></span></button></div>
+    </section>
+    <section id="cinema" aria-label="Screen of the theatre" hidden>
+        <div id="c-films"></div>
+        <p id="c-now"></p>
+        <span id="c-label" hidden></span>
+    </section>
     <div id="stick-move" class="stick" role="img" aria-label="Joystick to walk"><span>Move</span></div>
     <div id="stick-look" class="stick" role="img" aria-label="Joystick to turn the view"><span>Turn</span></div>
     <div id="tools">
@@ -123,6 +176,7 @@
         <button id="b-fly"><kbd>F</kbd> Fly</button>
         <button id="b-light"><kbd>T</kbd> Light</button>
         <button id="b-edit"><kbd>E</kbd> Edit houses</button>
+        <button id="b-tour" hidden><kbd>V</kbd> <span></span></button>
         <button id="b-help"><kbd>H</kbd> Help</button>
     </div>
     <section id="fixer" hidden aria-label="Correct a house">
@@ -167,6 +221,8 @@
     </section>
 </div>
 
+<div id="veil"></div>
+
 <div id="title">
     <div class="card">
         <h1>Petra</h1>
@@ -185,6 +241,7 @@
             <li><kbd>M</kbd> map, click it to go there</li>
             <li><kbd>F</kbd> fly, <kbd>Space</kbd> up, <kbd>C</kbd> down, wheel for speed</li>
             <li><kbd>E</kbd> edit houses, <kbd>G</kbd> real or guessed, <kbd>T</kbd> time of day</li>
+            <li><kbd>V</kbd> guided tours with the mayor, <kbd>P</kbd> play a film in the theatre</li>
         </ul>
         <div id="phoneBox" hidden>
             <p>On screen, the left joystick walks and the right one turns the view. Slide your thumb past the edge of the left one to run.</p>

@@ -13,7 +13,7 @@ self.addEventListener('fetch', e => {
         const page = request.mode === 'navigate';
         if (kept && slow && !page) return kept;
         const fresh = fetch(request).then(r => {
-            if (r.ok) e.waitUntil(cache.put(request, r.clone()));
+            if (r.status === 200) e.waitUntil(cache.put(request, r.clone()));
             return r;
         });
         if (!kept) return fresh;

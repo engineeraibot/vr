@@ -1,0 +1,139 @@
+{
+"languages": { "en": "English", "de": "Deutsch", "es": "Español", "ca": "Català" },
+"words": {
+ "tours": { "en": "Guided tours", "de": "Führungen", "es": "Visitas guiadas", "ca": "Visites guiades" },
+ "hello": { "en": "Welcome to Petra! I am the mayor of this model village, and I am as invented as my moustache. The stories I tell are real. Which tour shall we take?",
+  "de": "Willkommen in Petra! Ich bin der Bürgermeister dieses Modelldorfs und genauso erfunden wie mein Schnurrbart. Meine Geschichten sind wahr. Welche Führung darf es sein?",
+  "es": "¡Bienvenidos a Petra! Soy el alcalde de este pueblo en maqueta, tan inventado como mi bigote. Las historias que cuento son de verdad. ¿Qué visita hacemos?",
+  "ca": "Benvinguts a Petra! Som el batle d'aquest poble en maqueta, tan inventat com el meu bigoti. Les històries que cont són de veres. Quina visita feim?" },
+ "talk": { "en": "Talk to the mayor", "de": "Mit dem Bürgermeister sprechen", "es": "Hablar con el alcalde", "ca": "Parlar amb el batle" },
+ "next": { "en": "Next", "de": "Weiter", "es": "Siguiente", "ca": "Següent" },
+ "back": { "en": "Back", "de": "Zurück", "es": "Atrás", "ca": "Enrere" },
+ "again": { "en": "Again", "de": "Nochmal", "es": "Repetir", "ca": "Repetir" },
+ "finish": { "en": "Finish", "de": "Beenden", "es": "Terminar", "ca": "Acabar" },
+ "end": { "en": "End tour", "de": "Führung beenden", "es": "Dejar la visita", "ca": "Deixar la visita" },
+ "voice": { "en": "Voice", "de": "Stimme", "es": "Voz", "ca": "Veu" },
+ "stops": { "en": "stops", "de": "Stationen", "es": "paradas", "ca": "aturades" },
+ "close": { "en": "Close", "de": "Schließen", "es": "Cerrar", "ca": "Tancar" },
+ "thanks": { "en": "Thank you for the walk! My chair and I are back in the square.", "de": "Danke fürs Mitgehen! Mein Stuhl und ich sind wieder auf dem Platz.", "es": "¡Gracias por el paseo! Mi silla y yo volvemos a la plaza.", "ca": "Gràcies per la passejada! La meva cadira i jo tornam a la plaça." },
+ "films": { "en": "On the screen", "de": "Auf der Leinwand", "es": "En la pantalla", "ca": "A la pantalla" },
+ "photos": { "en": "Then and now", "de": "Damals und heute", "es": "Ayer y hoy", "ca": "Ahir i avui" },
+ "flat": { "en": "The old films play on the screen when you visit without VR glasses.", "de": "Die alten Filme laufen auf der Leinwand, wenn du ohne VR-Brille kommst.", "es": "Las películas antiguas se ven en la pantalla si vienes sin gafas de VR.", "ca": "Les pel·lícules antigues es veuen a la pantalla si véns sense ulleres de VR." }
+},
+"slides": [
+ { "file": "village", "title": { "en": "Petra from the air", "de": "Petra aus der Luft", "es": "Petra desde el aire", "ca": "Petra des de l'aire" } },
+ { "file": "squares", "title": { "en": "The two squares", "de": "Die zwei Plätze", "es": "Las dos plazas", "ca": "Les dues places" } },
+ { "file": "church", "title": { "en": "The church of Sant Pere", "de": "Die Kirche Sant Pere", "es": "La iglesia de Sant Pere", "ca": "L'església de Sant Pere" } },
+ { "file": "convent", "title": { "en": "The convent and the Serra museum", "de": "Das Kloster und das Serra-Museum", "es": "El convento y el museo Serra", "ca": "El convent i el museu Serra" } },
+ { "file": "station", "title": { "en": "The old station and its trees", "de": "Der alte Bahnhof und seine Bäume", "es": "La estación vieja y sus árboles", "ca": "L'estació vella i els seus arbres" } }
+],
+"films": [
+ { "year": "1949", "video": "TFugseD3M3g", "from": 85, "to": 174, "credit": "NO-DO, Filmoteca Española", "title": { "en": "200 years since Serra left", "de": "200 Jahre seit Serras Abreise", "es": "200 años de la partida de Serra", "ca": "200 anys de la partida de Serra" } },
+ { "year": "1959", "video": "TFugseD3M3g", "from": 185, "to": 239, "credit": "NO-DO, Filmoteca Española", "title": { "en": "In memory of Juníper Serra", "de": "Zum Gedenken an Juníper Serra", "es": "En memoria de Juníper Serra", "ca": "En memòria de Juníper Serra" } },
+ { "year": "1960", "video": "TFugseD3M3g", "from": 253, "to": 277, "credit": "NO-DO, Filmoteca Española", "title": { "en": "A tribute in Petra", "de": "Eine Ehrung in Petra", "es": "Homenaje en Petra", "ca": "Homenatge a Petra" } },
+ { "year": "1963", "video": "TFugseD3M3g", "from": 290, "to": 601, "credit": "NO-DO, Filmoteca Española", "title": { "en": "250 years since Serra was born", "de": "250 Jahre seit Serras Geburt", "es": "250 años del nacimiento de Serra", "ca": "250 anys del naixement de Serra" } },
+ { "year": "1984", "video": "-Gy9gLquWT4", "from": 8, "to": 857, "credit": "Televisió de Petra", "title": { "en": "The royal visit", "de": "Der königliche Besuch", "es": "La visita real", "ca": "La visita reial" } }
+],
+"home": { "seat": [-2.6, 9.6], "look": [-7.5, 15], "sign": [-1.2, 11.2] },
+"tours": [
+ { "id": "theatre", "title": { "en": "The theatre and the Centre d'Art", "de": "Das Theater und das Centre d'Art", "es": "El teatro y el Centre d'Art", "ca": "El teatre i el Centre d'Art" },
+  "stops": [
+  { "at": [252.3, -34.6], "look": [256.9, -26.5], "pitch": 8, "mayor": [252.48, -31.25], "source": ["https://ajpetra.net/en/node/2742"],
+   "text": {
+    "en": "This is es Quarter, which means the barracks. It was built about a hundred years ago for the Guardia Civil, in the shape of a U. The guards have gone, but the name has stayed. So in Petra you go to the barracks to see a comedy.",
+    "de": "Das ist es Quarter, auf Deutsch: die Kaserne. Sie wurde vor rund hundert Jahren für die Guardia Civil gebaut, in Form eines U. Die Gardisten sind fort, der Name ist geblieben. In Petra geht man also in die Kaserne, um eine Komödie zu sehen.",
+    "es": "Esto es es Quarter, que quiere decir el cuartel. Se construyó hace unos cien años para la Guardia Civil, en forma de U. Los guardias se fueron, pero el nombre se quedó. Por eso en Petra se va al cuartel a ver una comedia.",
+    "ca": "Això és es Quarter, la caserna. Es va construir fa uns cent anys per a la Guàrdia Civil, en forma d'U. Els guàrdies se'n van anar, però el nom va quedar. Per això a Petra es va a la caserna a veure una comèdia." } },
+  { "side": 0.95, "at": [252.6, -12.8], "look": [252.0, -0.2], "pitch": 2, "mayor": [253.19, -9.37], "source": ["https://www.idealpropertymallorca.com/blog/es/el-teatre-municipal-es-quarter-de-petra/", "https://ajpetra.net/en/node/2742"],
+   "text": {
+    "en": "The restoration took fourteen years. In 2005 the theatre opened here, in the west wing. The music school moved in upstairs, so today the orders in this barracks come from conductors. Take a seat: on the screen you can see old films of Petra, the first one from 1949.",
+    "de": "Der Umbau dauerte vierzehn Jahre. 2005 wurde das Theater hier im Westflügel eröffnet. Oben zog die Musikschule ein, und so geben in dieser Kaserne heute die Dirigenten die Befehle. Nehmt Platz: Auf der Leinwand laufen alte Filme aus Petra, der erste von 1949.",
+    "es": "La reforma duró catorce años. En 2005 se inauguró el teatro aquí, en el ala de poniente. Arriba está la escuela de música, así que hoy en este cuartel las órdenes las dan los directores de orquesta. Tomad asiento: en la pantalla hay películas antiguas de Petra, la primera de 1949.",
+    "ca": "La reforma va durar catorze anys. El 2005 es va inaugurar el teatre aquí, a l'ala de ponent. A dalt hi ha l'escola de música, i així avui en aquesta caserna les ordres les donen els directors d'orquestra. Seieu: a la pantalla hi ha pel·lícules antigues de Petra, la primera de 1949." } },
+  { "at": [341, -52], "look": [354, -68], "pitch": 6, "mayor": [341.78, -55.49], "source": ["https://es.wikipedia.org/wiki/Estaci%C3%B3n_de_Petra", "https://ajpetra.net/en/node/2743"],
+   "text": {
+    "en": "This station opened on the 19th of April 1879, when the railway grew from Sineu to Manacor. Steam engines pulled the trains until 1964. The station had a goods store, a well and a garden. Five of its old plane trees are still standing, and they never missed a train.",
+    "de": "Dieser Bahnhof wurde am 19. April 1879 eröffnet, als die Bahn von Sineu bis Manacor verlängert wurde. Bis 1964 zogen Dampflokomotiven die Züge. Zum Bahnhof gehörten ein Güterschuppen, ein Brunnen und ein Garten. Fünf alte Platanen stehen noch, und sie haben nie einen Zug verpasst.",
+    "es": "Esta estación se abrió el 19 de abril de 1879, cuando el tren llegó de Sineu a Manacor. Las locomotoras de vapor funcionaron hasta 1964. Tenía un almacén, un pozo y un jardín. Cinco de sus viejos plátanos siguen en pie, y nunca perdieron un tren.",
+    "ca": "Aquesta estació es va obrir el 19 d'abril de 1879, quan el tren va arribar de Sineu a Manacor. Les locomotores de vapor varen funcionar fins al 1964. Tenia un magatzem, un pou i un jardí. Cinc dels seus vells plàtans encara són drets, i mai no han perdut un tren." } },
+  { "at": [366, -84], "look": [352, -72], "pitch": 8, "mayor": [362.53, -83.13], "source": ["https://es.wikipedia.org/wiki/Estaci%C3%B3n_de_Petra", "https://www.ultimahora.es/monograficos/mallorca-fires-2025/fires-2023/2023/10/20/8837/petra-celebra-33a-mostra-art-empresa.html"],
+   "text": {
+    "en": "On the 20th of June 1977 the line closed after an accident at a level crossing near Petra. It was only meant to be for a while. The next train came on the 11th of May 2003, almost 26 years later. It stops at a new platform, and the old station has become a place for art.",
+    "de": "Am 20. Juni 1977 wurde die Strecke nach einem Unfall an einem Bahnübergang bei Petra geschlossen. Es sollte nur vorübergehend sein. Der nächste Zug kam am 11. Mai 2003, fast 26 Jahre später. Er hält an einem neuen Bahnsteig, und der alte Bahnhof ist ein Ort für die Kunst geworden.",
+    "es": "El 20 de junio de 1977 la línea se cerró por un accidente en un paso a nivel cerca de Petra. Tenía que ser por poco tiempo. El tren siguiente llegó el 11 de mayo de 2003, casi 26 años después. Para en un andén nuevo, y la estación vieja se ha convertido en un lugar para el arte.",
+    "ca": "El 20 de juny de 1977 la línia es va tancar per un accident en un pas a nivell prop de Petra. Havia de ser per poc temps. El tren següent va arribar l'11 de maig de 2003, quasi 26 anys després. S'atura a una andana nova, i l'estació vella s'ha convertit en un lloc per a l'art." } }
+ ] },
+ { "id": "squares", "title": { "en": "The two squares and the church", "de": "Die zwei Plätze und die Kirche", "es": "Las dos plazas y la iglesia", "ca": "Les dues places i l'església" },
+  "stops": [
+  { "at": [-7.5, 15], "look": [0, 0], "pitch": 4, "mayor": [-4.01, 12.05], "source": ["https://www.visitpetramallorca.com/post/plaza-y-monumento-dedicado-a-jun%C3%ADper-serra", "https://ca.visitpetramallorca.com/post/pla%C3%A7a-del-pare-serra-3"],
+   "text": {
+    "en": "In the year 1300 King Jaume the Second ordered a town to be laid out here. That is why the streets are as straight as a chessboard. This square has changed its name twice: first it was Tower Square, then Constitution Square. Since 1892 it has belonged to Juníper Serra.",
+    "de": "Im Jahr 1300 befahl König Jaume der Zweite, hier einen Ort anzulegen. Deshalb sind die Straßen so gerade wie auf einem Schachbrett. Der Platz hat zweimal den Namen gewechselt: Erst hieß er Turmplatz, dann Verfassungsplatz. Seit 1892 gehört er Juníper Serra.",
+    "es": "En el año 1300 el rey Jaume Segundo mandó trazar aquí una villa. Por eso las calles son rectas como un tablero de ajedrez. La plaza ha cambiado dos veces de nombre: primero fue plaza de la Torre y después de la Constitución. Desde 1892 es de Juníper Serra.",
+    "ca": "L'any 1300 el rei Jaume Segon va manar traçar aquí una vila. Per això els carrers són rectes com un tauler d'escacs. La plaça ha canviat dues vegades de nom: primer va ser plaça de la Torre i després de la Constitució. Des de 1892 és de Juníper Serra." } },
+  { "at": [-3.5, 9.6], "look": [0, 0], "pitch": 14, "mayor": [-0.87, 7.05], "source": ["https://www.visitpetramallorca.com/post/plaza-y-monumento-dedicado-a-jun%C3%ADper-serra", "https://usuaris.tinet.cat/mrr/jaume_ribot/", "https://en.wikipedia.org/wiki/Petra,_Spain"],
+   "text": {
+    "en": "This monument by the sculptor Guillem Galmés was unveiled on the 28th of September 1913, two hundred years after Serra was born. The people paid for it with a collection. Some 10,000 guests are said to have come. That is three times as many people as live in Petra today, so I hope they brought their own chairs.",
+    "de": "Dieses Denkmal des Bildhauers Guillem Galmés wurde am 28. September 1913 enthüllt, zweihundert Jahre nach Serras Geburt. Bezahlt hat es das Volk mit einer Sammlung. Rund 10.000 Gäste sollen gekommen sein. Das sind dreimal so viele, wie heute in Petra wohnen. Hoffentlich brachten sie eigene Stühle mit.",
+    "es": "Este monumento del escultor Guillem Galmés se inauguró el 28 de septiembre de 1913, doscientos años después de nacer Serra. Lo pagó el pueblo con una colecta. Dicen que vinieron unas 10.000 personas. Son el triple de las que hoy viven en Petra, así que espero que trajeran su propia silla.",
+    "ca": "Aquest monument de l'escultor Guillem Galmés es va inaugurar el 28 de setembre de 1913, dos-cents anys després de néixer Serra. El va pagar el poble amb una col·lecta. Diuen que hi varen venir unes 10.000 persones. Són el triple de les que avui viuen a Petra, i esper que es duguessin la cadira." } },
+  { "at": [55, 30], "look": [41, 20.6], "pitch": 3, "mayor": [53.07, 26.78], "source": ["https://ca.visitpetramallorca.com/post/pla%C3%A7a-ramon-llull-1"],
+   "text": {
+    "en": "On paper this is the square of Ramon Llull. But people used to call it the drinking trough, because the animals of the village drank here. Until 1916 there was an old well with a water wheel. Now there is a fountain, so everyone says es Brollador, the spout. Animals may still ask at the bar.",
+    "de": "Auf dem Papier ist das der Platz von Ramon Llull. Früher nannte man ihn aber die Tränke, denn hier tranken die Tiere des Dorfes. Bis 1916 stand hier ein alter Brunnen mit einem Wasserrad. Heute gibt es einen Springbrunnen, und alle sagen es Brollador, der Sprudel. Durstige Tiere fragen bitte in der Bar.",
+    "es": "En los papeles esta es la plaza de Ramon Llull. Pero antes la llamaban del Abrevadero, porque aquí bebían los animales del pueblo. Hasta 1916 hubo un pozo viejo con una noria. Ahora hay una fuente, y todos dicen es Brollador, el surtidor. Los animales con sed pueden preguntar en el bar.",
+    "ca": "Als papers aquesta és la plaça de Ramon Llull. Però abans en deien de l'Abeurador, perquè aquí bevien els animals del poble. Fins al 1916 hi va haver un pou vell amb una sínia. Ara hi ha una font, i tothom diu es Brollador. Els animals amb set poden demanar al bar." } },
+  { "at": [-157, -97], "look": [-128, -78], "pitch": 14, "mayor": [-154.75, -93.13], "source": ["https://www.visitpetramallorca.com/post/esglesia-de-sant-pere", "https://ajpetra.net/en/node/2731"],
+   "text": {
+    "en": "The church of Sant Pere is the third parish church of Petra. The first one is documented in 1248. Work on this one began in 1582 and ended about two hundred years later. The masons who started it never saw it finished, and neither did their grandchildren. It is one of the largest parish churches on Mallorca.",
+    "de": "Sant Pere ist die dritte Pfarrkirche von Petra. Die erste ist 1248 belegt. An dieser hier wurde ab 1582 gebaut, und fertig war sie rund zweihundert Jahre später. Die ersten Maurer haben das Ende nie gesehen, und ihre Enkel auch nicht. Sie ist eine der größten Pfarrkirchen Mallorcas.",
+    "es": "Sant Pere es la tercera iglesia parroquial de Petra. La primera está documentada en 1248. Esta se empezó en 1582 y se acabó unos doscientos años después. Los albañiles que la empezaron no la vieron terminada, y sus nietos tampoco. Es una de las iglesias parroquiales más grandes de Mallorca.",
+    "ca": "Sant Pere és la tercera església parroquial de Petra. La primera està documentada el 1248. Aquesta es va començar el 1582 i es va acabar uns dos-cents anys després. Els picapedrers que la varen començar no la varen veure acabada, i els seus nets tampoc. És una de les esglésies parroquials més grans de Mallorca." } },
+  { "at": [-97.86, -90.51], "look": [-95.59, -93.95], "pitch": -6, "mayor": [-95.35, -91.96], "source": ["https://ca.visitpetramallorca.com/post/1-iglesia-parroquial-de-sant-pere", "https://usuaris.tinet.cat/mrr/jaume_ribot/"],
+   "text": {
+    "en": "This stone font was carved in 1588 by Miquel Abraham and Joan Antic. On the 24th of November 1713 a baby was baptised in it, on the very day he was born. His name was Miquel Josep Serra, and the world knows him as Juníper. In 1858 the font was replaced. It only came back in 1980.",
+    "de": "Dieses steinerne Taufbecken schufen Miquel Abraham und Joan Antic 1588. Am 24. November 1713 wurde darin ein Junge getauft, noch am Tag seiner Geburt. Er hieß Miquel Josep Serra, und die Welt kennt ihn als Juníper. 1858 wurde das Becken ersetzt. Erst 1980 kam es zurück.",
+    "es": "Esta pila de piedra la labraron Miquel Abraham y Joan Antic en 1588. El 24 de noviembre de 1713 bautizaron en ella a un niño, el mismo día en que nació. Se llamaba Miquel Josep Serra, y el mundo lo conoce como Juníper. En 1858 cambiaron la pila. No volvió hasta 1980.",
+    "ca": "Aquesta pica de pedra la varen fer Miquel Abraham i Joan Antic el 1588. El 24 de novembre de 1713 hi varen batejar un infant, el mateix dia que va néixer. Nomia Miquel Josep Serra, i el món el coneix com a Juníper. El 1858 varen canviar la pica. No va tornar fins al 1980." } },
+  { "at": [-111.06, -87.82], "look": [-110.14, -76.89], "pitch": 16, "mayor": [-110.03, -84.49], "source": ["https://maioricasacra.org/esglesia-parroquial-de-sant-pere-petra/", "https://ca.visitpetramallorca.com/post/1-iglesia-parroquial-de-sant-pere"],
+   "text": {
+    "en": "Look up at the organ. The brothers Damià and Sebastià Caimari built its case in the 17th century, and it is one of the oldest organs on the island that still plays. The church is Gothic, with one exception: the chapel of the Rosary, from 1689, is Baroque. In two hundred years of building, fashions change.",
+    "de": "Schaut hinauf zur Orgel. Die Brüder Damià und Sebastià Caimari bauten ihr Gehäuse im 17. Jahrhundert, und sie gehört zu den ältesten Orgeln der Insel, die noch gespielt werden. Die Kirche ist gotisch, mit einer Ausnahme: Die Rosenkranzkapelle von 1689 ist barock. In zweihundert Jahren Bauzeit ändert sich eben die Mode.",
+    "es": "Mirad arriba, el órgano. Los hermanos Damià y Sebastià Caimari hicieron la caja en el siglo 17, y es uno de los órganos más antiguos de la isla que todavía suenan. La iglesia es gótica, con una excepción: la capilla del Roser, de 1689, es barroca. En doscientos años de obras, cambia la moda.",
+    "ca": "Mirau amunt, l'orgue. Els germans Damià i Sebastià Caimari en varen fer la caixa el segle 17, i és un dels orgues més antics de l'illa que encara sonen. L'església és gòtica, amb una excepció: la capella del Roser, de 1689, és barroca. En dos-cents anys d'obres, canvia la moda." } }
+ ] },
+ { "id": "serra", "title": { "en": "The convent, the Serra museum and house", "de": "Das Kloster, das Serra-Museum und das Haus", "es": "El convento, el museo y la casa del Pare Serra", "ca": "El convent, el museu i la casa del Pare Serra" },
+  "stops": [
+  { "at": [-8, 296], "look": [-20, 305], "pitch": 12, "mayor": [-11.6, 296.7], "source": ["https://ajpetra.net/en/node/2731", "https://en.wikipedia.org/wiki/Jun%C3%ADpero_Serra"],
+   "text": {
+    "en": "The Franciscans came to Petra in 1607. This church of Sant Bernadí was begun in 1657 and finished in 1677. A boy from the village, Miquel Josep Serra, learned his first lessons with the friars. Later he became a friar himself and took the name Juníper, after a companion of Saint Francis.",
+    "de": "Die Franziskaner kamen 1607 nach Petra. Diese Kirche, Sant Bernadí, wurde 1657 begonnen und 1677 vollendet. Ein Junge aus dem Dorf, Miquel Josep Serra, bekam bei den Brüdern seinen ersten Unterricht. Später wurde er selbst Franziskaner und nannte sich Juníper, nach einem Gefährten des heiligen Franziskus.",
+    "es": "Los franciscanos llegaron a Petra en 1607. Esta iglesia de Sant Bernadí se empezó en 1657 y se acabó en 1677. Un niño del pueblo, Miquel Josep Serra, recibió sus primeras lecciones de los frailes. Después se hizo fraile él mismo y tomó el nombre de Juníper, por un compañero de san Francisco.",
+    "ca": "Els franciscans varen arribar a Petra el 1607. Aquesta església de Sant Bernadí es va començar el 1657 i es va acabar el 1677. Un nin del poble, Miquel Josep Serra, hi va rebre les primeres lliçons dels frares. Després es va fer frare ell mateix i va prendre el nom de Juníper, per un company de sant Francesc." } },
+  { "at": [-38, 309.3], "look": [-57, 315.3], "pitch": 8, "mayor": [-42.48, 309.72], "source": ["https://www.visitpetramallorca.com/post/convent-de-sant-bernardi-de-los-franciscanos", "https://www.visitpetramallorca.com/post/plaza-y-monumento-dedicado-a-jun%C3%ADper-serra"],
+   "text": {
+    "en": "The sculptor Gaspar Oms made this altarpiece between 1721 and 1724, when Serra was a schoolboy. In the 1830s the state closed the convent, and part of it became private houses. Its stone steps were turned into benches for the main square. The friars came back in 1969, after more than 130 years.",
+    "de": "Den Altar schuf der Bildhauer Gaspar Oms von 1721 bis 1724, als Serra noch zur Schule ging. In den 1830er Jahren schloss der Staat das Kloster, und ein Teil wurde zu Wohnhäusern. Aus den Steinstufen machte man Bänke für den Hauptplatz. Erst 1969 kamen die Brüder zurück, nach über 130 Jahren.",
+    "es": "El escultor Gaspar Oms hizo este retablo entre 1721 y 1724, cuando Serra iba a la escuela. Hacia 1836 el Estado cerró el convento, y una parte se convirtió en casas. Con los escalones de piedra hicieron bancos para la plaza. Los frailes volvieron en 1969, después de más de 130 años.",
+    "ca": "L'escultor Gaspar Oms va fer aquest retaule entre 1721 i 1724, quan Serra anava a escola. Cap al 1836 l'Estat va tancar el convent, i una part es va convertir en cases. Amb els escalons de pedra feren bancs per a la plaça. Els frares varen tornar el 1969, després de més de 130 anys." } },
+  { "at": [-143.4, 330.6], "look": [-143.5, 345], "pitch": 2, "mayor": [-144.82, 333.39], "source": ["https://ajpetra.net/en/node/2736", "https://ajpetra.net/en/node/2731"],
+   "text": {
+    "en": "The first stone of this museum was laid in 1955, and it opened in 1959. The architect was Gabriel Alomar. Inside are wooden models of the missions that Serra founded, and there is a bell from the mission of Santa Bárbara in California. It has travelled further than most people in Petra, me included.",
+    "de": "Der Grundstein dieses Museums wurde 1955 gelegt, 1959 wurde es eröffnet. Der Architekt war Gabriel Alomar. Drinnen stehen Holzmodelle der Missionen, die Serra gründete, und es gibt eine Glocke aus der Mission Santa Bárbara in Kalifornien. Sie ist weiter gereist als die meisten hier, mich eingeschlossen.",
+    "es": "La primera piedra de este museo se puso en 1955, y se inauguró en 1959. El arquitecto fue Gabriel Alomar. Dentro hay maquetas de madera de las misiones que fundó Serra, y hay una campana de la misión de Santa Bárbara, en California. Ha viajado más que casi todos en Petra, yo incluido.",
+    "ca": "La primera pedra d'aquest museu es va posar el 1955, i es va inaugurar el 1959. L'arquitecte va ser Gabriel Alomar. A dins hi ha maquetes de fusta de les missions que va fundar Serra, i hi ha una campana de la missió de Santa Bárbara, a Califòrnia. Ha viatjat més que quasi tothom a Petra, jo inclòs." } },
+  { "at": [-118.2, 348], "look": [-124.5, 346.6], "pitch": 0, "mayor": [-120.52, 346.46], "source": ["https://www.visitpetramallorca.com/post/casa-de-juniper-serra-ca-l-pare-serra", "https://www.fundacioncasaserra.org/fcs/historia/"],
+   "text": {
+    "en": "Serra's father was given this house in 1719, when the boy was five. In 1931 a local historian, Miquel Ramis, identified it, and the Rotary Club bought it. It was restored in 1932 and given to San Francisco. So for almost fifty years a farmhouse in Petra belonged to a city in California. In 1981 it came home.",
+    "de": "Serras Vater bekam dieses Haus 1719 geschenkt, da war der Junge fünf. 1931 erkannte es der Heimatforscher Miquel Ramis, und der Rotary Club kaufte es. 1932 wurde es restauriert und der Stadt San Francisco geschenkt. Fast fünfzig Jahre lang gehörte also ein Bauernhaus in Petra einer Stadt in Kalifornien. 1981 kam es zurück.",
+    "es": "Al padre de Serra le dieron esta casa en 1719, cuando el niño tenía cinco años. En 1931 la identificó un historiador del pueblo, Miquel Ramis, y la compró el Rotary Club. En 1932 la restauraron y la regalaron a San Francisco. Durante casi cincuenta años, una casa de Petra fue de una ciudad de California. En 1981 volvió.",
+    "ca": "Al pare de Serra li varen donar aquesta casa el 1719, quan el nin tenia cinc anys. El 1931 la va identificar un historiador del poble, Miquel Ramis, i la va comprar el Rotary Club. El 1932 la varen restaurar i regalar a San Francisco. Durant quasi cinquanta anys, una casa de Petra va ser d'una ciutat de Califòrnia. El 1981 va tornar." } },
+  { "at": [-111.5, 352], "look": [-119, 348], "pitch": 5, "mayor": [-113.44, 349.26], "source": ["https://www.visitpetramallorca.com/post/convent-de-sant-bernardi-de-los-franciscanos", "https://en.wikipedia.org/wiki/Jun%C3%ADpero_Serra", "https://en.wikipedia.org/wiki/Petra,_Spain"],
+   "text": {
+    "en": "On the 13th of April 1749 Serra left Mallorca for America, and he never came back. In California he founded missions from San Diego to San Francisco, and he died there in 1784. The Pope made him a saint in 2015. What the missions meant for the native peoples is still debated. The long road began in this little street.",
+    "de": "Am 13. April 1749 verließ Serra Mallorca in Richtung Amerika und kam nie zurück. In Kalifornien gründete er Missionen von San Diego bis San Francisco, und dort starb er 1784. Der Papst sprach ihn 2015 heilig. Was die Missionen für die Ureinwohner bedeuteten, ist bis heute umstritten. Der lange Weg begann in dieser kleinen Straße.",
+    "es": "El 13 de abril de 1749 Serra salió de Mallorca hacia América, y no volvió nunca. En California fundó misiones de San Diego a San Francisco, y allí murió en 1784. El papa lo hizo santo en 2015. Lo que las misiones significaron para los pueblos nativos todavía se discute. Aquel camino tan largo empezó en esta calle pequeña.",
+    "ca": "El 13 d'abril de 1749 Serra va partir de Mallorca cap a Amèrica, i no va tornar mai. A Califòrnia va fundar missions de San Diego a San Francisco, i allà va morir el 1784. El papa el va fer sant el 2015. El que les missions varen significar per als pobles nadius encara es discuteix. Aquell camí tan llarg va començar en aquest carrer petit." } }
+ ] }
+]
+}

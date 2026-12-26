@@ -38,6 +38,8 @@ ngrok http 8000          (only needed for the phone or headset)
 | M | map, click it to go there |
 | F | fly (Space up, C down, wheel changes speed) |
 | T | morning, midday, late afternoon |
+| V | guided tours with the mayor; Enter goes on to the next stop |
+| P | in the theatre: the next film on the screen |
 | E | edit houses |
 | G | which fronts are real and which are guessed |
 
@@ -192,6 +194,8 @@ python facades.py          (writes facades.json from readings.txt and videos.txt
 - `src/serra.js` the garden wall of the Juníper Serra museum, the doorway of his birthplace and the monument in Placeta des Convent
 - `src/serra_inside.js` the rooms of the birthplace and of the museum, after descriptions and photos; the sizes of the rooms are estimated
 - `src/theatre_inside.js` the foyer and the hall of the theatre, after a film of its opening night by Televisió de Petra; the slope and the rows of the seats are estimated
+- `src/tours.js` three guided tours in English, German, Spanish and Catalan, with `src/mayor.js` (an invented mayor who sits in the main square) and `src/speaker.js` (voice and subtitles). Places, texts and the pages each fact comes from are in `data/tours.json`; `tools/voices.py` records `data/voice` again after a text has changed
+- `src/screen.js` the screen on the stage: Petra from the air in 1956 and 2024, and old films in the player of YouTube. In VR there are only the photos, because a film from YouTube cannot be drawn inside the model
 - `src/schoolyard.js` walls, fences and gates around the two school buildings: lines and heights from the laser survey
 - `src/shapes.js` walls with openings and roofs for these buildings
 - `src/fronts.js` awnings and signs
@@ -220,6 +224,10 @@ python facades.py          (writes facades.json from readings.txt and videos.txt
 - Outlines of missing plots: plan PI-04 of the draft special plan for the historic centre, Ajuntament de Petra, 2024
 - Streets, names and the remaining buildings: © OpenStreetMap contributors (ODbL), through Overture Maps Foundation,
   with some buildings from © Instituto Geográfico Nacional de España and Microsoft
+- Guided tours: Ajuntament de Petra (ajpetra.net), visitpetramallorca.com, Maiorica Sacra, Fundació Casa Serra, Wikipedia and others,
+  listed for each stop in `data/tours.json`. Recorded voices: Ona of FestCat (Universitat Politècnica de Catalunya, LGPL 2.1) and SVOX Pico (Apache 2.0)
+- Screen of the theatre: aerial photos of 1956 and 2024 in `data/screen`, PNOA, CC BY 4.0 scne.es. The films (NO-DO, Filmoteca Española, and others)
+  are not part of the project; they play from the YouTube channel of Televisió de Petra
 - Photographs were used only as a visual reference; none are included. House fronts: facade photos of the Dirección
   General del Catastro (Sede Electrónica del Catastro). Some fronts and the colours: videos of Televisió de Petra
   (TVPetra), with permission. Square and squares: Mapillary, photos by elgaard, 30 November 2018 ([CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/)). Town hall, theatre, station, fountain, back of the offices, Juníper Serra museum, birthplace and monument by the convent: after photos published by the town council, visitpetramallorca.com, idealpropertymallorca.com, Última Hora and Wikimedia Commons, looked at but not included. Convent, church, arches, offices and monument: photos sent for the project. Church and monument:
