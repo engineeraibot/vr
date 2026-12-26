@@ -17,6 +17,7 @@
 {"kind": "eat", "name": "Can Jaume d'es Forn", "what": "Bakery, ensaïmades", "where": "Carrer del Pare Francesc Palou, 1", "x": -120, "n": -266},
 {"kind": "eat", "name": "Galleta Mía", "what": "Cakes and coffee", "where": "Carrer de Bellavista", "x": -42, "n": -621},
 {"kind": "eat", "name": "Bar Ca s'Escolana", "what": "Bar and restaurant", "where": "Carrer de Bellavista", "x": -28, "n": -628, "about": 1},
+{"kind": "eat", "name": "Na Capitana", "what": "Bar and restaurant at the sports ground", "where": "Avinguda del Rei Jaume II", "x": 587, "n": 137},
 {"kind": "bank", "name": "CaixaBank", "what": "Bank, cash machine day and night", "where": "Carrer Major, 31", "x": -54, "n": -116},
 {"kind": "bank", "name": "Banca March", "what": "Bank", "where": "Plaça de Ramon Llull, 1", "x": 14, "n": -41},
 {"kind": "shop", "name": "Idò Es Cine", "what": "Supermarket", "where": "Carrer de Ciutat, 32", "x": 71, "n": 40},
