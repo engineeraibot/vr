@@ -48,7 +48,6 @@ export class Festivals {
         $('f-langs').onclick = e => { const l = e.target.closest('button')?.dataset.lang; if (l) this.app.tours.setLang(l); };
         $('f-list').onclick = e => { const id = e.target.closest('button')?.dataset.id; if (id) this.go(data.festivals.find(f => f.id === id)); };
         $('f-tabs').onclick = e => { const t = e.target.closest('button')?.dataset.tab; if (t) { this.tab = t; this.turn(); $('festivals').scrollTop = 0; } };
-        $('l-list').onclick = e => { const i = e.target.closest('button')?.dataset.item; if (i !== undefined) this.go(this.life.item(+i)); };
         $('f-year').onclick = e => {
             const m = e.target.closest('button')?.dataset.month, item = m && $('f-list').querySelector(`[data-month="${m}"]`);
             if (item) $('festivals').scrollTo({ top: item.offsetTop - $('f-year').offsetHeight - 8, behavior: 'smooth' });
@@ -119,8 +118,7 @@ export class Festivals {
         const { app } = this;
         this.show(false);
         app.tours.end(false);
-        const shop = f.shop && app.shops.list.find(s => s.name === f.shop);
-        if (shop) app.shops.visit(shop); else if (f.at) { const [x, z] = f.at, [a, b] = f.look; app.moveTo(...app.world.freeSpot(x, z), Math.atan2(x - a, z - b)); } else app.goTo(f.place);
+        if (f.at) { const [x, z] = f.at, [a, b] = f.look; app.moveTo(...app.world.freeSpot(x, z), Math.atan2(x - a, z - b)); } else app.goTo(f.place);
         app.toast(f.name[this.lang], 2600);
         app.lock();
     }
