@@ -32,6 +32,10 @@ export function openTheatre(world) {
     const y = frame(world).g.position.y, hole = (a, c, y0, y1, rise = 0) => ({ a, b: c, y0, y1, rise, through: true });
     const clear = k => world.cutouts.set(`${HOUSE}/${k}`, (F, low) => [hole(0, F.l, low, y + 3.75)]);
     for (const k of ['0/0', '0/5', '1/2', '1/3', '2/6', '2/7']) clear(k);         // walls between parts with different roofs
+    // the side on Carrer de Monterrei is drawn in landmarks.js
+    world.cutouts.set(`${HOUSE}/2/9`, () => []);
+    world.bare.add(`${HOUSE}/2/9`);
+    for (const k of ['0/4', '2/8', '2/9']) world.handmade.add(`${HOUSE}/${k}`);
     world.cutouts.set(`${HOUSE}/0/4`, (F, low) => [hole(19.3, 26.48, Math.max(low, y - 0.3), y + 3.0)]);
     world.cutouts.set(`${HOUSE}/1/0`, F => [...SLOTS.map(x => hole(27.23 - x - 0.45, 27.23 - x + 0.45, y, y + 2.9)), hole(27.23 - ARCH - 0.95, 27.23 - ARCH + 0.95, y - 0.05, y + 2.95, 0.95),
         ...[3, 7, 11, 15, 19].map(s => opening('persiana', s, y + 4.9, '#2c4a3a', 2, { w: 0.9, h: 1.6 }))]);

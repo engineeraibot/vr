@@ -315,7 +315,7 @@ export class Houses {
         // Eaves and cables. Most street fronts have a gutter: zinc, painted or copper brown
         const pipe = rng(b.id + 'pipe'), gutter = pipe() < 0.7 && [[0.4, 0.4, 0.39], [0.3, 0.31, 0.31], [0.36, 0.22, 0.15]][Math.floor(pipe() * 3)];
         for (let i = 0; i < n; i++) {
-            if (!open(i)) continue;
+            if (!open(i) || W.bare.has(`${b.id}/${part}/${i}`)) continue;
             const p = P[i], q = P[(i + 1) % n];
             const l = Math.hypot(q[0] - p[0], q[1] - p[1]);
             if (l < 0.9) continue;

@@ -55,31 +55,31 @@ function letters(text, w, h, colour, back) {
 function theatre(world, materials) {
     const LEN = 44.31, MID = 22.87, { g, at } = place(world, [278.42, -34.47], [236.33, -20.62], MID);
     const P = new Mesher(), O = new Mesher(), D = new Mesher(), S = new Mesher(), m = side(0, 0, 0), Z = 0.03;
-    const wall = rgb('#f6dfbd'), white = rgb('#f4f0ea'), foot = rgb('#d79a72'), rust = rgb('#4a2f28'), steel = [0.32, 0.31, 0.3], green = [0.06, 0.13, 0.1];
+    const wall = rgb('#f6dfbd'), white = rgb('#f4f0ea'), foot = rgb('#e4b990'), rust = rgb('#4a2f28'), steel = [0.32, 0.31, 0.3], green = [0.06, 0.13, 0.1];
     const up = [2.7, 6.8, 10.8, 15.4, 19.3, MID + 0.05, 26.4, 30.3, 34.4, 38.4, 42], down = [2.8, 10.8, 15.4, 30.3, 34.4, 38.4, 42];
     const windows = [...up.map(x => [x, 5.35, 0.92, 1.8]), ...down.map(x => [x, 1.1, 0.95, 1.8])];
     const gate = [19.3, 26.48, 3.2], low = -0.9;
     plate(P, m, sheet(0, LEN, low, 7.8, [...windows.map(w => rect(...w)), rect((gate[0] + gate[1]) / 2, 0.02, gate[1] - gate[0], gate[2]), rect(6.85, 0.05, 1.6, 2.5)]), Z, 0.12, wall);
     const face = Z + 0.12;
     for (const [x, y, w, h] of windows) {
-        leaf(O, m, 'persiana', x, y, w, h, Z + 0.05, green);
+        leaf(O, m, 'persiana', x, y, w, h, Z + 0.05, y > 3 ? [0.05, 0.1, 0.13] : green);
         plate(P, m, sheet(x - w / 2 - 0.19, x + w / 2 + 0.19, y - 0.25, y + h + 0.2, [rect(x, y, w, h)]), face, 0.02, white);
         box(P, m, x, y - 0.06, face + 0.03, w + 0.1, 0.06, 0.08, white);
     }
     leaf(O, m, 'panelled', 6.85, 0.05, 1.6, 2.5, Z + 0.04, [0.16, 0.1, 0.07]);
     // band between the floors, rough foot, cornice
-    box(P, m, LEN / 2, 3.85, face, LEN, 0.32, 0.07, white);
-    for (const [a, b] of [[0, 6.05], [7.65, gate[0]], [gate[1], LEN]]) {
+    box(P, m, LEN / 2 + 0.07, 3.85, face, LEN + 0.14, 0.32, 0.07, white);
+    for (const [a, b] of [[0, 6.05], [7.65, gate[0]], [gate[1], LEN + 0.185]]) {
         const cuts = down.filter(x => x > a && x < b);
         box(P, m, (a + b) / 2, low, face, b - a, 0.84 - low, 0.07, foot);
         let x0 = a;
         for (const x of [...cuts, null]) { const x1 = x === null ? b : x - 0.68; if (x1 > x0) box(P, m, (x0 + x1) / 2, 0.84, face, x1 - x0, 0.23, 0.07, foot); x0 = x + 0.68; }
     }
-    for (const [y, h, d] of [[7.75, 0.1, 0.08], [7.85, 0.12, 0.2], [7.97, 0.08, 0.3]]) box(P, m, LEN / 2, y, Z + d / 2 + 0.06, LEN, h, d + 0.12, y > 7.9 ? rgb('#d8cbb8') : white);
+    for (const [y, h, d] of [[7.75, 0.1, 0.08], [7.85, 0.12, 0.2], [7.97, 0.08, 0.3]]) box(P, m, (LEN + 0.15 + d) / 2, y, Z + d / 2 + 0.06, LEN + 0.15 + d, h, d + 0.12, y > 7.9 ? rgb('#d8cbb8') : white);
     // parapet: higher between the outer pilasters, with a low arch in the middle
     const X = [17.55, 21.18, 24.56, 28.2];
-    box(P, m, LEN / 2, 8.05, Z - 0.05, LEN, 0.62, 0.24, wall);
-    box(P, m, LEN / 2, 8.62, Z - 0.05, LEN, 0.06, 0.3, rgb('#d8c4a4'));
+    box(P, m, LEN / 2 + 0.05, 8.05, Z - 0.05, LEN + 0.1, 0.62, 0.24, wall);
+    box(P, m, LEN / 2 + 0.065, 8.62, Z - 0.05, LEN + 0.13, 0.06, 0.3, rgb('#d8c4a4'));
     for (const [a, b] of [[X[0], X[1]], [X[2], X[3]]]) {
         box(P, m, (a + b) / 2, 8.05, Z - 0.03, b - a, 0.95, 0.24, wall);
         box(P, m, (a + b) / 2, 8.93, Z, b - a, 0.17, 0.34, white);
@@ -122,12 +122,95 @@ function theatre(world, materials) {
     for (let i = 0; i <= 15; i++) D.add(new THREE.BoxGeometry(0.05, 0.05, 1.1).rotateX(0.15).translate(c0 + (c1 - c0) * i / 15, 3.43, 0.68), m, [0.05, 0.045, 0.045]);
     D.add(new THREE.BoxGeometry(c1 - c0, 0.015, 1.05).rotateX(0.15).translate((c0 + c1) / 2, 3.47, 0.67), m, [0.5, 0.56, 0.54]);
     box(S, m, MID, -0.4, 0.95, 9.2, 0.42, 1.9, rgb('#b8ab9a'));
+    flank(world, at, { LEN, Z, P, D, m, wall, white, foot });
     const sign = letters('TEATRE DE PETRA', 5.95, 0.4, '#4d2a26');
     sign.position.set(22.9, 4.58, face + 0.03);
     const plaque = letters('ES QUARTER', 1.45, 0.26, '#efe6dc', '#4d2a26');
     plaque.position.set(22.95, 4.02, face + 0.09);
     g.add(P.mesh(materials.plaster), O.mesh(materials.openings), D.mesh(materials.dark, false), S.mesh(materials.stone), sign, plaque);
     return g;
+}
+
+// The side of the theatre on Carrer de Monterrei, with the white corner stones it shares with the front: two blind windows
+// near the corner, two wide arched doors, rain pipes, and the cornice and parapet of the front all along.
+function flank(world, at, { LEN, Z, P, D, m, wall, white, foot }) {
+    const L = 30.18, face = Z + 0.12, w = side(LEN, 0, Math.PI / 2 - 0.017), low = -0.9, cream = rgb('#ecd2ae');
+    const brown = rgb('#442f27'), seam = rgb('#261712'), black = [0.03, 0.03, 0.03];
+    const ground = s => world.height(...at(LEN + 0.4, -s)) - world.height(...at(22.87, 1));
+    const base = s => 1.07 + s * 0.005;                                     // top of the rough foot
+    // [middle, half width, top of the opening; half width and top of the white frame; middle and half width of the doorway]
+    const doors = [[8.37, 1.88, 2.68, 2.46, 3.16, 8.37, 0.9], [26.85, 1.65, 2.82, 2.15, 3.28, 26.85, 0.93]];
+    // flat arch, with a doorway [middle, half width, foot] below it
+    const bow = (P, x, r, y, top, [d, h, g] = []) => {
+        P.moveTo(x - r, y);
+        P.absellipse(x, y, r, top - y, Math.PI, 0, true);
+        if (h) for (const k of [[d + h, y], [d + h, g], [d - h, g], [d - h, y]]) P.lineTo(...k);
+        P.lineTo(x - r, y);
+        return P;
+    };
+    const windows = [[2.55, 5.44, 1.0, 1.86], [2.56, 1.08, 1.03, 2.0]];
+    const holes = [...windows.map(k => rect(...k)), ...doors.map(([x, r, top, , , d, h]) => bow(new THREE.Path(), x, r, base(x), top, [d, h, ground(x)]))];
+    plate(P, w, sheet(-0.15, L, low, 7.8, holes), Z, 0.12, wall);
+    for (const [x, y, a, b] of windows) {
+        plate(P, w, sheet(x - a / 2, x + a / 2, y, y + b), Z, 0.03, wall);
+        plate(P, w, sheet(x - a / 2 - 0.21, x + a / 2 + 0.21, y - (y > 3 ? 0.34 : 0.05), y + b + 0.2, [rect(x, y, a, b)]), face, 0.045, white);
+    }
+    box(D, w, 2.42, 1.08, Z + 0.04, 0.35, 1.52, 0.02, black);               // a slit in the lower one, with a bar
+    box(D, w, 2.42, 1.08, Z + 0.07, 0.025, 1.52, 0.025, [0.2, 0.19, 0.18]);
+    // foot of rough render, left open at the doors
+    let from = -0.15;
+    for (const to of [...doors.map(k => k[5] - k[6]), L]) {
+        plate(P, w, new THREE.Shape([V(from, low), V(to, low), V(to, base(to)), V(from, base(from))]), face - 0.01, 0.045, foot);
+        const next = doors.find(k => k[5] - k[6] === to);
+        if (next) from = next[5] + next[6];
+    }
+    for (const [x, r, top, R, Top, d, h] of doors) {
+        const y = base(x), g = ground(x), frame = bow(new THREE.Shape(), x, R, y, Top);
+        frame.holes.push(bow(new THREE.Path(), x, r, y, top));
+        plate(P, w, frame, face, 0.03, white);
+        plate(D, w, bow(new THREE.Shape(), x, r + 0.02, y - 0.03, top + 0.02), Z + 0.01, 0.03, brown);
+        box(D, w, d, g - 0.1, Z + 0.03, h * 2, top - 0.5 - g, 0.05, brown);
+        for (const k of [-h + 0.02, 0, h - 0.02]) box(D, w, d + k, g, Z + 0.057, 0.018, top - 0.6 - g, 0.006, seam);
+        box(D, w, d, top - 0.6, Z + 0.057, h * 2, 0.018, 0.006, seam);
+        box(D, w, d + 0.09, g + 1.0, Z + 0.08, 0.04, 0.2, 0.05, black);
+        for (const k of [-0.07, 0.07]) box(D, w, x + k, Top - 0.1, face + 0.09, 0.09, 0.13, 0.12, black);
+        box(D, w, x, Top - 0.06, face + 0.03, 0.18, 0.05, 0.06, black);
+    }
+    box(D, w, 29.4, 0.75, face + 0.045, 0.3, 0.22, 0.02, [0.2, 0.17, 0.13]);
+    box(P, w, 2.4, 3.85, face, 5.1, 0.35, 0.07, white);
+    for (const [y, h, d] of [[7.75, 0.1, 0.08], [7.85, 0.12, 0.2], [7.97, 0.08, 0.3]]) box(P, w, L / 2, y, Z + d / 2 + 0.06, L + 2 * Z, h, d + 0.12, y > 7.9 ? rgb('#d8cbb8') : white);
+    box(P, w, L / 2 + 0.07, 8.05, Z - 0.05, L - 0.14, 0.62, 0.24, wall);
+    box(P, w, L / 2 + 0.07, 8.62, Z - 0.05, L - 0.14, 0.06, 0.3, rgb('#d8c4a4'));
+    // corner stones, long and short in turn on both faces
+    const n = 15, h = (7.75 - 1.07) / n;
+    for (let i = 0; i < n; i++) {
+        const y = 1.07 + i * h, a = i % 2 ? 0.43 : 0.62, b = i % 2 ? 0.62 : 0.43, C = LEN + 0.15;
+        box(P, m, C + 0.05 - (a + 0.05) / 2, y + 0.012, face + 0.025, a + 0.05, h - 0.024, 0.05, white);
+        box(P, w, -0.15 + b / 2, y + 0.012, face + 0.025, b, h - 0.024, 0.05, white);
+        box(P, m, a / 2, y + 0.012, face + 0.025, a, h - 0.024, 0.05, white);
+    }
+    // rain pipes and the cable that comes in from the street
+    const tube = (M, k, a, b, r, col) => {
+        const A = new THREE.Vector3(...a), dir = new THREE.Vector3(...b).sub(A), l = dir.length();
+        M.add(new THREE.CylinderGeometry(r, r, l, 8, 1).translate(0, l / 2, 0)
+            .applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize())).translate(...a), k, col);
+    };
+    const O = face + 0.09;
+    for (const [s, y] of [[5.05, 7.6], [15.6, 7.78], [24.3, 7.2], [30.0, 7.78]]) tube(P, w, [s, ground(s), O], [s, y, O], 0.05, cream);
+    tube(P, w, [5.05, 6.88, O], [9.6, 7.68, O], 0.05, cream);
+    tube(P, w, [24.3, 7.18, O], [22.2, 7.7, O], 0.05, cream);
+    tube(P, m, [36.6, -0.4, O], [36.6, 7.78, O], 0.05, cream);
+    const wire = [[44.2, 5.2], [44.05, 4.9], [43.98, 4.2], [43.8, 3.83], [40, 3.81], [36.6, 3.83], [32, 3.81], [28.3, 3.83]];
+    for (let i = 1; i < wire.length; i++) tube(D, m, [...wire[i - 1], face + 0.08], [...wire[i], face + 0.08], 0.015, black);
+    // parking place for people with a disability
+    const s = 19.5, g = ground(s), blue = rgb('#1f55b0'), z = 1.3;
+    tube(D, w, [s, g - 0.1, z], [s, g + 2.75, z], 0.03, [0.55, 0.56, 0.56]);
+    const board = new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(s, 0, z).premultiply(w);         // seen by who drives up the street
+    box(D, board, 0, g + 2.15, 0.04, 0.42, 0.6, 0.02, blue);
+    const chair = (pts, t = 0.045) => pts.slice(1).forEach((q, i) => tube(D, board, [pts[i][0], g + 2.45 + pts[i][1], 0.052], [q[0], g + 2.45 + q[1], 0.052], t / 2, [0.9, 0.9, 0.9]));
+    chair([[-0.03, 0.12], [-0.02, -0.03], [0.08, -0.03], [0.12, -0.16]]);
+    chair([[-0.06, 0.02], [-0.11, -0.06], [-0.09, -0.15], [0, -0.18], [0.07, -0.12]], 0.03);
+    box(D, board, -0.03, g + 2.6, 0.052, 0.06, 0.06, 0.01, [0.9, 0.9, 0.9]);
 }
 
 // S'Estació, the station of 1879, now an arts centre: two floors of rubble with dressed corners and frames, three
