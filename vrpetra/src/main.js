@@ -15,6 +15,7 @@ import { buildTheatreInside, openTheatre } from './theatre_inside.js';
 import { buildOffices } from './offices.js';
 import { buildTownhall } from './townhall.js';
 import { buildHotel } from './hotel.js';
+import { buildBarStop } from './barstop.js';
 import { buildBonany } from './bonany.js';
 import { Crossing } from './crossing.js';
 import { buildBonanyInside } from './bonany_inside.js';
@@ -94,7 +95,7 @@ class App {
         church.add(this.rooms[0]);
         convent.add(this.rooms[1]);
         this.scene.add(...this.rooms.slice(2).flatMap(g => [g, g.userData.far]));
-        this.scene.add(buildGround(world, tex, aerial, m => shaded(m, open, world)), this.houses.group, church, convent, buildOffices(world, this.materials), buildTownhall(world, this.materials), buildHotel(world, this.materials), buildLandmarks(world, this.materials), buildCasino(world, this.materials), buildSerra(world, this.materials), buildRailway(world, this.materials),
+        this.scene.add(buildGround(world, tex, aerial, m => shaded(m, open, world)), this.houses.group, church, convent, buildOffices(world, this.materials), buildTownhall(world, this.materials), buildHotel(world, this.materials), buildBarStop(world, this.materials), buildLandmarks(world, this.materials), buildCasino(world, this.materials), buildSerra(world, this.materials), buildRailway(world, this.materials),
             buildSchool(world, this.materials), buildSchoolyards(world, this.materials), buildEnclosures(world, this.materials), buildFronts(world, this.houses, this.materials), buildProps(world, this.materials, tex));
 
         const plain = this.scene.children.slice();

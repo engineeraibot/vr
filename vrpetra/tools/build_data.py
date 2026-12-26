@@ -33,6 +33,7 @@ MASK = 2048                       # ground.png size
 ROAD_HALF = {'primary': 4.0, 'secondary': 4.0, 'tertiary': 3.8, 'track': 1.8, 'path': 1.0, 'footway': 1.2, 'steps': 1.2,
              'service': 2.4}
 CONVENT_DOOR = Point(-59, -312)
+CORNER = Point(324, 135)                                    # the crossing by Bar Stop is asphalt
 SKIP_ROADS = {'standard_gauge'}
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -291,6 +292,8 @@ def main():
             h['k'], h['n'] = 'museum', 'Museu Juníper Serra'
         elif h['id'] == 'f8f249fd-c08a':                   # on the corner opposite the church, see src/hotel.js
             h['k'], h['n'] = 'hotel', 'Hotel Bytra'
+        elif h['id'] == 'be0484c6-34ca':                   # see src/barstop.js
+            h['k'], h['n'] = 'stop', 'Bar Stop'
         elif h['id'] == 'ee462566-dc14':                   # the map has the name on a house round the corner
             h['n'] = 'Casa natal del Fra Juníper Serra'
         elif h['id'] == '6daea93d-a136':
@@ -469,7 +472,7 @@ def main():
 
     paved_lines = unary_union([ln.buffer(4.5) for ln, c, _ in roads if c == 'pedestrian'])
     car_lanes = unary_union([ln.buffer(ROAD_HALF.get(c, 3.6)) for ln, c, _ in roads if c not in ('footway', 'steps', 'path', 'pedestrian')])
-    paved = unary_union([*plazas, churchyard.difference(car_lanes), CONVENT_DOOR.buffer(13).difference(car_lanes), paved_lines.intersection(street)]).difference(built)
+    paved = unary_union([*plazas, churchyard.difference(car_lanes), CONVENT_DOOR.buffer(13).difference(car_lanes), paved_lines.intersection(street).difference(CORNER.buffer(17))]).difference(built)
     rgb = np.stack([field(street, 4), field(paved, 4), field(built, 4)], -1)
     Image.fromarray((rgb * 255).round().astype('uint8')).save(os.path.join(OUT, 'ground.png'))
     # Kerbs: the surveyed edge of each block, pavement included

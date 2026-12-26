@@ -74,7 +74,7 @@ export class World {
         for (const b of data.buildings) {
             if (b.k) b.p = b.v[0].p;                // one outline for the buildings that are modelled by hand
             for (const v of b.v) { v.pts = toPoints(v.p); v.round = v.t !== undefined && circle(v.pts); }
-            if (b.k === 'church' || b.k === 'convent' || b.k === 'offices' || b.k === 'station' || b.k === 'museum' || b.k === 'oven' || b.k === 'hotel') continue;         // these add their own outline
+            if (b.k === 'church' || b.k === 'convent' || b.k === 'offices' || b.k === 'station' || b.k === 'museum' || b.k === 'oven' || b.k === 'hotel' || b.k === 'stop') continue;         // these add their own outline
             for (const { pts: p, e } of b.v) for (let i = 0; i < p.length; i++) {
                 if (e[i] === 'x' || e[i] === 'p') continue;      // against another part of the house or a neighbour
                 const q = p[(i + 1) % p.length];
@@ -224,6 +224,7 @@ export const PLACES = [
     { name: 'Teatre de Petra', x: 256.1, z: -29.1, look: [258.2, -22.6], inside: true },
     { name: 'Ermita de Bonany', x: -2100.5, z: 2171.2, look: [-2131.8, 2197.1], inside: true },
     { name: 'Inside Bonany', x: -2136.3, z: 2200.8, look: [-2150, 2212.1], inside: true },
+    { name: 'Bar Stop', x: 321.5, z: -133.5, look: [331, -145.5] },
 ];
 
 export function toPoints(flat) {
