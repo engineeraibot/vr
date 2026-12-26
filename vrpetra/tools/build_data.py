@@ -475,7 +475,14 @@ def main():
         crowns.append(int(green[max(i - m, 0):i + m + 1, max(j - m, 0):j + m + 1].max(initial=0)))
     pools = [p for p in official.polygons_of('Piscina', 'Safareig') if AREA.contains(p) and p.area > 5 and not p.intersects(street)
              and not Polygon(seen['school_grounds'][0]).contains(p.centroid)]        # filled in: the laser finds firm ground there
-    benches = [(x, y, a) for x, y, a in official.points('BANCO')]
+    # The survey gives the direction of a bench in whole turns of a circle for every degree, so 3.0 stands for 19 degrees:
+    # only then do they follow the walls and kerbs beside them. It does not say which side the back is on.
+    benches = []
+    for x, y, a in official.points('BANCO'):
+        a = ((a + 180) % 360 - 180) * 2 * math.pi
+        if any(math.dist((x, y), p) < 0.5 for p in seen['turned_benches']):
+            a += 180
+        benches.append((x, y, a % 360))
 
     # ------------------------------------------------ terrain grid
     steps = 2 * HALF // CELL + 1
