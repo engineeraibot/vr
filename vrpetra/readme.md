@@ -192,6 +192,7 @@ python facades.py          (writes facades.json from readings.txt and videos.txt
 - `src/convent.js` convent church of Sant Bernadí, with its front, bell tower and wings after photos and the laser survey
 - `src/offices.js` ses Escoles Velles, the municipal offices: arcades, courtyard and well
 - `src/townhall.js` Casa de la Vila, the old town hall: pink front, stone doorway, balconies and clock tower
+- `src/barstop.js` Bar Stop on the corner of Carrer del Pare Antoni Perelló: corner door on its steps, awnings, window grilles, the upper floor that steps out over the streets, terrace on the roof, and the pedestrian crossing; measured in the laser survey and the photo of the Catastro, the back only roughly; no rooms inside
 - `src/hotel.js` Hotel Bytra opposite the church: front with three stone balconies, attic, terraces on the roof, the gate in the side street, courtyard and pool, after photos that the hotel provided for this model (they are not part of this repository); its rooms are not modelled
 - `src/landmarks.js` the front of the theatre and the old station with its outhouse
 - `src/serra.js` the garden wall of the Juníper Serra museum, the doorway of his birthplace and the monument in Placeta des Convent
