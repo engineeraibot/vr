@@ -97,20 +97,26 @@ function theatre(world, materials) {
         box(P, m, x, t, Z + 0.06, 0.52, 0.08, 0.42, white);
         P.add(new THREE.CylinderGeometry(0.21, 0.21, 0.34, 16, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).translate(x, t + 0.08, Z + 0.06), m, white, 4);
     }
-    // entrance: rusty steel leaves slid open on either side of a grille, the lobby behind it, a glass canopy
-    const [a, b, top] = gate, l0 = 21.13, l1 = 24.67;
-    D.add(new THREE.PlaneGeometry(b - a, top).translate(MID, top / 2, Z + 0.01), m, [0.03, 0.028, 0.028]);
-    D.add(new THREE.PlaneGeometry(0.95, 1.6).translate(MID - 0.55, 0.95, Z + 0.015), m, [0.42, 0.44, 0.44]);
-    D.add(new THREE.CircleGeometry(0.475, 16, 0, Math.PI).translate(MID - 0.55, 1.75, Z + 0.015), m, [0.42, 0.44, 0.44]);
-    D.add(new THREE.PlaneGeometry(3.4, 0.5).translate(MID, 0.27, Z + 0.015), m, [0.16, 0.14, 0.12]);
+    // entrance: rusty steel leaves on either side, the two halves of the grille folded back over them, a glass canopy.
+    // What lies behind is in theatre_inside.js.
+    const [a, b, top] = gate, l0 = 21.13, l1 = 24.67, red = rgb('#a3231f'), bars = [0.1, 0.085, 0.08];
     for (const [p, q] of [[a, l0], [l1, b]]) {
         box(S, m, (p + q) / 2, 0.02, Z + 0.1, q - p, top, 0.06, rust);
         for (const y of [0.25, 1.26, 2.24]) box(D, m, (p + q) / 2, y, Z + 0.131, q - p, 0.012, 0.004, [0.02, 0.012, 0.01]);
+        for (const x of [p + 0.05, q - 0.05]) box(D, m, x, 0.02, Z + 0.19, 0.07, top - 0.05, 0.05, bars);
+        for (const y of [0.03, top - 0.09]) box(D, m, (p + q) / 2, y, Z + 0.19, q - p - 0.1, 0.07, 0.05, bars);
+        for (let x = p + 0.18; x < q - 0.1; x += 0.14) box(D, m, x, 0.05, Z + 0.19, 0.014, top - 0.1, 0.014, bars);
+        for (let y = 0.2; y < top - 0.1; y += y > 0.8 && y < 1.1 ? 0.06 : 0.14) box(D, m, (p + q) / 2, y, Z + 0.19, q - p - 0.1, 0.014, 0.014, bars);
     }
-    for (const x of [l0, (l0 + l1) / 2, l1]) box(D, m, x, 0.02, Z + 0.12, 0.08, top - 0.05, 0.06, steel);
-    for (const y of [0.03, top - 0.09]) box(D, m, MID, y, Z + 0.12, l1 - l0, 0.07, 0.05, steel);
-    for (let x = l0 + 0.14; x < l1; x += 0.14) box(D, m, x, 0.05, Z + 0.12, 0.014, top - 0.1, 0.014, steel);
-    for (let y = 0.2; y < top - 0.1; y += y > 0.8 && y < 1.1 ? 0.06 : 0.14) box(D, m, MID, y, Z + 0.12, l1 - l0, 0.014, 0.014, steel);
+    // red ironwork beside the gate: a line that runs down from the name, a sun and a mask; the sign on the right leaf
+    const iron = (pts, z = face) => plate(D, m, new THREE.Shape(pts.map(([x, y]) => V(x, y))), z, 0.03, red);
+    box(D, m, 19.5, 4.7, face + 0.02, 1.25, 0.06, 0.03, red); box(D, m, 18.88, 3.55, face + 0.02, 0.07, 1.2, 0.03, red); box(D, m, 18.74, 3.55, face + 0.02, 0.025, 1.08, 0.03, red); box(D, m, 19.45, 4.62, face + 0.02, 1.4, 0.02, 0.03, red);
+    for (const [y, r] of [[3.18, 0.06], [2.86, 0.09], [1.72, 0.065], [1.57, 0.05], [1.45, 0.035]]) D.add(new THREE.CylinderGeometry(r, r, 0.05, 12).rotateX(Math.PI / 2).translate(18.7, y, face + 0.025), m, red);
+    for (let i = 0; i < 9; i++) { const t = i / 9 * Math.PI * 2, p = (r, o) => [18.7 + Math.sin(t + o) * r, 2.86 + Math.cos(t + o) * r]; iron([p(0.1, -0.25), p(0.27, 0), p(0.1, 0.25)]); }
+    iron([[18.43, 2.45], [18.48, 2.62], [18.62, 2.68], [18.78, 2.6], [18.86, 2.48], [18.93, 2.55], [18.95, 2.66], [19.0, 2.5], [18.95, 2.33], [18.88, 2.26], [18.82, 2.0], [18.66, 1.82], [18.52, 2.02], [18.45, 2.26]]);
+    for (const [x, y, w, h] of [[18.6, 2.3, 0.16, 0.02], [18.79, 2.3, 0.12, 0.02], [18.7, 2.06, 0.013, 0.24], [18.7, 2.0, 0.14, 0.018], [18.66, 2.42, 0.36, 0.014]]) box(D, m, x, y, face + 0.035, w, h, 0.004, wall);
+    box(D, m, 18.62, 1.27, face + 0.02, 0.07, 0.22, 0.03, red); box(D, m, 18.95, 1.24, face + 0.02, 0.7, 0.07, 0.03, red); box(D, m, 18.42, 1.38, face + 0.02, 0.1, 0.17, 0.03, red);
+    iron([[25.26, 2.16], [25.9, 2.1], [26.08, 2.14], [26.07, 1.95], [25.92, 1.76], [25.78, 1.72], [25.78, 1.42], [25.6, 1.42], [25.6, 1.86], [25.78, 1.92], [25.86, 2.0], [25.28, 1.96]], Z + 0.215);
     const c0 = 17.95, c1 = 27.95;
     for (const [y, z] of [[3.3, 1.15], [3.46, 0.16]]) box(D, m, (c0 + c1) / 2, y, z, c1 - c0, 0.07, 0.06, [0.05, 0.045, 0.045]);
     for (let i = 0; i <= 15; i++) D.add(new THREE.BoxGeometry(0.05, 0.05, 1.1).rotateX(0.15).translate(c0 + (c1 - c0) * i / 15, 3.43, 0.68), m, [0.05, 0.045, 0.045]);

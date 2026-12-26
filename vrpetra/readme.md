@@ -185,6 +185,7 @@ python facades.py          (writes facades.json from readings.txt and videos.txt
 - `src/landmarks.js` the front of the theatre and the old station with its outhouse
 - `src/serra.js` the garden wall of the Juníper Serra museum, the doorway of his birthplace and the monument in Placeta des Convent
 - `src/serra_inside.js` the rooms of the birthplace and of the museum, after descriptions and photos; the sizes of the rooms are estimated
+- `src/theatre_inside.js` the foyer and the hall of the theatre, after a film of its opening night by Televisió de Petra; the slope and the rows of the seats are estimated
 - `src/schoolyard.js` walls, fences and gates around the two school buildings: lines and heights from the laser survey
 - `src/shapes.js` walls with openings and roofs for these buildings
 - `src/fronts.js` awnings and signs

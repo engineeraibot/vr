@@ -10,6 +10,7 @@ import { buildConvent } from './convent.js';
 import { buildConventInside } from './convent_inside.js';
 import { buildSchoolyards } from './schoolyard.js';
 import { buildSerraInside, openHouses } from './serra_inside.js';
+import { buildTheatreInside, openTheatre } from './theatre_inside.js';
 import { buildOffices } from './offices.js';
 import { buildTownhall } from './townhall.js';
 import { buildLandmarks } from './landmarks.js';
@@ -78,9 +79,10 @@ class App {
         this.sky = new Sky(this.scene, r, this.isPhone);
         this.editor = new Editor(this);            // loads saved changes before the houses are built
         openHouses(world);
+        openTheatre(world);
         this.houses = new Houses(world, this.materials);
         const church = buildChurch(world, this.materials), convent = buildConvent(world, this.materials);
-        this.rooms = [buildChurchInside(world, church, this.materials), buildConventInside(world, convent, this.materials), ...buildSerraInside(world, this.materials)];       // the buildings one can walk into
+        this.rooms = [buildChurchInside(world, church, this.materials), buildConventInside(world, convent, this.materials), ...buildSerraInside(world, this.materials), ...buildTheatreInside(world, this.materials)];       // the buildings one can walk into
         church.add(this.rooms[0]);
         convent.add(this.rooms[1]);
         this.scene.add(...this.rooms.slice(2).flatMap(g => [g, g.userData.far]));

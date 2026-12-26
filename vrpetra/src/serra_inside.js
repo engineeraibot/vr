@@ -52,15 +52,15 @@ function shade(G, outside, doors) {
 
 // ------------------------------------------------------------ pieces for both
 // Wall from (x0, z0) to (x1, z1), seen from both sides; `top` is a height or [at the start, at the end]
-function wall(R, x0, z0, x1, z1, top, { holes = [], d = 0.18, col = LIME, foot = -0.05, m = 'plaster' } = {}) {
+export function wall(R, x0, z0, x1, z1, top, { holes = [], d = 0.18, col = LIME, foot = -0.05, m = 'plaster' } = {}) {
     const l = Math.hypot(x1 - x0, z1 - z0), [a, b] = Array.isArray(top) ? top : [top, top];
     R.frame(x0, 0, z0, Math.atan2(z0 - z1, x1 - x0)).plate(m, [[0, foot], [l, foot], [l, b], [0, a]], -d / 2, col, { d, holes });
     return R;
 }
-const gap = (x, w, h, y = -0.045) => [[x - w / 2, y], [x + w / 2, y], [x + w / 2, h], [x - w / 2, h]];
+export const gap = (x, w, h, y = -0.045) => [[x - w / 2, y], [x + w / 2, y], [x + w / 2, h], [x - w / 2, h]];
 
 // A bar from p to q
-function bar(R, m, p, q, r, col, n = 6) {
+export function bar(R, m, p, q, r, col, n = 6) {
     const a = new THREE.Vector3(...p), v = new THREE.Vector3(...q).sub(a), l = v.length();
     R.add(m, new THREE.CylinderGeometry(r, r, l, n).translate(0, l / 2, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize())).translate(...p), col);
 }
