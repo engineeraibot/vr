@@ -32,7 +32,7 @@ export function openSky(world) {
     g.fillStyle = '#000';
     g.fillRect(0, 0, N, N);
     for (const b of world.data.buildings) for (const v of b.v) {
-        const p = v.pts, [x, z] = p[0], tall = b.k === 'offices' ? 6 : b.k === 'museum' ? 3.6 : b.k === 'station' ? 6 : b.k && b.k !== 'townhall' ? 13 : v.t === undefined ? 5 : Math.max(2, v.t / 100 - world.height(x, z));
+        const p = v.pts, [x, z] = p[0], tall = b.k === 'offices' ? 6 : b.k === 'museum' ? 3.6 : b.k === 'station' ? 6 : ['church', 'convent'].includes(b.k) ? 13 : v.t === undefined ? 5 : Math.max(2, v.t / 100 - world.height(x, z));
         const k = Math.min(255, Math.round(tall * 12));
         g.fillStyle = `rgb(${k},${k},${k})`;
         g.beginPath();

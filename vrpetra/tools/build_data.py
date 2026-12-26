@@ -322,6 +322,10 @@ def main():
             del h['n']
         elif h.get('n') == 'antiga Estació' or h['id'] == 'v583463':
             h['k'] = 'station'                             # and its little outhouse, see src/landmarks.js
+        elif h['id'] in ('e34c5199-62b7', 'v900012'):      # the primary school and the wing that the survey map leaves out
+            h['k'], h['n'] = 'school', 'CEIP Juníper Serra'
+        elif h['id'] == '7e3827a1-be1d':                   # the infant school across the street, see src/school.js
+            h['k'], h['n'] = 'infants', 'CEIP Juníper Serra, infantil'
         elif h['id'] == 'v910143':                         # the porch in the garden of the museum, see src/serra.js
             h['k'], h['n'] = 'museum', 'Museu Juníper Serra'
         elif h['id'] == 'ee462566-dc14':                   # the map has the name on a house round the corner

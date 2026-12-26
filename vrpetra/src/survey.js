@@ -115,7 +115,7 @@ export class Survey {
         // the church, the convent and the other buildings that were modelled one by one from photos
         for (const b of world.data.buildings) if (b.k) for (const v of b.v) v.pts.forEach((a, i) => {
             const y = v.t ? v.t / 100 : world.height(...a) + 8;
-            if (v.e[i] === 's' && !v.s) out.push({ id: b.id, a, b: v.pts[(i + 1) % v.pts.length], y: [y, y], kind: 'real' });
+            if (v.e[i] === 's' && !v.s) out.push({ id: b.id, a, b: v.pts[(i + 1) % v.pts.length], y: [y, y], kind: b.k === 'infants' ? 'guess' : 'real' });
         });
         return out;
     }
