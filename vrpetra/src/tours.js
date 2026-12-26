@@ -313,24 +313,25 @@ export class Tours {
         const eye = _p.clone();
         this.mayor.update(dt, eye, this.speaker.talking);
         this.mayor.sign.visible = Math.hypot(eye.x - this.mayor.sign.position.x, eye.z - this.mayor.sign.position.z) < 90;
-        const near = this.beside;
+        const near = this.beside, { crossing } = app, post = vr && !this.tour && !near && !app.fly && crossing.beside(app.pos), over = { label: crossing.text, act: () => crossing.go() };
         if (near !== this.wasNear) { this.wasNear = near; if (!near && vr) this.speaker.stop(); }
         $('g-talk').hidden = !near || this.open || vr;
         this.subtitle.visible = vr && !!this.said;
-        const board = vr && app.started && (this.tour || near);
+        const board = vr && app.started && (this.tour || near || post);
         this.board.mesh.visible = !!board;
         if (!board) return;
         const act = f => () => f();
         if (this.tour) {
             const last = this.stop === this.tour.stops.length - 1;
             this.board.set([{ label: this.word(last ? 'finish' : 'next'), strong: true, act: act(() => this.go(1)) }, { label: this.word('again'), act: act(() => this.tell()) }, { label: this.word('end'), act: act(() => this.end()) }]);
-        } else {
+        } else if (post) this.board.set([{ ...over, strong: true }]);
+        else {
             const all = Object.keys(this.data.languages), next = all[(all.indexOf(this.lang) + 1) % all.length];
             this.board.set([...this.data.tours.map((t, i) => ({ label: `${i + 1}. ${t.title[this.lang]}`, strong: true, act: act(() => this.start(i)) })),
-                { label: `${this.data.languages[this.lang]} → ${this.data.languages[next]}`, act: act(() => { this.setLang(next); this.greet(); }) }]);
+                { label: `${this.data.languages[this.lang]} → ${this.data.languages[next]}`, act: act(() => { this.setLang(next); this.greet(); }) }, over]);
         }
         // over the mayor's shoulder, always at the same distance from the visitor
-        const m = this.mayor.group.position, a = Math.atan2(m.x - eye.x, m.z - eye.z), side = this.tour ? this.tour.stops[this.stop].side || 0.5 : 0.42;
+        const m = post ? post.position : this.mayor.group.position, a = Math.atan2(m.x - eye.x, m.z - eye.z), side = post ? -0.3 : this.tour ? this.tour.stops[this.stop].side || 0.5 : 0.42;
         this.board.mesh.position.set(eye.x + Math.sin(a - side) * 1.9, eye.y + 0.12, eye.z + Math.cos(a - side) * 1.9);
         this.board.mesh.rotation.y = a - side + Math.PI;
         camera.getWorldQuaternion(_q);

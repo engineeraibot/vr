@@ -15,8 +15,8 @@ show walls from the side. About 84% of the length of the street fronts follows s
 shows another side, or it does not fit the house. That neighbour has a similar wall height, width and age. The church,
 the convent and the monument were modelled one by one.
 
-The hermitage of Bonany stands at its real place and height on its hill, almost 3 km south-west. One jumps there from the list of
-places, the map or the fourth tour; the road in between is not modelled.
+The hermitage of Bonany stands at its real place and height on its hill, almost 3 km south-west. The button **Go to Bonany** goes there and
+back, and so do the signposts (in VR, look at the green line beside one), the map of both places and the fourth tour; the road in between is not modelled.
 
 ## Run
 
@@ -199,6 +199,7 @@ python facades.py          (writes facades.json from readings.txt and videos.txt
 - `src/theatre_inside.js` the foyer and the hall of the theatre, after a film of its opening night by Televisió de Petra; the slope and the rows of the seats are estimated
 - `src/bonany.js` the hermitage of Bonany: church, forecourt with the well, avenue, gate and the stone cross; `src/bonany_inside.js` the inside of the church. Shapes after published photos; the backs of the houses are estimated, and so are the heights inside
 - `src/site.js` the ground of that hill, from `data/bonany.json`, which `tools/bonany.py` makes from the terrain model, the aerial photo and the 1:5000 base map
+- `src/crossing.js` the way between Petra and Bonany: button, signposts, the map of both, and Petra as simple blocks for the view from the hill
 - `src/tours.js` four guided tours in English, German, Spanish and Catalan, with `src/mayor.js` (an invented mayor who sits in the main square) and `src/speaker.js` (voice and subtitles). Places, texts and the pages each fact comes from are in `data/tours.json`; `tools/voices.py` records `data/voice` again after a text has changed
 - `src/screen.js` the screen on the stage: Petra from the air in 1956 and 2024, and old films in the player of YouTube. In VR there are only the photos, because a film from YouTube cannot be drawn inside the model
 - `src/schoolyard.js` walls, fences and gates around the two school buildings: lines and heights from the laser survey

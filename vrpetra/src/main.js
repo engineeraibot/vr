@@ -16,6 +16,7 @@ import { buildOffices } from './offices.js';
 import { buildTownhall } from './townhall.js';
 import { buildHotel } from './hotel.js';
 import { buildBonany } from './bonany.js';
+import { Crossing } from './crossing.js';
 import { buildBonanyInside } from './bonany_inside.js';
 import { buildLandmarks } from './landmarks.js';
 import { buildCasino } from './casino.js';
@@ -74,6 +75,7 @@ class App {
             terrace: fromAbove(weathered(lam({ map: tex.plaster, color: evenly('plaster') }), tex.weather, '#c6c0b6'), aerial, world.half),
             openings: lam({ map: tex.openings, alphaTest: 0.5 }),
             plain: lam({}),
+            far: lam({}),
             dark: new THREE.MeshBasicMaterial({ vertexColors: true }),
             leaves: lam({ map: tex.leaves }),
             foliage: lam({ map: tex.foliage, alphaTest: 0.45, side: THREE.DoubleSide }),
@@ -129,6 +131,7 @@ class App {
         this.label = this.makeLabel();
         this.map = drawMap(world, 1400);
         this.survey = new Survey(this);
+        this.crossing = new Crossing(this, PLACES.findIndex(p => world.site.covers(p.x, p.z)), 0);
         this.cinema = new Cinema(this, this.rooms.find(g => g.userData.screen).userData.screen, './data/');
         this.tours = new Tours(this, './data/');
         this.setupUI();
@@ -185,6 +188,7 @@ class App {
         small.onclick = e => {
             if (!this.bigMap) { this.toggleMap(true); return; }
             const b = small.getBoundingClientRect(), u = (e.clientX - b.left) / b.width, v = (e.clientY - b.top) / b.height;
+            if (this.wide) { this.crossing.choose(u, v); return; }
             const pin = this.pins().find(p => Math.hypot(p.u - u, p.v - v) < 0.025), { cx, cz, half, site } = this.mapped();
             if (pin) this.goTo(pin.i);
             else {
@@ -202,7 +206,7 @@ class App {
         const point = (x, y) => {
             const tool = this.editor.active ? this.editor : this.survey.active ? this.survey : null;
             tool?.pick(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2);
-            return !!tool || this.tours.pick(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2);
+            return !!tool || this.tours.pick(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2) || !this.tours.touring && this.crossing.pick(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2);
         };
         canvas.addEventListener('click', e => {
             if (!this.started || this.inVR) return;
@@ -282,6 +286,8 @@ class App {
     toggleMap(on = !this.bigMap) {
         this.bigMap = on;
         $('minimap').classList.toggle('big', on);
+        $('m-wide').hidden = !on;
+        if (on) { this.wide = this.crossing.away; this.crossing.words(); }
         if (on) document.exitPointerLock?.();
         this.mapDirty = true;
     }
@@ -461,7 +467,7 @@ class App {
         this.cinema.update(dt, vr);
         const inside = !this.fly && this.rooms.some(g => g.userData.inside(this.pos.x, this.pos.z));
         const away = this.world.site.covers(this.pos.x, this.pos.z);
-        const reach = inside ? 70 : this.isPhone && (away || !this.fly) ? 180 : Infinity;      // from the street the houses hide the rest
+        const reach = inside ? 70 : this.isPhone && !this.fly ? 180 : Infinity;      // from the street the houses hide the rest
         this.showSmall(away);
         this.houses.showNear(_v.set(this.pos.x, this.feet + EYE, this.pos.z), this.isPhone ? 40 : 130, reach);
         for (const t of this.trees) t.visible = Math.hypot(t.userData.x - this.pos.x, t.userData.z - this.pos.z) < Math.min(1500, reach + 110);
@@ -476,6 +482,9 @@ class App {
     showSmall(away) {
         if (away === this.away) return;
         this.away = away;
+        this.houses.group.visible = !away;
+        this.crossing.town.visible = away;
+        this.crossing.words();
         for (const o of this.small) o.visible = !away;
         if (this.small.wood) this.small.wood.visible = away;
         this.bonany.visible = away || !this.isPhone;
@@ -590,7 +599,7 @@ class App {
     }
 
     drawMinimap() {
-        const c = $('minimap'), g = c.getContext('2d'), M = this.map, H = this.world.half, on = this.mapped();
+        const c = $('minimap'), g = c.getContext('2d'), M = this.map, H = this.world.half, wide = this.bigMap && this.wide, on = wide ? this.crossing.area : this.mapped();
         const size = Math.round(c.clientWidth * Math.min(devicePixelRatio, 2));
         if (!size) return;
         if (c.width !== size) c.width = c.height = size;
@@ -601,10 +610,11 @@ class App {
         g.fillRect(0, 0, size, size);
         const S = size / view;
         if (on.site) on.site.plan(g, x => (x - cx) * S + size / 2, z => (z - cz) * S + size / 2, S);
+        else if (wide) this.crossing.draw(g, size);
         else g.drawImage(M, (cx - view / 2 + H) * k, (cz - view / 2 + H) * k, view * k, view * k, 0, 0, size, size);
-        if (this.survey.mapTint && !on.site) g.drawImage(this.survey.mapTint, (cx - view / 2 + H) * k, (cz - view / 2 + H) * k, view * k, view * k, 0, 0, size, size);
+        if (this.survey.mapTint && !on.site && !wide) g.drawImage(this.survey.mapTint, (cx - view / 2 + H) * k, (cz - view / 2 + H) * k, view * k, view * k, 0, 0, size, size);
         const X = (this.pos.x - cx) * S + size / 2, Y = (this.pos.z - cz) * S + size / 2;
-        if (this.bigMap) {
+        if (this.bigMap && !wide) {
             g.font = `700 ${size / 48}px system-ui, sans-serif`;
             g.textAlign = 'center';
             g.textBaseline = 'middle';
