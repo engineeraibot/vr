@@ -2,6 +2,7 @@
 // Changes are kept in this browser; "Download" gives the file to put in data/overrides.json.
 import * as THREE from 'three';
 import { DOORS, SHUTTERS, WALLS } from './houses.js';
+import { onLanguage, t } from './lang.js';
 
 const KEY = 'petra.overrides';
 const LABELS = {
@@ -29,12 +30,16 @@ export class Editor {
         app.scene.add(this.outline);
         this.ray = new THREE.Raycaster();
 
-        const opts = (id, list) => { document.getElementById(id).innerHTML = list.map(([v, t]) => `<option value="${v}">${t}</option>`).join(''); };
-        opts('ed-floors', [1, 2, 3, 4].map(v => [v, v]));
-        opts('ed-wall', Object.keys(WALLS).map(v => [v, v]));
-        opts('ed-shutters', SHUTTERS.map(v => [v, v[0].toUpperCase() + v.slice(1)]));
-        opts('ed-door', DOORS.map(v => [v, LABELS[v]]));
-        opts('ed-roof', [['tiled', 'Tiled'], ['flat', 'Flat terrace']]);
+        const opts = (id, list) => { document.getElementById(id).innerHTML = list.map(([v, name]) => `<option value="${v}">${name}</option>`).join(''); };
+        const words = () => {
+            opts('ed-floors', [1, 2, 3, 4].map(v => [v, v]));
+            opts('ed-wall', Object.keys(WALLS).map(v => [v, t(v)]));
+            opts('ed-shutters', SHUTTERS.map(v => [v, t(v[0].toUpperCase() + v.slice(1))]));
+            opts('ed-door', DOORS.map(v => [v, t(LABELS[v])]));
+            opts('ed-roof', [['tiled', t('Tiled')], ['flat', t('Flat terrace')]]);
+        };
+        words();
+        onLanguage(() => { words(); this.select(this.house); });
         for (const f of ['floors', 'wall', 'shutters', 'door', 'roof']) {
             document.getElementById('ed-' + f).onchange = e => this.change(f, f === 'floors' ? +e.target.value : e.target.value);
         }
@@ -96,8 +101,8 @@ export class Editor {
         const st = this.app.houses.style(b);
         for (const f of ['floors', 'wall', 'shutters', 'door', 'roof']) document.getElementById('ed-' + f).value = st[f];
         const street = this.app.world.streetAt((b.front.a[0] + b.front.b[0]) / 2, (b.front.a[1] + b.front.b[1]) / 2);
-        document.getElementById('ed-name').textContent = b.n || street || 'House';
-        document.getElementById('ed-info').textContent = `${Math.round(b.area)} m² on the ground · ${b.y ? 'built ' + b.y : 'year unknown'} · ${b.main.t === undefined ? 'height estimated' : 'height measured'} · ${this.app.houses.plans.origin(b.id)}`;
+        document.getElementById('ed-name').textContent = b.n || street || t('House');
+        document.getElementById('ed-info').textContent = `${t('{n} m² on the ground', { n: Math.round(b.area) })} · ${b.y ? t('built {y}', { y: b.y }) : t('year unknown')} · ${t(b.main.t === undefined ? 'height estimated' : 'height measured')} · ${this.app.houses.plans.origin(b.id)}`;
         document.getElementById('ed-id').textContent = b.id;
     }
 

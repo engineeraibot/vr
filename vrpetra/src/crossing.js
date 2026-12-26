@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Mesher, rgb } from './build.js';
 import { WALLS } from './houses.js';
+import { onLanguage, t } from './lang.js';
 
 const $ = id => document.getElementById(id);
 const WOOD = rgb('#6b4426'), NEAR = 8;
@@ -44,15 +45,16 @@ export class Crossing {
         $('b-cross').onclick = () => { this.go(); app.lock(); };
         $('m-wide').onclick = () => { app.wide = !app.wide; this.words(); app.shops.open(); };
         this.words();
+        onLanguage(() => this.words());
     }
 
     get away() { return this.app.world.site.covers(this.app.pos.x, this.app.pos.z); }
-    get text() { return this.away ? 'Back to Petra' : 'Go to Bonany'; }
+    get text() { return t(this.away ? 'Back to Petra' : 'Go to Bonany'); }
 
     words() {
         if ($('b-cross').textContent !== this.text) $('b-cross').textContent = this.text;
-        const t = this.app.wide ? `Only ${this.away ? 'Bonany' : 'Petra'}` : 'Petra and Bonany';
-        if ($('m-wide').textContent !== t) $('m-wide').textContent = t;
+        const wide = this.app.wide ? t('Only {place}', { place: this.away ? 'Bonany' : 'Petra' }) : t('Petra and Bonany');
+        if ($('m-wide').textContent !== wide) $('m-wide').textContent = wide;
     }
 
     go(place = this.away ? this.back : this.there) {

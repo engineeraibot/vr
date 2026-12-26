@@ -20,6 +20,10 @@
         #title { position: fixed; inset: 0; z-index: 30; display: flex; overflow-y: auto; padding: 16px; background: linear-gradient(rgba(60,40,20,0.05), rgba(60,40,20,0.45)); }
         .card { width: min(660px, 100%); margin: auto; padding: 28px 30px; border-radius: 16px; background: var(--paper); box-shadow: 0 18px 60px rgba(40,25,10,0.4); }
         h1 { margin: 0; font: 600 44px/1.1 Georgia, 'Times New Roman', serif; }
+        #langs { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 6px; margin: 10px 0 12px; }
+        #langs button { padding: 9px 12px; }
+        #langs button.on { background: var(--clay); color: #fff; font-weight: 600; }
+        @media (max-width: 420px) { #langs { grid-template-columns: repeat(4, 1fr); justify-content: stretch; gap: 5px; } #langs button { padding: 10px 2px; font-size: 14.5px; } }
         .lead { margin: 6px 0 18px; }
         .main { display: flex; gap: 10px; flex-wrap: wrap; }
         .main button { padding: 13px 22px; font-weight: 600; }
@@ -96,6 +100,8 @@
         body.map .stick, body.map #cross { display: none; }
         body.map.touch #survey { visibility: hidden; }
         @media (orientation: portrait) { #m-kinds { left: 8px; right: 8px; top: calc(50% + 46vw + 10px); flex-flow: row wrap; justify-content: center; } }
+        body.map.touch #tools { visibility: hidden; }
+        @media (orientation: portrait) and (max-width: 420px) { #m-kinds { gap: 5px; } #m-kinds button { min-height: 36px; padding: 3px 9px 3px 4px; gap: 5px; font-size: 13.5px; } #m-kinds i { width: 24px; height: 24px; } body.touch #street { padding: 6px 8px; font-size: clamp(11.5px, 3.5vw, 15px) !important; } }
         #legend { padding: 5px 10px; border-radius: 8px; background: rgba(251,243,224,0.88); font-size: 12px; line-height: 1.5; }
         #legend i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 3px; }
         #fixer { position: absolute; right: 14px; bottom: 14px; width: 310px; max-height: calc(100% - 28px); overflow-y: auto; padding: 14px 16px; border-radius: 14px; background: var(--paper); box-shadow: 0 8px 30px rgba(40,25,10,0.35); z-index: 6; }
@@ -208,19 +214,19 @@
 <div id="hud" hidden>
     <div id="places"></div>
     <div id="street"></div>
-    <canvas id="minimap" title="Click to open the map"></canvas>
+    <canvas id="minimap" title="Click to open the map" data-ta="title"></canvas>
     <button id="m-wide" hidden></button>
-    <button id="m-close" aria-label="Close the map" title="Close the map (Esc)" hidden>✕</button>
-    <div id="m-zoom" hidden><button id="m-in" aria-label="Closer">+</button><button id="m-out" aria-label="Further">−</button></div>
-    <div id="m-kinds" role="group" aria-label="What the map shows" hidden></div>
-    <div id="m-card" role="status" hidden><div><b id="m-name"></b><span id="m-what"></span></div><button id="m-go">Go there</button></div>
+    <button id="m-close" aria-label="Close the map" title="Close the map (Esc)" data-ta="aria-label title" hidden>✕</button>
+    <div id="m-zoom" hidden><button id="m-in" aria-label="Closer" data-ta="aria-label">+</button><button id="m-out" aria-label="Further" data-ta="aria-label">−</button></div>
+    <div id="m-kinds" role="group" aria-label="What the map shows" data-ta="aria-label" hidden></div>
+    <div id="m-card" role="status" hidden><div><b id="m-name"></b><span id="m-what"></span></div><button id="m-go" data-t>Go there</button></div>
     <div id="survey">
         <button id="b-cross">Go to Bonany</button>
-        <button id="s-real" title="Which fronts follow a photo (G)">Real or guessed</button>
-        <button id="s-gps">Where I am</button>
-        <button id="s-fix">Fix a house</button>
+        <button id="s-real" title="Which fronts follow a photo (G)" data-ta="title" data-t>Real or guessed</button>
+        <button id="s-gps" data-t>Where I am</button>
+        <button id="s-fix" data-t>Fix a house</button>
         <button id="s-send" hidden>Send</button>
-        <div id="legend" hidden><i style="background:#2f9e5a"></i>From a photo<br><i style="background:#f5851f"></i>Guessed<br><i style="background:#3576dd"></i>Reported by you</div>
+        <div id="legend" hidden><i style="background:#2f9e5a"></i><span data-t>From a photo</span><br><i style="background:#f5851f"></i><span data-t>Guessed</span><br><i style="background:#3576dd"></i><span data-t>Reported by you</span></div>
     </div>
     <div id="cross"></div>
     <div id="toast"></div>
@@ -258,64 +264,64 @@
         </div>
         <button id="f-close"></button>
     </section>
-    <section id="guide" aria-label="Guided tour" hidden>
+    <section id="guide" aria-label="Guided tour" data-ta="aria-label" hidden>
         <p id="g-text" aria-live="polite"></p>
         <div class="row"><span id="g-count"></span><button id="g-voice"></button><button id="g-end"></button><button id="g-again"></button><button id="g-back"></button><button id="g-next"><kbd>Enter</kbd> <span></span></button></div>
     </section>
-    <section id="cinema" aria-label="Screen of the theatre" hidden>
+    <section id="cinema" aria-label="Screen of the theatre" data-ta="aria-label" hidden>
         <div id="c-films"></div>
         <p id="c-now"></p>
         <span id="c-label" hidden></span>
     </section>
-    <div id="stick-move" class="stick" role="img" aria-label="Joystick to walk"><span>Move</span></div>
-    <div id="stick-look" class="stick" role="img" aria-label="Joystick to turn the view"><span>Turn</span></div>
+    <div id="stick-move" class="stick" role="img" aria-label="Joystick to walk" data-ta="aria-label"><span data-t>Move</span></div>
+    <div id="stick-look" class="stick" role="img" aria-label="Joystick to turn the view" data-ta="aria-label"><span data-t>Turn</span></div>
     <div id="tools">
-        <button id="b-map"><kbd>M</kbd> Map</button>
-        <button id="b-fly"><kbd>F</kbd> Fly</button>
-        <button id="b-light"><kbd>T</kbd> Light</button>
-        <button id="b-edit"><kbd>E</kbd> Edit houses</button>
+        <button id="b-map"><kbd>M</kbd> <span data-t>Map</span></button>
+        <button id="b-fly"><kbd>F</kbd> <span data-t>Fly</span></button>
+        <button id="b-light"><kbd>T</kbd> <span data-t>Light</span></button>
+        <button id="b-edit"><kbd>E</kbd> <span data-t>Edit houses</span></button>
         <button id="b-tour" hidden><kbd>V</kbd> <span></span></button>
         <button id="b-fest" hidden><kbd>K</kbd> <span></span></button>
-        <button id="b-help"><kbd>H</kbd> Help</button>
+        <button id="b-help"><kbd>H</kbd> <span data-t>Help</span></button>
     </div>
-    <section id="fixer" hidden aria-label="Correct a house">
+    <section id="fixer" hidden aria-label="Correct a house" data-ta="aria-label">
         <div id="fx-fix">
             <h2 id="fx-name"></h2>
             <p id="fx-info"></p>
             <div id="fx-form">
                 <div class="row" style="margin-top:0">
-                    <label class="file">Take photo<input id="fx-camera" type="file" accept="image/*" capture="environment"></label>
-                    <label class="file">From gallery<input id="fx-gallery" type="file" accept="image/*" multiple></label>
+                    <label class="file"><span data-t>Take photo</span><input id="fx-camera" type="file" accept="image/*" capture="environment"></label>
+                    <label class="file"><span data-t>From gallery</span><input id="fx-gallery" type="file" accept="image/*" multiple></label>
                 </div>
                 <div id="fx-photos"></div>
-                <textarea id="fx-note" rows="2" placeholder="What is wrong? For example: the door is green" aria-label="Note"></textarea>
+                <textarea id="fx-note" rows="2" placeholder="What is wrong? For example: the door is green" aria-label="Note" data-ta="aria-label placeholder"></textarea>
             </div>
-            <div class="row"><button id="fx-save" class="go">Save</button><button id="fx-close">Cancel</button></div>
+            <div class="row"><button id="fx-save" data-t class="go">Save</button><button id="fx-close" data-t>Cancel</button></div>
         </div>
         <div id="fx-sending" hidden>
-            <h2>Send your corrections</h2>
+            <h2 data-t>Send your corrections</h2>
             <p id="fx-count"></p>
             <ul id="fx-list"></ul>
-            <div class="row"><button id="fx-pack" class="go">Pack into one file</button><button id="fx-clear">Delete packed</button><button id="fx-done">Close</button></div>
+            <div class="row"><button id="fx-pack" class="go">Pack into one file</button><button id="fx-clear" data-t>Delete packed</button><button id="fx-done" data-t>Close</button></div>
         </div>
     </section>
-    <section id="editor" hidden aria-label="House editor">
-        <p id="ed-none" style="margin:0">Click a house to change it. Drag to look around, WASD to walk.</p>
+    <section id="editor" hidden aria-label="House editor" data-ta="aria-label">
+        <p id="ed-none" data-t style="margin:0">Click a house to change it. Drag to look around, WASD to walk.</p>
         <div id="ed-form" hidden>
             <h2 id="ed-name"></h2>
             <p id="ed-info"></p>
-            <label>Floors <select id="ed-floors"></select></label>
-            <label>Wall <select id="ed-wall"></select></label>
-            <label>Shutters <select id="ed-shutters"></select></label>
-            <label>Door <select id="ed-door"></select></label>
-            <label>Roof <select id="ed-roof"></select></label>
-            <p class="fine" style="margin:8px 0 0">House id: <span id="ed-id"></span></p>
+            <label><span data-t>Floors</span> <select id="ed-floors"></select></label>
+            <label><span data-t>Wall</span> <select id="ed-wall"></select></label>
+            <label><span data-t>Shutters</span> <select id="ed-shutters"></select></label>
+            <label><span data-t>Door</span> <select id="ed-door"></select></label>
+            <label><span data-t>Roof</span> <select id="ed-roof"></select></label>
+            <p class="fine" style="margin:8px 0 0"><span data-t>House id:</span> <span id="ed-id"></span></p>
         </div>
         <div class="row">
-            <button id="ed-save">Download changes</button>
-            <button id="ed-doubt">Next doubtful house</button>
-            <button id="ed-reset">Undo house</button>
-            <button id="ed-close">Close</button>
+            <button id="ed-save" data-t>Download changes</button>
+            <button id="ed-doubt" data-t>Next doubtful house</button>
+            <button id="ed-reset" data-t>Undo house</button>
+            <button id="ed-close" data-t>Close</button>
         </div>
     </section>
 </div>
@@ -325,38 +331,39 @@
 <div id="title">
     <div class="card">
         <h1>Petra</h1>
-        <p class="lead">Walk through the centre of the village, built from its real street plan and house outlines.</p>
-        <p id="loading">Loading the map…</p>
+        <div id="langs" role="group" aria-label="Language" data-ta="aria-label"></div>
+        <p class="lead" data-t>Walk through the centre of the village, built from its real street plan and house outlines.</p>
+        <p id="loading" data-t>Loading the map…</p>
         <div id="buttons" class="main" hidden>
-            <button id="walk">Walk on screen</button>
-            <button id="enterVR">Enter VR</button>
-            <button id="webxr" hidden>WebXR mode</button>
+            <button id="walk" data-t>Walk on screen</button>
+            <button id="enterVR" data-t>Enter VR</button>
+            <button id="webxr" data-t hidden>WebXR mode</button>
         </div>
         <p id="status"></p>
         <ul class="keys">
-            <li><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk, mouse to look</li>
-            <li><kbd>Shift</kbd> run, <kbd>Esc</kbd> free the mouse</li>
-            <li><kbd>1</kbd> to <kbd>9</kbd> jump to a place</li>
-            <li><kbd>M</kbd> map, click it to go there</li>
-            <li><kbd>F</kbd> fly, <kbd>Space</kbd> up, <kbd>C</kbd> down, wheel for speed</li>
-            <li><kbd>E</kbd> edit houses, <kbd>G</kbd> real or guessed, <kbd>T</kbd> time of day</li>
-            <li><kbd>K</kbd> festivals through the year and traditional life</li>
-            <li><kbd>V</kbd> guided tours with the mayor, <kbd>P</kbd> play a film in the theatre</li>
+            <li data-t><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk, mouse to look</li>
+            <li data-t><kbd>Shift</kbd> run, <kbd>Esc</kbd> free the mouse</li>
+            <li data-t><kbd>1</kbd> to <kbd>9</kbd> jump to a place</li>
+            <li data-t><kbd>M</kbd> map, click it to go there</li>
+            <li data-t><kbd>F</kbd> fly, <kbd>Space</kbd> up, <kbd>C</kbd> down, wheel for speed</li>
+            <li data-t><kbd>E</kbd> edit houses, <kbd>G</kbd> real or guessed, <kbd>T</kbd> time of day</li>
+            <li data-t><kbd>K</kbd> festivals through the year, the Dimoni and traditional life</li>
+            <li data-t><kbd>V</kbd> guided tours with the mayor, <kbd>P</kbd> play a film in the theatre</li>
         </ul>
         <div id="phoneBox" hidden>
-            <p>The green button <b>Go to Bonany</b> takes you to the hermitage on its hill and back.</p>
-            <p>On screen, the left joystick walks and the right one turns the view. Slide your thumb past the edge of the left one to run.</p>
-            <p>In the real Petra, <b>Where I am</b> takes you to where you stand. <b>Fix a house</b> keeps a photo and a note of what is wrong on this phone, until you press <b>Send</b>.</p>
-            <p>In the headset, walk in place to move, or hold the button. Press it twice quickly to jump to the next place.</p>
-            <label>Step sensitivity
-                <select id="sens"><option value="0.7">Low</option><option value="1">Normal</option><option value="1.4">High</option></select>
+            <p data-t>The green button <b>Go to Bonany</b> takes you to the hermitage on its hill and back.</p>
+            <p data-t>On screen, the left joystick walks and the right one turns the view. Slide your thumb past the edge of the left one to run.</p>
+            <p data-t>In the real Petra, <b>Where I am</b> takes you to where you stand. <b>Fix a house</b> keeps a photo and a note of what is wrong on this phone, until you press <b>Send</b>.</p>
+            <p data-t>In the headset, walk in place to move, or hold the button. Press it twice quickly to jump to the next place.</p>
+            <label><span data-t>Step sensitivity</span>
+                <select id="sens"><option value="0.7" data-t>Low</option><option value="1" data-t>Normal</option><option value="1.4" data-t>High</option></select>
             </label>
-            <label>Lenses
-                <select id="viewer"><option value="v2">Cardboard v2</option><option value="v1">Cardboard v1</option><option value="none">No correction</option></select>
+            <label><span data-t>Lenses</span>
+                <select id="viewer"><option value="v2">Cardboard v2</option><option value="v1">Cardboard v1</option><option value="none" data-t>No correction</option></select>
             </label>
             <span id="steps"></span>
         </div>
-        <p class="fine">Outlines, heights and roof colours are measured. About 84% of the street fronts follow a photo and the rest are guessed: the button Real or guessed shows which. Map data: <span id="credits"></span>.</p>
+        <p class="fine" data-t>Outlines, heights and roof colours are measured. About 84% of the street fronts follow a photo and the rest are guessed: the button Real or guessed shows which. Map data: <span id="credits"></span>.</p>
     </div>
 </div>
 

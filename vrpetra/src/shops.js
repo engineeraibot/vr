@@ -2,6 +2,7 @@
 // to go there, and the zoom of the big map. The list is in data/shops.json: x to the east, n to the north, in metres;
 // `about` marks those of which only the street is certain.
 import { drawMap } from './ground.js';
+import { onLanguage, t } from './lang.js';
 import { MathUtils } from 'three';
 
 const $ = id => document.getElementById(id), { clamp } = MathUtils;
@@ -21,12 +22,17 @@ export class Shops {
     constructor(app, base) {
         Object.assign(this, { app, list: [], kind: null, chosen: null, view: null, sharp: null });
         fetch(base + 'shops.json').then(r => r.json()).then(l => { this.list = l.map(s => ({ ...s, z: -s.n })); this.sync(); app.mapDirty = true; }).catch(e => console.warn('no shops', e));
-        $('m-kinds').innerHTML = `<button data-k="">All</button>` + Object.entries(KINDS).map(([k, [name, col, d]]) => `<button data-k="${k}" style="--c:${col}"><i>${svg(d)}</i>${name}</button>`).join('');
+        this.words();
+        onLanguage(() => { this.words(); this.sync(); });
         $('m-kinds').onclick = e => { const b = e.target.closest('button'); if (b) this.choose(b.dataset.k || null); };
         $('m-in').onclick = () => this.zoom(1.8);
         $('m-out').onclick = () => this.zoom(1 / 1.8);
         $('m-go').onclick = () => { this.visit(this.chosen); app.toggleMap(false); app.lock(); };
         this.gestures($('minimap'));
+    }
+
+    words() {
+        $('m-kinds').innerHTML = `<button data-k="">${t('All')}</button>` + Object.entries(KINDS).map(([k, [name, col, d]]) => `<button data-k="${k}" style="--c:${col}"><i>${svg(d)}</i>${t(name)}</button>`).join('');
     }
 
     // Only the map of the village has them, not the wide one or that of the hill
@@ -44,7 +50,7 @@ export class Shops {
         $('m-out').disabled = !this.view;
         if (s) {
             $('m-name').textContent = s.name;
-            $('m-what').textContent = [s.what, s.where + (s.about ? ' (exact house not checked)' : '')].filter(Boolean).join(' · ');
+            $('m-what').textContent = [t(s.what || ''), t(s.where) + (s.about ? t(' (exact house not checked)') : '')].filter(Boolean).join(' · ');
             $('m-card').style.setProperty('--c', KINDS[s.kind][1]);
         }
     }

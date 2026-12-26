@@ -31,6 +31,7 @@ import { Editor } from './editor.js';
 import { landTexture, openSky, shaded } from './light.js';
 import { Survey } from './survey.js';
 import { Cinema } from './screen.js';
+import { onLanguage, put, t } from './lang.js';
 import { Tours } from './tours.js';
 import { Festivals } from './festivals.js';
 import { Input } from './input.js';
@@ -166,18 +167,18 @@ class App {
     // ------------------------------------------------------------ page
     setupUI() {
         const enter = $('enterVR'), status = $('status'), xr = $('webxr');
-        const startXR = () => this.enterXR().catch(e => { status.textContent = 'VR could not start: ' + e.message; });
+        const startXR = () => this.enterXR().catch(e => { put(status, 'VR could not start: {e}', { e: e.message }); });
         const check = navigator.xr?.isSessionSupported ? navigator.xr.isSessionSupported('immersive-vr').catch(() => false) : Promise.resolve(false);
         if (this.isPhone) {
             enter.onclick = () => this.enterPhoneVR();
             xr.onclick = startXR;
             check.then(ok => { xr.hidden = !ok; });
-            if (!isSecureContext) status.textContent = 'Looking around needs the https address (ngrok).';
+            if (!isSecureContext) put(status, 'Looking around needs the https address.');
         } else {
             enter.onclick = startXR;
             check.then(ok => {
                 enter.disabled = !ok;
-                if (!ok) status.textContent = 'To try it in VR, open this page on your phone or headset.';
+                if (!ok) put(status, 'To try it in VR, open this page on your phone or headset.');
             });
         }
         $('walk').onclick = () => this.start();
@@ -185,9 +186,13 @@ class App {
         $('viewer').onchange = e => this.stereo.setViewer(e.target.value);
         $('sens').value = String(this.motion.sensitivity);
         $('sens').onchange = e => this.motion.setSensitivity(parseFloat(e.target.value));
-        $('credits').textContent = this.world.data.attribution;
-
-        $('places').innerHTML = PLACES.map((p, i) => `<button data-i="${i}"><kbd>${i + 1}</kbd> ${p.name}</button>`).join('');
+        const words = () => {
+            $('credits').textContent = t(this.world.data.attribution);
+            $('places').innerHTML = PLACES.map((p, i) => `<button data-i="${i}"><kbd>${i + 1}</kbd> ${t(p.name)}</button>`).join('');
+            this.street = null;                                    // the name of a room may change too
+        };
+        words();
+        onLanguage(words);
         $('places').onclick = e => { const b = e.target.closest('button'); if (b) { this.goTo(+b.dataset.i); this.lock(); } };
         const small = $('minimap');
         small.onclick = e => {
@@ -242,7 +247,7 @@ class App {
         document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && this.stereo.active) this.exitPhoneVR(); });
         document.addEventListener('visibilitychange', () => { if (!document.hidden && this.stereo.active) this.keepAwake(); });
         $('title').addEventListener('pointerdown', () => { if (this.isTouch) this.enableSensors(); });
-        this.motion.onStep = () => { $('steps').textContent = `Steps felt: ${this.motion.stepCount}`; };
+        this.motion.onStep = () => { put($('steps'), 'Steps felt: {n}', { n: this.motion.stepCount }); };
         $('phoneBox').hidden = !this.isTouch;
         document.body.classList.toggle('touch', this.isTouch);
     }
@@ -302,7 +307,7 @@ class App {
         this.mapDirty = true;
     }
 
-    nextLight() { this.toast(this.sky.set(this.sky.index + 1)); }
+    nextLight() { this.toast(t(this.sky.set(this.sky.index + 1))); }
 
     toast(text, ms = 1600) {
         $('toast').textContent = text;
@@ -588,8 +593,8 @@ class App {
         const name = this.rooms.find(g => g.userData.inside(this.pos.x, this.pos.z))?.userData.name || this.world.streetAt(this.pos.x, this.pos.z);
         if (name && name !== this.street) {
             this.street = name;
-            $('street').textContent = name;
-            if (this.started && !this.tours.touring) this.showLabel(name);
+            $('street').textContent = t(name);
+            if (this.started && !this.tours.touring) this.showLabel(t(name));
         }
         if (vr) return;
         if (this.saveTime > 0.6 && this.started) { this.saveTime = 0; this.saveHash(); }
@@ -670,14 +675,17 @@ class App {
 }
 
 World.load().then(async world => {
-    $('loading').textContent = 'Building the village…';
+    $('loading').removeAttribute('data-t');
+    put($('loading'), 'Building the village…');
     await new Promise(r => setTimeout(r, 30));
     window.petra = new App(world);
     $('loading').hidden = true;
     $('buttons').hidden = false;
 }).catch(e => {
     console.error(e);
-    $('loading').textContent = `Petra could not be loaded: ${e.message}`;
+    $('loading').hidden = false;
+    $('loading').removeAttribute('data-t');
+    put($('loading'), 'Petra could not be loaded: {e}', { e: e.message });
 });
 
 // Keep a copy on the phone, for streets without signal
