@@ -76,7 +76,7 @@ export class Crossing {
     }
 
     // ------------------------------------------------------------ the map with both
-    get area() { return { cx: -1060, cz: 1110, half: 1720 }; }
+    get area() { return { cx: -960, cz: 1010, half: 1800 }; }
 
     // The photos of the surroundings, loaded when the map is opened for the first time
     photos() {
@@ -103,12 +103,12 @@ export class Crossing {
         const f = Math.max(size / 22, 15);
         g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `600 ${f}px Georgia, serif`;
         for (const m of this.marks()) {
-            const x = m.u * size, y = m.v * size, w = g.measureText(m.name).width + f * 1.4, top = y - f * 2.9;
+            const x = m.u * size, y = m.v * size, w = g.measureText(m.name).width + f * 1.4, top = y - f * 2.9, mid = Math.min(x, size * 0.735);        // clear of the cross that closes the map
             g.strokeStyle = '#fff6e0'; g.lineWidth = f * 0.14;
             g.beginPath(); g.arc(x, y, f * 0.42, 0, 7); g.fillStyle = '#b5532f'; g.fill(); g.stroke();
             g.beginPath(); g.moveTo(x, y - f * 0.45); g.lineTo(x, top + f * 1.8); g.stroke();
-            g.beginPath(); g.roundRect(x - w / 2, top, w, f * 1.8, f * 0.4); g.fillStyle = '#2c6b48'; g.fill(); g.stroke();
-            g.fillStyle = '#fff'; g.fillText(m.name, x, top + f * 0.95);
+            g.beginPath(); g.roundRect(mid - w / 2, top, w, f * 1.8, f * 0.4); g.fillStyle = '#2c6b48'; g.fill(); g.stroke();
+            g.fillStyle = '#fff'; g.fillText(m.name, mid, top + f * 0.95);
         }
     }
 

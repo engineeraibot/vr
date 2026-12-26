@@ -201,6 +201,8 @@ class App {
             $(id).onclick = f;
         }
 
+        $('m-close').onclick = () => { this.toggleMap(false); this.lock(); };
+
         const canvas = this.renderer.domElement;
         // choosing a house, for the editor or to correct it
         const point = (x, y) => {
@@ -286,7 +288,7 @@ class App {
     toggleMap(on = !this.bigMap) {
         this.bigMap = on;
         $('minimap').classList.toggle('big', on);
-        $('m-wide').hidden = !on;
+        $('m-wide').hidden = $('m-close').hidden = !on;
         if (on) { this.wide = this.crossing.away; this.crossing.words(); }
         if (on) document.exitPointerLock?.();
         this.mapDirty = true;
@@ -595,7 +597,8 @@ class App {
     pins() {
         const { cx, cz, half, site } = this.mapped(), other = site ? 0 : PLACES.findIndex(p => this.world.site.covers(p.x, p.z)), edge = t => clamp(t, 0.03, 0.97);
         return PLACES.map((p, i) => ({ i, u: ((p.look[0] - cx) / half + 1) / 2, v: ((p.look[1] - cz) / half + 1) / 2 }))
-            .filter(p => p.i === other || Math.max(Math.abs(p.u - 0.5), Math.abs(p.v - 0.5)) < 0.5).map(p => ({ i: p.i, u: edge(p.u), v: edge(p.v) }));
+            .filter(p => p.i === other || Math.max(Math.abs(p.u - 0.5), Math.abs(p.v - 0.5)) < 0.5).map(p => ({ i: p.i, u: edge(p.u), v: edge(p.v) }))
+            .map(p => (p.u > 0.82 && p.v < 0.18 ? { ...p, v: 0.22 } : p));         // clear of the cross that closes the map
     }
 
     drawMinimap() {
