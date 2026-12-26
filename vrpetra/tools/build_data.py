@@ -19,9 +19,10 @@ from shapely import STRtree, contains_xy, linestrings, points, prepare, wkb
 from shapely import transform as shp_transform
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.geometry.polygon import orient
-from shapely.ops import linemerge, polygonize, substring, unary_union
+from shapely.ops import polygonize, unary_union
 
 import aerial
+from enclose import enclosures, public_ground
 from official import Official, Properties, assign, edges, is_flat, read_lidar
 
 LAT0, LON0 = 39.6143884, 3.1121998
@@ -101,48 +102,6 @@ def load_streets():
         for ln in lines(g):
             roads.append((ln, row['class'], row['names']['primary'] if row['names'] else None))
     return roads
-
-
-def standing(walls):
-    """The parts of the garden walls that the laser survey met, and their height in dm. The survey map also draws kerbs,
-    steps and plot borders as walls; where nothing stands there, there is no wall."""
-    with Image.open(os.path.join(HERE, 'lidar-low.png')) as im:
-        low = np.asarray(im) / 50.0 - 0.02
-    n, out, heights = len(low), [], []
-    for w in walls:
-        ln = LineString(np.reshape(w, (-1, 2)) / 100)
-        k = max(2, round(ln.length / 0.5))
-        at = [(i + 0.5) / k * ln.length for i in range(k)]
-        xy = np.array([ln.interpolate(t).coords[0] for t in at])
-        i, j = ((HALF - xy[:, 1]) * 2).astype(int).clip(1, n - 2), ((xy[:, 0] + HALF) * 2).astype(int).clip(1, n - 2)
-        h = np.max([low[i, j], low[i - 1, j], low[i + 1, j], low[i, j - 1], low[i, j + 1]], 0)
-        h[(h < 0) | (h > 2.6)] = np.nan                    # not measured, or under a tree or an eave
-        up = np.where(np.isnan(h), np.nan, h > 0.35)
-        share = np.full(k, np.nan)
-        for m in range(k):                                 # judged over four and a half metres
-            u = up[max(0, m - 4):m + 5]
-            if (~np.isnan(u)).sum() > 1:
-                share[m] = np.nanmean(u)
-        judged = np.flatnonzero(~np.isnan(share))
-        # where trees hide the wall it goes on as it does beside them; without any measurement it stays as drawn
-        keep = [not len(judged) or share[judged[abs(judged - m).argmin()]] > 0.35 for m in range(k)]
-        m = 0
-        while m < k:
-            e = m
-            while e + 1 < k and keep[e + 1] == keep[m]:
-                e += 1
-            if e + 1 - m < min(k, 7):                      # a short stump is a car or a bin beside the line
-                keep[m] = False
-            if keep[m]:
-                part = substring(ln, m / k * ln.length, (e + 1) / k * ln.length)
-                if part.length > 0.8:
-                    q = h[m:e + 1][up[m:e + 1] == 1]
-                    out.append(cm(part.coords))
-                    heights.append(round(10 * float(np.median(q))) if len(q) > 2 else 0)      # 0: not known
-            m = e + 1
-    print(len(walls), 'garden walls drawn,', round(sum(LineString(np.reshape(w, (-1, 2)) / 100).length for w in walls)), 'm;',
-          len(out), 'parts stand,', round(sum(LineString(np.reshape(w, (-1, 2)) / 100).length for w in out)), 'm')
-    return out, heights
 
 
 def bow(pts, flags):
@@ -366,37 +325,22 @@ def main():
                         fronts.append((LineString([a, b]), len(out)))
         out.append(h)
 
-    # ------------------------------------------------ garden walls where a street meets an empty plot
-    detail = box(CORE[0] - 60, CORE[1] - 60, CORE[2] + 60, CORE[3] + 60)
-    border = unary_union([LineString(r.coords) for p in polygons(street) for r in [p.exterior, *p.interiors]])
-    border = border.difference(built.buffer(0.3)).difference(churchyard.buffer(1.5)).intersection(detail)
-    border = border.difference(CONVENT_DOOR.buffer(14))        # an open forecourt
+    # ------------------------------------------------ garden walls, fences and gates, see enclose.py
     track = json.load(open(os.path.join(HERE, 'railway.json')))['track']
     railway = LineString([p[:2] for p in track])
     railway = unary_union([railway.buffer(3.3), railway.intersection(Point(-110, 410).buffer(105)).buffer(8)])         # its fences are in src/railway.js
     by_hand = unary_union([Point(*p[:2]).buffer(p[2]) for p in seen['no_walls']])        # these walls are in src/serra.js
     by_hand = unary_union([by_hand, *[Polygon(p) for p in seen['school_grounds']]])        # and these in src/schoolyard.js
-    border = border.difference(by_hand)
-    # real walls and fences first; the rest of the street edge is closed with a plain wall
-    real = unary_union(official.walls()).intersection(AREA).difference(unary_union([railway, built.buffer(0.7), street.buffer(-1), churchyard.buffer(2), CONVENT_DOOR.buffer(14), by_hand]))
-    border = border.difference(real.buffer(1.4))
-    town = built.buffer(14).buffer(-6)
-    walls = [cm(ln.simplify(0.2).coords) for ln in lines(linemerge([x for x in lines(real)])) if ln.length > 1.2]
-    merged = linemerge(border) if border.geom_type != 'LineString' else border
-    for ln in lines(merged.intersection(town)):
-        ln = ln.simplify(0.15)
-        if ln.length > 1.0:
-            # carry each end on to the nearest house so that no gap is left
-            pts = list(ln.coords)
-            for end in (0, -1):
-                q = Point(pts[end])
-                near_i = vtree.nearest(q)
-                if vols[near_i]['poly'].distance(q) < 0.8:
-                    ext = vols[near_i]['poly'].exterior
-                    c = ext.interpolate(ext.project(q))
-                    pts.insert(0 if end == 0 else len(pts), (c.x, c.y))
-            walls.append(cm(pts))
-    walls, wall_heights = standing(walls)
+    forecourt = CONVENT_DOOR.buffer(14)
+    plots_2004, pavements = (unary_union(official.polygons_of(k)) for k in ('Illa', 'Voravia'))
+    street = public_ground(street, plots_2004, pavements, built, roads, ROAD_HALF,
+                           unary_union([*plazas, *bays, *parks, churchyard.buffer(1), forecourt, by_hand, railway]))
+    with_houses = unary_union([p for p in polygons(plots_2004) if p.intersection(built).area > 20])       # not the islands in a street
+    walls, fences, gates = enclosures(official.walls('muro'), official.walls('cercado'), street, with_houses, built,
+                                      unary_union([railway, by_hand, churchyard.buffer(2), forecourt, box(-9999, -9999, 9999, 9999).difference(AREA)]))
+    print(sum(w.length for w, _ in walls) // 1, 'm of walls,', sum(w.length for w in fences) // 1, 'm of fences,', len(gates), 'gates')
+    walls, wall_heights = [cm(w.coords) for w, _ in walls], [h for _, h in walls]
+    fences, gates = [cm(w.coords) for w in fences], [cm(w.coords) for w in gates]
 
     # ------------------------------------------------ street name plates and wall lanterns on the facades
     ftree = STRtree([f for f, _ in fronts])
@@ -555,6 +499,8 @@ def main():
         'railway': [[round(x * 100), round(y * 100), round((z - zero) * 100)] for x, y, z in track],
         'walls': walls,
         'wallHeights': wall_heights,
+        'fences': fences,
+        'gates': gates,
         'hedges': [cm(h) for h in seen['hedges']],
         'signs': [[*cm([s[:2]]), round(s[2], 3), round(s[3], 3), s[4]] for s in signs],
         'lamps': [[*cm([s[:2]]), round(s[2], 3), round(s[3], 3)] for s in lamps],
