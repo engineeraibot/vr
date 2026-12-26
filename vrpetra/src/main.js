@@ -5,7 +5,9 @@ import { buildAround } from './around.js';
 import { buildGround, Sky, drawMap } from './ground.js';
 import { Houses } from './houses.js';
 import { buildChurch } from './church.js';
+import { buildChurchInside } from './church_inside.js';
 import { buildConvent } from './convent.js';
+import { buildConventInside } from './convent_inside.js';
 import { buildOffices } from './offices.js';
 import { buildTownhall } from './townhall.js';
 import { buildLandmarks } from './landmarks.js';
@@ -73,7 +75,11 @@ class App {
         this.sky = new Sky(this.scene, r, this.isPhone);
         this.editor = new Editor(this);            // loads saved changes before the houses are built
         this.houses = new Houses(world, this.materials);
-        this.scene.add(buildGround(world, tex, aerial, m => shaded(m, open, world)), this.houses.group, buildChurch(world, this.materials), buildConvent(world, this.materials), buildOffices(world, this.materials), buildTownhall(world, this.materials), buildLandmarks(world, this.materials), buildCasino(world, this.materials), buildSerra(world, this.materials), buildRailway(world, this.materials),
+        const church = buildChurch(world, this.materials), convent = buildConvent(world, this.materials);
+        this.rooms = [buildChurchInside(world, church, this.materials), buildConventInside(world, convent, this.materials)];       // the churches one can walk into
+        church.add(this.rooms[0]);
+        convent.add(this.rooms[1]);
+        this.scene.add(buildGround(world, tex, aerial, m => shaded(m, open, world)), this.houses.group, church, convent, buildOffices(world, this.materials), buildTownhall(world, this.materials), buildLandmarks(world, this.materials), buildCasino(world, this.materials), buildSerra(world, this.materials), buildRailway(world, this.materials),
             buildFronts(world, this.houses, this.materials), buildProps(world, this.materials, tex));
 
         buildAround(world, tex, './data/', this.isPhone).then(g => this.scene.add(g)).catch(e => console.warn('no surroundings', e));
@@ -263,7 +269,7 @@ class App {
     goTo(i) {
         this.place = i;
         const p = PLACES[i];
-        const [x, z] = this.world.freeSpot(p.x, p.z);
+        const [x, z] = p.inside ? [p.x, p.z] : this.world.freeSpot(p.x, p.z);
         this.moveTo(x, z, Math.atan2(-(p.look[0] - x), -(p.look[1] - z)));
     }
 
@@ -420,13 +426,24 @@ class App {
         if (this.started) this.step(inp, dt, vr);
         this.placeCamera(dt, vr, phone);
         this.updateHud(dt, vr);
-        const reach = this.isPhone && !this.fly ? 180 : Infinity;      // from the street the houses hide the rest
+        const inside = !this.fly && this.rooms.some(g => g.userData.inside(this.pos.x, this.pos.z));
+        const reach = inside ? 70 : this.isPhone && !this.fly ? 180 : Infinity;      // from the street the houses hide the rest
         this.houses.showNear(_v.set(this.pos.x, this.feet + EYE, this.pos.z), this.isPhone ? 40 : 130, reach);
         for (const t of this.trees) t.visible = Math.hypot(t.userData.x - this.pos.x, t.userData.z - this.pos.z) < reach + 110;
+        this.showRooms(this.pos.x, this.pos.z, 5);
         this.sky.follow(this.rig.position.lengthSq() ? this.rig.position : this.camera.position);
 
         if (phone) this.stereo.render(this.scene, this.camera);
         else this.renderer.render(this.scene, this.camera);
+    }
+
+    // The inside of a church is drawn only when one is near it. Its light is worked out little by little after loading.
+    showRooms(x, z, ms) {
+        for (const g of this.rooms) {
+            const { room, middle, reach } = g.userData;
+            g.visible = Math.hypot(x - middle[0], z - middle[1]) < reach;
+            if (room.baking && ms) { room.work(ms); ms = 0; }
+        }
     }
 
     step(inp, dt, vr) {
@@ -504,7 +521,7 @@ class App {
         if (this.hudTime < 0.12) return;
         this.saveTime = (this.saveTime || 0) + this.hudTime;
         this.hudTime = 0;
-        const name = this.world.streetAt(this.pos.x, this.pos.z);
+        const name = this.rooms.find(g => g.userData.inside(this.pos.x, this.pos.z))?.userData.name || this.world.streetAt(this.pos.x, this.pos.z);
         if (name && name !== this.street) {
             this.street = name;
             $('street').textContent = name;

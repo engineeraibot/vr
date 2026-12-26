@@ -7,7 +7,7 @@ import { KERB, toPoints } from './world.js';
 
 export function buildGround(world, tex, photo, shade) {
     const { n, cell, half, h } = world;
-    const pos = new Float32Array(n * n * 3), index = [];
+    const pos = [], index = [];
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
         const k = j * n + i;
         pos[k * 3] = -half + i * cell;
@@ -16,9 +16,10 @@ export function buildGround(world, tex, photo, shade) {
         if (i < n - 1 && j < n - 1) index.push(k, k + 1, k + n, k + 1, k + n + 1, k + n);
     }
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setIndex(index);
     g.computeVertexNormals();
+    if (world.cuts.length) leaveOut(world.cuts, g);
 
     const mask = new THREE.Texture(world.groundImage);
     mask.colorSpace = THREE.NoColorSpace;
@@ -87,6 +88,42 @@ export function buildGround(world, tex, photo, shade) {
     const group = new THREE.Group();
     group.add(mesh, ...pavements(world, tex, shade));
     return group;
+}
+
+// Takes the four-sided places in `cuts` out of the terrain: a triangle that reaches into one is cut along its sides.
+function leaveOut(cuts, g) {
+    const pos = [...g.attributes.position.array], nor = [...g.attributes.normal.array], old = g.index.array;
+    let tris = [];
+    for (let i = 0; i < old.length; i += 3) tris.push([old[i], old[i + 1], old[i + 2]]);
+    const point = (a, b, t) => {
+        for (const l of [pos, nor]) for (let i = 0; i < 3; i++) l.push(l[a * 3 + i] + (l[b * 3 + i] - l[a * 3 + i]) * t);
+        return pos.length / 3 - 1;
+    };
+    for (const cut of cuts) {
+        const x = cut.map(p => p[0]), z = cut.map(p => p[1]), box = [Math.min(...x), Math.max(...x), Math.min(...z), Math.max(...z)];
+        const turn = Math.sign((cut[1][0] - cut[0][0]) * (cut[2][1] - cut[1][1]) - (cut[1][1] - cut[0][1]) * (cut[2][0] - cut[1][0]));
+        const next = [];
+        for (const t of tris) {
+            const X = t.map(i => pos[i * 3]), Z = t.map(i => pos[i * 3 + 2]);
+            if (Math.max(...X) < box[0] || Math.min(...X) > box[1] || Math.max(...Z) < box[2] || Math.min(...Z) > box[3]) { next.push(t); continue; }
+            let poly = t;
+            for (let e = 0; e < 4 && poly.length > 2; e++) {          // what lies outside a side stays, the rest goes on to the next side
+                const [p, q] = [cut[e], cut[(e + 1) % 4]], side = poly.map(i => turn * ((q[0] - p[0]) * (pos[i * 3 + 2] - p[1]) - (q[1] - p[1]) * (pos[i * 3] - p[0])));
+                const out = [], inner = [];
+                poly.forEach((v, i) => {
+                    const j = (i + 1) % poly.length, a = side[i], b = side[j];
+                    (a < 0 ? out : inner).push(v);
+                    if (a < 0 !== b < 0) { const m = point(v, poly[j], a / (a - b)); out.push(m); inner.push(m); }
+                });
+                for (let i = 1; i + 1 < out.length; i++) next.push([out[0], out[i], out[i + 1]]);
+                poly = inner;
+            }
+        }
+        tris = next;
+    }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setIndex(tris.flat());
 }
 
 // Cuts a triangle along the edges of the terrain triangles, so that it can follow the ground exactly.

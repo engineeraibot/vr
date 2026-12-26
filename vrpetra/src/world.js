@@ -58,6 +58,8 @@ export class World {
         this.streets = data.streets.map(s => ({ pts: toPoints(s.p), name: s.n || '', kind: s.k }));
         this.grid = new Map();
         this.decks = [];               // heights feet can stand on: (x, z) => y, or -Infinity where there is nothing
+        this.rooms = [];               // floors inside buildings: (x, z) => y, or -Infinity outside them
+        this.cuts = [];                // four corners of every place where the terrain is left out, under such a floor
         this.handmade = new Set();     // 'house/part/wall' of the walls that a module of their own finishes, from a photo
         for (const w of [...data.walls, ...(data.hedges || [])]) {
             const p = toPoints(w);
@@ -66,7 +68,7 @@ export class World {
         for (const b of data.buildings) {
             if (b.k) b.p = b.v[0].p;                // one outline for the buildings that are modelled by hand
             for (const v of b.v) { v.pts = toPoints(v.p); v.round = v.t !== undefined && circle(v.pts); }
-            if (b.k === 'church' || b.k === 'offices' || b.k === 'station' || b.k === 'museum') continue;         // these add their own outline
+            if (b.k === 'church' || b.k === 'convent' || b.k === 'offices' || b.k === 'station' || b.k === 'museum') continue;         // these add their own outline
             for (const { pts: p, e } of b.v) for (let i = 0; i < p.length; i++) {
                 if (e[i] === 'x' || e[i] === 'p') continue;      // against another part of the house or a neighbour
                 const q = p[(i + 1) % p.length];
@@ -88,6 +90,7 @@ export class World {
 
     // Where feet stand: the terrain, a pavement raised above it, or a deck such as a platform of the station.
     floor(x, z) {
+        for (const room of this.rooms) { const y = room(x, z); if (y > -Infinity) return y; }
         return this.decks.reduce((y, deck) => Math.max(y, deck(x, z)), this.pavement(x, z));
     }
 
@@ -187,6 +190,8 @@ export const PLACES = [
     { name: 'Carrer Major', x: -93.5, z: -38, look: [-52, 118] },
     { name: 'Carrer Ample', x: 24, z: -149, look: [110, -178] },
     { name: 'Convent de Sant Bernadí', x: -72, z: 312, look: [-52, 308] },
+    { name: 'Inside Sant Pere', x: -125.7, z: -79.3, look: [-92, -90], inside: true },
+    { name: 'Inside the convent', x: -26.7, z: 305.5, look: [-57, 315.3], inside: true },
 ];
 
 export function toPoints(flat) {
