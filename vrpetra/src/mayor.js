@@ -1,10 +1,10 @@
-// The mayor of the model: an invented old gentleman on a rush chair, in the black hat, waistcoat and red sash of a
-// Mallorcan of a century ago, with the staff and chain of his office. He looks like nobody in particular.
+// The mayor of the model: an invented old man on a rush chair, dressed like any other in the square: flat cap, cardigan over
+// a light blue shirt, grey trousers and a walking stick. He looks like nobody in particular.
 // He takes his chair along on the tours. A board beside his place in the square says what he offers.
 import * as THREE from 'three';
 import { Mesher, rgb } from './build.js';
 
-const WOOD = rgb('#6b4426'), RUSH = rgb('#c9a765'), COAT = [0.03, 0.03, 0.036], TROUSER = [0.055, 0.05, 0.05], SKIN = rgb('#d8a27e'), WHITE = [0.86, 0.84, 0.8], HAIR = [0.72, 0.71, 0.69], SASH = rgb('#a3201f'), VEST = rgb('#5b4a34'), GOLD = rgb('#d9a93a'), INK = [0.015, 0.013, 0.013];
+const WOOD = rgb('#6b4426'), RUSH = rgb('#c9a765'), KNIT = rgb('#5d6b58'), RIB = rgb('#4c5948'), SHIRT = rgb('#b9cbdc'), COLLAR = rgb('#cbd9e6'), TROUSER = rgb('#6a665f'), SHOE = rgb('#4a3020'), SOLE = rgb('#2a1f18'), CAP = rgb('#8a7c68'), SKIN = rgb('#d8a27e'), WHITE = [0.86, 0.84, 0.8], HAIR = [0.72, 0.71, 0.69], INK = [0.015, 0.013, 0.013];
 const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), STILL = new THREE.Matrix4();
 
 class Body extends Mesher {
@@ -34,28 +34,32 @@ function body(b) {
     for (const s of [-1, 1]) {
         b.limb([s * 0.09, 0.545, -0.06], [s * 0.125, 0.55, 0.36], 0.088, 0.068, TROUSER);
         b.limb([s * 0.125, 0.55, 0.36], [s * 0.135, 0.12, 0.4], 0.066, 0.046, TROUSER);
-        b.ball(s * 0.14, 0.05, 0.46, 0.05, 0.05, 0.13, INK); b.ball(s * 0.138, 0.09, 0.4, 0.047, 0.055, 0.055, INK);
+        b.ball(s * 0.14, 0.05, 0.46, 0.05, 0.047, 0.13, SHOE); b.ball(s * 0.138, 0.08, 0.4, 0.046, 0.05, 0.055, SHOE); b.add(new THREE.CylinderGeometry(1, 1, 0.022, 16).scale(0.05, 1, 0.133).translate(s * 0.14, 0.012, 0.455), null, SOLE);
     }
-    // trunk: coat, open over a waistcoat, a white shirt and the sash
-    b.add(new THREE.CylinderGeometry(0.185, 0.165, 0.5, 18, 1).scale(1, 1, 0.68).rotateX(-0.06).translate(0, 0.83, -0.1), null, COAT);
-    b.ball(0, 1.08, -0.115, 0.185, 0.07, 0.125, COAT, 18);
-    b.ball(0, 0.79, -0.035, 0.125, 0.23, 0.115, VEST, 18);
-    b.add(new THREE.CylinderGeometry(0.171, 0.175, 0.13, 18, 1).scale(1, 1, 0.78).translate(0, 0.645, -0.075), null, SASH);
-    b.block(-0.12, 0.55, 0.06, 0.055, 0.17, 0.02, SASH);
-    b.ball(0, 1.0, -0.045, 0.058, 0.1, 0.07, WHITE);
-    for (const y of [0.72, 0.79, 0.86]) b.ball(0, y, 0.082 - Math.abs(y - 0.79) * 0.12, 0.009, 0.009, 0.006, GOLD, 6);
-    for (const s of [-1, 1]) b.add(new THREE.BoxGeometry(0.05, 0.3, 0.02).rotateZ(s * 0.2).rotateX(-0.06).translate(s * 0.098, 0.955, 0.015), null, COAT.map(v => v * 1.9));
-    // chain of office with its medal
-    const n = 16;
-    for (let i = 0; i <= n; i++) { const a = Math.PI * i / n, x = Math.cos(a) * 0.125, y = 1.075 - Math.sin(a) * 0.2; b.ball(x, y, 0.035 + Math.sin(a) * 0.052, 0.013, 0.011, 0.008, GOLD, 6); }
-    b.add(new THREE.CylinderGeometry(0.034, 0.034, 0.012, 16).rotateX(Math.PI / 2 - 0.1).translate(0, 0.85, 0.095), null, GOLD);
+    // trunk: the shirt with its buttons, the cardigan hanging open over it, a belt
+    b.add(new THREE.CylinderGeometry(0.185, 0.168, 0.5, 18, 1).scale(1, 1, 0.68).rotateX(-0.06).translate(0, 0.83, -0.1), null, KNIT);
+    b.ball(0, 1.08, -0.115, 0.185, 0.07, 0.125, KNIT, 18);
+    b.ball(0, 0.8, -0.03, 0.128, 0.27, 0.118, SHIRT, 20);
+    b.ball(0, 1.03, -0.055, 0.082, 0.115, 0.096, SHIRT, 20);
+    b.add(new THREE.CylinderGeometry(0.15, 0.155, 0.04, 18, 1).scale(1, 1, 0.8).translate(0, 0.61, -0.045), null, SHOE);
+    b.block(0, 0.61, 0.081, 0.04, 0.034, 0.008, rgb('#9a958a'));
+    for (const y of [0.7, 0.78, 0.86, 0.94]) b.ball(0, y, -0.03 + 0.118 * Math.sqrt(1 - ((y - 0.8) / 0.27) ** 2) + 0.002, 0.007, 0.007, 0.004, WHITE, 6);
+    for (const s of [-1, 1]) {                                    // knitted edges, from the neck down to the lap
+        const edge = [[0.066, 1.125, -0.035], [0.074, 1.06, 0.018], [0.09, 0.97, 0.036], [0.112, 0.85, 0.046], [0.122, 0.72, 0.046], [0.126, 0.6, 0.035]];
+        for (let i = 0; i + 1 < edge.length; i++) b.limb([s * edge[i][0], edge[i][1], edge[i][2]], [s * edge[i + 1][0], edge[i + 1][1], edge[i + 1][2]], 0.018, 0.018, RIB, 8);
+    }
     b.limb([0, 1.08, -0.1], [0, 1.18, -0.085], 0.058, 0.052, SKIN);
-    b.add(new THREE.CylinderGeometry(0.066, 0.075, 0.05, 14).translate(0, 1.115, -0.093), null, WHITE);
-    // the right hand holds the staff that stands on the ground
-    b.limb([-0.2, 1.04, -0.11], [-0.27, 0.79, 0.02], 0.062, 0.05, COAT); b.limb([-0.27, 0.79, 0.02], [-0.25, 0.86, 0.27], 0.05, 0.037, COAT);
-    b.limb([-0.25, 0.862, 0.275], [-0.249, 0.867, 0.3], 0.036, 0.034, WHITE); b.ball(-0.25, 0.875, 0.34, 0.036, 0.045, 0.045, SKIN);
-    b.limb([-0.25, 0.01, 0.36], [-0.25, 1.15, 0.335], 0.011, 0.014, rgb('#3a2114'), 8); b.ball(-0.25, 1.17, 0.335, 0.026, 0.03, 0.026, GOLD);
-    for (const s of [-1, 1]) { b.limb([-0.25, 1.02, 0.345], [-0.25 + s * 0.03, 0.96, 0.36], 0.004, 0.004, GOLD, 5); b.ball(-0.25 + s * 0.03, 0.945, 0.36, 0.01, 0.022, 0.01, GOLD, 6); }
+    b.add(new THREE.CylinderGeometry(0.063, 0.074, 0.045, 14).translate(0, 1.112, -0.093), null, COLLAR);
+    for (const s of [-1, 1]) {                                    // the points of an open collar
+        const p = [[s * 0.006, 1.118, 0.044], [s * 0.066, 1.14, -0.02], [s * 0.058, 1.062, 0.05]], t = [0, 0];
+        b.tri(...p, t, t, t, COLLAR); b.tri(p[0], p[2], p[1], t, t, t, COLLAR);
+    }
+    // the right hand holds a walking stick
+    b.limb([-0.2, 1.04, -0.11], [-0.27, 0.79, 0.02], 0.062, 0.05, KNIT); b.limb([-0.27, 0.79, 0.02], [-0.25, 0.86, 0.27], 0.05, 0.037, KNIT);
+    b.limb([-0.25, 0.862, 0.275], [-0.249, 0.867, 0.3], 0.036, 0.034, SHIRT); b.ball(-0.25, 0.875, 0.34, 0.036, 0.045, 0.045, SKIN);
+    const cane = rgb('#7a4a26');
+    b.limb([-0.25, 0.01, 0.36], [-0.25, 0.9, 0.345], 0.01, 0.012, cane, 8);
+    b.add(new THREE.TorusGeometry(0.045, 0.012, 8, 14, Math.PI).rotateY(Math.PI / 2).translate(-0.25, 0.9, 0.3), null, cane);
 }
 
 // Around the top of the neck, looking along z
@@ -67,22 +71,23 @@ function head(b) {
         b.ball(s * 0.045, 0.082, 0.07, 0.02, 0.018, 0.02, SKIN.map((v, i) => v * [1.03, 0.8, 0.78][i]), 10);
         b.ball(s * 0.031, 0.132, 0.083, 0.0125, 0.008, 0.008, WHITE, 8); b.ball(s * 0.031, 0.132, 0.089, 0.0055, 0.006, 0.004, INK, 6);
         b.add(new THREE.SphereGeometry(1, 8, 5).scale(0.021, 0.0065, 0.009).rotateZ(-s * 0.15).translate(s * 0.032, 0.154, 0.088), null, HAIR);
-        // moustache: each side in two pieces that turn up at the end
+        // moustache: each side in two pieces that hang down a little
         b.add(new THREE.SphereGeometry(1, 10, 6).scale(0.032, 0.012, 0.015).rotateZ(-s * 0.25).translate(s * 0.026, 0.07, 0.096), null, HAIR);
-        b.add(new THREE.SphereGeometry(1, 8, 5).scale(0.02, 0.007, 0.009).rotateZ(s * 0.6).translate(s * 0.062, 0.069, 0.086), null, HAIR);
+        b.add(new THREE.SphereGeometry(1, 8, 5).scale(0.014, 0.008, 0.01).rotateZ(-s * 0.7).translate(s * 0.05, 0.06, 0.088), null, HAIR);
         b.ball(s * 0.07, 0.115, -0.025, 0.022, 0.055, 0.05, HAIR, 10);
     }
     b.ball(0, 0.105, -0.045, 0.079, 0.085, 0.065, HAIR, 16);
     b.ball(0, 0.043, 0.09, 0.018, 0.005, 0.008, rgb('#8c4a40'), 8);
-    b.add(new THREE.CylinderGeometry(0.185, 0.19, 0.012, 28).rotateX(-0.06).translate(0, 0.178, -0.004), null, COAT.map(v => v * 1.5));
-    b.add(new THREE.CylinderGeometry(0.084, 0.1, 0.1, 22).rotateX(-0.06).translate(0, 0.23, -0.008), null, COAT.map(v => v * 1.5));
-    b.add(new THREE.CylinderGeometry(0.102, 0.103, 0.026, 22).rotateX(-0.06).translate(0, 0.194, -0.006), null, SASH);
+    // flat cap: full at the back, drawn down over a short peak
+    b.add(new THREE.SphereGeometry(1, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.6).scale(0.106, 0.062, 0.122).rotateX(0.12).translate(0, 0.19, -0.004), null, CAP);
+    b.add(new THREE.CylinderGeometry(0.091, 0.089, 0.03, 22).scale(1, 1, 1.13).rotateX(0.06).translate(0, 0.178, -0.004), null, CAP.map(v => v * 0.8));
+    b.add(new THREE.SphereGeometry(1, 18, 8).scale(0.078, 0.009, 0.06).rotateX(0.28).translate(0, 0.178, 0.108), null, CAP.map(v => v * 0.85));
 }
 
 // The left arm around the shoulder: it hangs to the knee, and tells the story with him
 function arm(b) {
-    b.limb([0, 0, 0], [0.06, -0.25, 0.09], 0.062, 0.05, COAT); b.limb([0.06, -0.25, 0.09], [-0.04, -0.33, 0.33], 0.05, 0.038, COAT);
-    b.limb([-0.04, -0.33, 0.335], [-0.045, -0.332, 0.36], 0.036, 0.034, WHITE); b.ball(-0.05, -0.335, 0.4, 0.036, 0.022, 0.052, SKIN);
+    b.limb([0, 0, 0], [0.06, -0.25, 0.09], 0.062, 0.05, KNIT); b.limb([0.06, -0.25, 0.09], [-0.04, -0.33, 0.33], 0.05, 0.038, KNIT);
+    b.limb([-0.04, -0.33, 0.335], [-0.045, -0.332, 0.36], 0.036, 0.034, SHIRT); b.ball(-0.05, -0.335, 0.4, 0.036, 0.022, 0.052, SKIN);
 }
 
 function board(words) {
