@@ -77,10 +77,10 @@ export class Festivals {
             const days = f.when.days || 1, left = Math.round((t - now) / DAY), on = left <= 0, end = t + (days - 1) * DAY;
             const full = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
             const when = weekly ? this.word('week') : days > 1 ? dates({ day: 'numeric', month: 'long', year: 'numeric' }).formatRange(t, end) : say(t, full);
-            const wait = on ? this.word('now') : weekly ? far.format(left, 'day') : left < 60 ? far.format(left, 'day') : far.format(Math.round(left / 30.44), 'month');
-            const day = weekly ? `<b>${say(t, { weekday: 'short' })}</b>` : `<b>${say(t, { day: 'numeric' })}${days > 1 ? `–${say(end, { day: 'numeric' })}` : ''}</b><span>${say(t, { month: 'short' })}</span>`;
+            const wait = on && !f.when.about ? this.word('now') : weekly ? far.format(left, 'day') : left < 60 ? far.format(left, 'day') : far.format(Math.round(left / 30.44), 'month');
+            const near = f.when.about ? '~' : '', day = weekly ? `<b>${say(t, { weekday: 'short' })}</b>` : `<b>${near}${say(t, { day: 'numeric' })}${days > 1 ? `–${say(end, { day: 'numeric' })}` : ''}</b><span>${say(t, { month: 'short' })}</span>`;
             const go = f.place !== undefined || f.at ? `<button data-id="${f.id}">${this.word('go')}</button>` : '';
-            return `<li data-month="${weekly ? '' : new Date(t).getUTCMonth()}" class="${i ? '' : 'next'}"><div class="day" aria-hidden="true">${day}</div><div>${i || on ? '' : `<em>${this.word('next')}</em>`}<h3>${f.name[lang]}</h3><p class="when">${when} · ${wait}</p><p>${f.text[lang]}</p>${go}</div></li>`;
+            return `<li data-month="${weekly ? '' : new Date(t).getUTCMonth()}" class="${i ? '' : 'next'}"><div class="day" aria-hidden="true">${day}</div><div>${i || on ? '' : `<em>${this.word('next')}</em>`}<h3>${f.name[lang]}</h3><p class="when">${when} · ${wait}${f.when.about ? `<br>${this.word('about')}` : ''}</p><p>${f.text[lang]}</p>${go}</div></li>`;
         }).join('');
     }
 
