@@ -74,6 +74,8 @@
         #b-cross { font-weight: 600; }
         body.touring #b-cross { display: none; }
         #m-wide { position: absolute; left: 50%; top: calc(50% + min(46vh, 46vw) - 58px); transform: translateX(-50%); z-index: 6; padding: 11px 20px; background: var(--green); color: #fff; font-weight: 600; box-shadow: 0 4px 18px rgba(40,25,10,0.45); white-space: nowrap; }
+        #m-close { position: absolute; left: calc(50% + min(46vh, 46vw) - 53px); top: calc(50% - min(46vh, 46vw) + 9px); z-index: 6; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: var(--paper); font-size: 20px; font-weight: 700; line-height: 44px; box-shadow: 0 2px 10px rgba(40,25,10,0.5); }
+        #m-close:hover { background: #fff; }
         #m-wide:hover { background: #235739; }
         #legend { padding: 5px 10px; border-radius: 8px; background: rgba(251,243,224,0.88); font-size: 12px; line-height: 1.5; }
         #legend i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 3px; }
@@ -148,6 +150,7 @@
     <div id="street"></div>
     <canvas id="minimap" title="Click to open the map"></canvas>
     <button id="m-wide" hidden></button>
+    <button id="m-close" aria-label="Close the map" title="Close the map (Esc)" hidden>✕</button>
     <div id="survey">
         <button id="b-cross">Go to Bonany</button>
         <button id="s-real" title="Which fronts follow a photo (G)">Real or guessed</button>
