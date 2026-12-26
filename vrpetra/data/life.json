@@ -29,12 +29,6 @@
    "de": "Aus diesem Modell",
    "es": "Vista de esta maqueta",
    "ca": "Vista d'aquesta maqueta"
-  },
-  "go": {
-   "en": "See it in Petra",
-   "de": "In Petra ansehen",
-   "es": "Verlo en Petra",
-   "ca": "Veure-ho a Petra"
   }
  },
  "parts": [
@@ -77,14 +71,6 @@
     {
      "pic": "mill",
      "own": "model",
-     "at": [
-      318,
-      80
-     ],
-     "look": [
-      303,
-      73
-     ],
      "name": {
       "en": "The windmills of Petra",
       "de": "Die Windmühlen von Petra",
@@ -106,7 +92,6 @@
       "file": "Ametlers florits a Mallorca.JPG",
       "cut": true
      },
-     "shop": "Es Celler de Petra",
      "name": {
       "en": "From vines to almonds",
       "de": "Vom Wein zur Mandel",
@@ -316,7 +301,6 @@
       "file": "Ensaïmada.jpg",
       "cut": true
      },
-     "shop": "Can Jaume d'es Forn",
      "name": {
       "en": "Ensaïmada",
       "de": "Ensaïmada",
@@ -350,7 +334,6 @@
     {
      "pic": "house",
      "own": "model",
-     "place": 9,
      "name": {
       "en": "The house of a farming family",
       "de": "Das Haus einer Bauernfamilie",
@@ -393,7 +376,6 @@
       "file": "Ball de bot(2).jpg",
       "cut": true
      },
-     "place": 1,
      "name": {
       "en": "Ball de bot",
       "de": "Ball de bot",

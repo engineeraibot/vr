@@ -25,9 +25,7 @@ export class Life {
         const { parts } = this.data, part = parts.find(p => p.id === this.part);
         $('l-parts').innerHTML = parts.map(p => `<button data-part="${p.id}" class="${p === part ? 'on' : ''}" aria-pressed="${p === part}">${p.name[lang]}</button>`).join('');
         $('l-intro').textContent = part.intro[lang];
-        $('l-list').innerHTML = part.items.map((it, i) => `<li><figure><img src="${this.base}life/${it.pic}.jpg" alt="${it.name[lang]}" width="720" height="450" loading="lazy"><figcaption>${this.credit(it)}</figcaption></figure>`
-            + `<h3>${it.name[lang]}</h3><p>${it.text[lang]}</p>${it.at || it.shop || it.place !== undefined ? `<button data-item="${i}">${this.word('go')}</button>` : ''}</li>`).join('');
+        $('l-list').innerHTML = part.items.map(it => `<li><figure><img src="${this.base}life/${it.pic}.jpg" alt="${it.name[lang]}" width="720" height="450" loading="lazy"><figcaption>${this.credit(it)}</figcaption></figure>`
+            + `<h3>${it.name[lang]}</h3><p>${it.text[lang]}</p></li>`).join('');
     }
-
-    item(i) { return this.data.parts.find(p => p.id === this.part).items[i]; }
 }
