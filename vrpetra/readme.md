@@ -154,6 +154,11 @@ automatically: ground that the survey leaves outside every block and that the ph
 built or demolished since 2004, the ground every 5 m and the height of the trees. `tools/lidar.py` makes them and says which
 four files to download first; it is only needed again for a newer flight. After changing it, run `build_data.py` and `facades.py`.
 
+`tools/enclose.py` closes the yards and gardens. The walls and fences come from the survey of 2018 and are joined to the houses beside
+them; the edge of each yard comes from the survey of 2004, because the map only knows the middle line of a street. The laser of 2024
+tells which walls stand and how high. Where a wall along a street has an opening there is a gate: its place is known, its look is a guess
+(`src/enclosures.js`). A long side without any wall in the surveys stays open.
+
 **Shops and bars.** `data/fronts.json` lists the awnings and signs: which house, which side of it (N, E, S, W),
 the text and the colours. The photographs are from November 2018, so some businesses may have changed.
 `data/overrides.json` also takes a few things the editor does not show: `base` (colour of the painted band at the

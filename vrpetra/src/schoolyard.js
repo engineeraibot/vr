@@ -77,7 +77,7 @@ export function buildSchoolyards(world, materials) {
 }
 
 // Woven wire, 25 cm of it
-function wires() {
+export function wires() {
     const c = document.createElement('canvas'), g = c.getContext('2d');
     c.width = c.height = 128;
     g.strokeStyle = '#fff'; g.lineWidth = 3.2;

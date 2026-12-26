@@ -191,9 +191,12 @@ class Official:
         return [(*self.xy([(f['geometry']['x'], f['geometry']['y'])])[0], f['attributes'].get('ANGLE') or 0)
                 for f in self.load('points') if f['attributes']['CELA'] == kind]
 
-    def walls(self):
+    def walls(self, kind):
+        """kind: muro for walls, cercado for fences"""
         out = []
         for f in self.load('walls'):
+            if kind not in f['attributes']['NOMBRE_OG']:
+                continue
             for path in f['geometry']['paths']:
                 ln = LineString(self.xy(path)) if len(path) > 1 else None
                 if ln and ln.length > 1:
