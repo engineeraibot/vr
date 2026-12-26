@@ -302,12 +302,13 @@ export class Sky {
 }
 
 // Plan of the village, used for the small map.
-export function drawMap(world, size) {
+// `view`: { cx, cz, half } for a part of it
+export function drawMap(world, size, { cx = 0, cz = 0, half = world.half } = {}) {
     const c = document.createElement('canvas');
     c.width = c.height = size;
     const g = c.getContext('2d');
-    const k = size / (2 * world.half);
-    const X = x => (x + world.half) * k, Y = z => (z + world.half) * k;
+    const k = size / (2 * half);
+    const X = x => (x - cx + half) * k, Y = z => (z - cz + half) * k;
     const path = p => { g.beginPath(); p.forEach(([x, z], i) => (i ? g.lineTo(X(x), Y(z)) : g.moveTo(X(x), Y(z)))); };
     g.fillStyle = '#c9cfa0';
     g.fillRect(0, 0, size, size);
@@ -322,7 +323,7 @@ export function drawMap(world, size) {
     for (const p of [...world.data.plazas, world.data.churchyard]) { path(toPoints(p)); g.fill(); }
     for (const b of world.data.buildings) {
         g.fillStyle = b.k ? '#a5502f' : b.c ? '#cf9a66' : '#c3a688';
-        for (const v of b.v) { path(v.pts); g.fill(); }
+        for (const v of b.v) if (Math.abs(v.pts[0][0] - cx) < half + 60 && Math.abs(v.pts[0][1] - cz) < half + 60) { path(v.pts); g.fill(); }
     }
     return c;
 }

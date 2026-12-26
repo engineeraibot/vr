@@ -18,6 +18,7 @@ import { buildHotel } from './hotel.js';
 import { buildBarStop } from './barstop.js';
 import { buildBonany } from './bonany.js';
 import { Crossing } from './crossing.js';
+import { Shops } from './shops.js';
 import { buildBonanyInside } from './bonany_inside.js';
 import { buildLandmarks } from './landmarks.js';
 import { buildCasino } from './casino.js';
@@ -133,6 +134,7 @@ class App {
         this.map = drawMap(world, 1400);
         this.survey = new Survey(this);
         this.crossing = new Crossing(this, PLACES.findIndex(p => world.site.covers(p.x, p.z)), 0);
+        this.shops = new Shops(this, './data/');
         this.cinema = new Cinema(this, this.rooms.find(g => g.userData.screen).userData.screen, './data/');
         this.tours = new Tours(this, './data/');
         this.setupUI();
@@ -190,7 +192,9 @@ class App {
             if (!this.bigMap) { this.toggleMap(true); return; }
             const b = small.getBoundingClientRect(), u = (e.clientX - b.left) / b.width, v = (e.clientY - b.top) / b.height;
             if (this.wide) { this.crossing.choose(u, v); return; }
-            const pin = this.pins().find(p => Math.hypot(p.u - u, p.v - v) < 0.025), { cx, cz, half, site } = this.mapped();
+            const away = p => Math.hypot(p.u - u, p.v - v), pin = this.pins().filter(p => away(p) < 0.035).sort((a, c) => away(a) - away(c))[0];
+            if (this.shops.tap(u, v, pin ? away(pin) * b.width : Infinity)) return;
+            const { cx, cz, half, site } = this.mapped();
             if (pin) this.goTo(pin.i);
             else {
                 const at = [cx + (2 * u - 1) * half, cz + (2 * v - 1) * half], [x, z] = site ? site.spot(...at) : this.world.freeSpot(...at);
@@ -291,6 +295,7 @@ class App {
         $('minimap').classList.toggle('big', on);
         $('m-wide').hidden = $('m-close').hidden = !on;
         if (on) { this.wide = this.crossing.away; this.crossing.words(); }
+        this.shops.open();
         if (on) document.exitPointerLock?.();
         this.mapDirty = true;
     }
@@ -591,14 +596,16 @@ class App {
     // What the map shows: all of Petra, or the top of the hill of Bonany
     mapped() {
         const { site, half } = this.world;
+        if (this.shops.on && this.shops.view) return this.shops.view;
         return site.covers(this.pos.x, this.pos.z) ? { cx: site.x, cz: site.z, half: site.near, site } : { cx: 0, cz: 0, half };
     }
 
     // Numbers of the places on the big map, from 0 to 1 across; the way to the other map is a number at the edge.
     pins() {
+        if (this.shops.on && this.shops.kind) return [];
         const { cx, cz, half, site } = this.mapped(), other = site ? 0 : PLACES.findIndex(p => this.world.site.covers(p.x, p.z)), edge = t => clamp(t, 0.03, 0.97);
         return PLACES.map((p, i) => ({ i, u: ((p.look[0] - cx) / half + 1) / 2, v: ((p.look[1] - cz) / half + 1) / 2 }))
-            .filter(p => p.i === other || Math.max(Math.abs(p.u - 0.5), Math.abs(p.v - 0.5)) < 0.5).map(p => ({ i: p.i, u: edge(p.u), v: edge(p.v) }))
+            .filter(p => p.i === other && !this.shops.view || Math.max(Math.abs(p.u - 0.5), Math.abs(p.v - 0.5)) < 0.5).map(p => ({ i: p.i, u: edge(p.u), v: edge(p.v) }))
             .map(p => (p.u > 0.82 && p.v < 0.18 ? { ...p, v: 0.22 } : p));         // clear of the cross that closes the map
     }
 
@@ -615,9 +622,12 @@ class App {
         const S = size / view;
         if (on.site) on.site.plan(g, x => (x - cx) * S + size / 2, z => (z - cz) * S + size / 2, S);
         else if (wide) this.crossing.draw(g, size);
+        else if (this.shops.sharp && this.bigMap && this.shops.view) g.drawImage(this.shops.sharp, 0, 0, size, size);
         else g.drawImage(M, (cx - view / 2 + H) * k, (cz - view / 2 + H) * k, view * k, view * k, 0, 0, size, size);
         if (this.survey.mapTint && !on.site && !wide) g.drawImage(this.survey.mapTint, (cx - view / 2 + H) * k, (cz - view / 2 + H) * k, view * k, view * k, 0, 0, size, size);
         const X = (this.pos.x - cx) * S + size / 2, Y = (this.pos.z - cz) * S + size / 2;
+        if (this.shops.on) this.shops.draw(g, size, c.clientWidth);
+        else if (!this.bigMap && !on.site) this.shops.dots(g, x => (x - cx) * S + size / 2, z => (z - cz) * S + size / 2, size);
         if (this.bigMap && !wide) {
             g.font = `700 ${size / 48}px system-ui, sans-serif`;
             g.textAlign = 'center';
