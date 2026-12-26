@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { Mesher, finer, rgb } from './build.js';
 import { tileUV } from './textures.js';
 import { toPoints } from './world.js';
+import { ground } from './inside.js';
 
 const STONE = '#f0c899';
 const V = (...p) => new THREE.Vector2(...p);
@@ -13,10 +14,6 @@ const at = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z);
 export function buildChurch(world, materials) {
     const b = world.data.buildings.find(k => k.k === 'church');
     const pts = toPoints(b.p);
-    for (let i = 0; i < pts.length; i++) {
-        const q = pts[(i + 1) % pts.length];
-        world.addLine(pts[i][0], pts[i][1], q[0], q[1]);
-    }
 
     // Local frame: x runs from the front (west) to the apse, z towards the south, origin at the front's south corner.
     const angle = Math.atan2(15.12, 47.99);
@@ -27,6 +24,18 @@ export function buildChurch(world, materials) {
     group.position.set(ox, front, oz);
     group.rotation.y = angle;
     const sink = floor - front - 1.5;
+    // The outline stops feet, except at the two doorways: [side, middle, half width] in the local frame
+    const { back, line } = ground(world, group);
+    pts.forEach((p, i) => {
+        const a = back(...p), e = back(...pts[(i + 1) % pts.length]);
+        const cut = (axis, m, w) => {
+            const s = Math.sign(e[axis] - a[axis]), t = q => (q - a[axis]) / (e[axis] - a[axis]), P = q => [a[0] + (e[0] - a[0]) * t(q), a[1] + (e[1] - a[1]) * t(q)];
+            line(...a, ...P(m - s * w)); line(...P(m + s * w), ...e);
+        };
+        if (Math.abs(a[1] - e[1]) > 15 && a[0] < 0) cut(1, -11.3, 1.25);
+        else if (Math.abs(a[0] - e[0]) > 40 && a[1] > -5) cut(0, 0.9 + 6.19 * 3.5, 1.64);
+        else line(...a, ...e);
+    });
 
     const S = new Mesher(), T = new Mesher(), D = new Mesher(), O = new Mesher(), L = new Mesher();
     const c = rgb(STONE), pale = rgb('#e8d0a9'), shadow = rgb('#b69c78'), iron = [0.04, 0.045, 0.05], dim = rgb('#c9a67c');
@@ -38,7 +47,8 @@ export function buildChurch(world, materials) {
     westFront({ S, D, O, T }, { f: -0.95, cz: CZ, WID, H, sink, c, pale, shadow, k });
 
     // --- long sides: plain chapel wall below, deep arches between square piers above
-    const bays = 7, bay = (LEN - 1.2) / bays;
+    // Seven bays of the nave and a short piece of the presbytery. The south doorway is in the fourth, opposite the Roser chapel.
+    const bays = 7, bay = 6.19, door = 0.9 + bay * 3.5;
     const pipe = rgb('#8d9298');
     for (const side of [1, -1]) {
         const z0 = side > 0 ? 0 : -WID;
@@ -46,19 +56,22 @@ export function buildChurch(world, materials) {
         const out = side > 0 ? at(0, 0, z0) : new THREE.Matrix4().makeRotationY(Math.PI).setPosition(LEN + 0.6, 0, z0);
         const wall = (z, y0, y1, col) => (side > 0 ? S.wall(0, z, LEN, z, y0, y1, k, col) : S.wall(LEN, z, 0, z, y0, y1, k, col));
         if (side > 0) {                          // the south doorway fills its own piece of the wall
-            const d = 0.9 + bay * 2.5;
+            const d = door;
             S.wall(0, z0, d - 2.9, z0, sink, LOW, k, c);
             S.wall(d + 2.9, z0, LEN, z0, sink, LOW, k, c);
-        } else wall(z0, sink, LOW, c);
+        } else {                                 // none where the Roser chapel stands against it, which one can walk into
+            S.wall(LEN, z0, 29, z0, sink, LOW, k, c);
+            S.wall(18.3, z0, 0, z0, sink, LOW, k, c);
+        }
         wall(inner, LOW, EAVES, dim);                                            // little light reaches the back of the recesses
         // [middle, radius] of the arches and the middles of the piers. On the north side the last recess is wider and
         // the fourth is walled up.
         const arches = side > 0 ? Array.from({ length: bays }, (_, i) => [0.9 + bay * (i + 0.5), bay / 2 - 0.65])
             : [...[0, 1, 2, 4, 5].map(i => [LEN + 0.6 - 0.9 - 6.19 * (i + 0.5), 2.43]), [LEN + 0.6 - 42, 3.35]];
-        const piers = side > 0 ? Array.from({ length: bays + 1 }, (_, i) => 0.9 + bay * i) : [...Array.from({ length: 7 }, (_, i) => 0.9 + 6.19 * i), LEN];
+        const piers = side > 0 ? [...Array.from({ length: bays + 1 }, (_, i) => 0.9 + bay * i), LEN] : [...Array.from({ length: 7 }, (_, i) => 0.9 + 6.19 * i), LEN];
         S.box(LEN / 2, LOW - 0.25, z0 - side * REC / 2 + side * 0.14, LEN, 0.25, REC, k, pale);
         S.box(LEN / 2, EAVES - 0.2, z0 - side * REC / 2, LEN, 0.2, REC, k, shadow);
-        for (const [a, e] of side > 0 ? [[0, 0.9 + bay * 2.5 - 2.6], [0.9 + bay * 2.5 + 2.6, LEN]] : [[0, LEN]]) S.box((a + e) / 2, 1.1, z0 + side * 0.05, e - a, 0.2, 0.14, k, shadow);       // foot of the wall
+        for (const [a, e] of side > 0 ? [[0, door - 2.6], [door + 2.6, LEN]] : [[0, 18.3], [29, LEN]]) S.box((a + e) / 2, 1.1, z0 + side * 0.05, e - a, 0.2, 0.14, k, shadow);       // foot of the wall
         // Arcade: one wall with seven round-headed openings
         const s = new THREE.Shape([V(0.6, LOW), V(LEN, LOW), V(LEN, EAVES), V(0.6, EAVES)]);
         for (const [m, rad] of arches) {
@@ -75,28 +88,24 @@ export function buildChurch(world, materials) {
             const x = Math.min(Math.max(piers[i], 0.8), LEN - 0.5);
             S.box(x, LOW, z0 - side * REC / 2, 1.2, EAVES - LOW - 0.1, REC, k, c);
             S.box(x, LOW + 3.6, z0 - side * REC / 2 + side * 0.06, 1.36, 0.2, REC, k, pale);   // moulding half-way up the pier
-            if (side > 0 ? i === 1 || i === 4 : i > 4 && i < 7) {                     // rain pipes
+            if (side > 0 ? i === 0 || i === 2 || i === 5 : i > 4 && i < 7) {                     // rain pipes
                 S.prism(x, 0, z0 + side * 0.12, 0.07, 0.07, LOW, 6, k, pipe);
                 S.prism(x, LOW, z0 + side * 0.12, 0.07, 0.07, EAVES - LOW, 6, k, pipe);
             }
         }
         // String course half-way up, broken by the south doorway, and the row of little spouts under the cornice
-        const door = 0.9 + bay * 2.5, y = 5.35;
-        for (const [a, e] of side > 0 ? [[0, door - 2.6], [door + 2.6, LEN]] : [[0, LEN]]) S.box((a + e) / 2, y, z0 + side * 0.04, e - a, 0.2, 0.2, k, pale);
+        const y = 5.35;
+        for (const [a, e] of side > 0 ? [[0, door - 2.6], [door + 2.6, LEN]] : [[0, 18.3], [29, LEN]]) S.box((a + e) / 2, y, z0 + side * 0.04, e - a, 0.2, 0.2, k, pale);
         for (let x = 1.9; x < LEN; x += bay / 3) {
             if (side < 0 && x > 19 && x < 31 || side > 0 && Math.abs(x - door) < 1.6) continue;
             S.box(x, LOW - 1.15, z0 + side * 0.25, 0.18, 0.16, 0.5, k, shadow);
         }
     }
-    // Last two recesses on the south side: a blind arched window, then a large glazed one
+    // Last recess on the south side: a blind arched window. The glazed screen beyond it stands on the slanted wall.
     {
-        const s = new THREE.Shape(), x = 0.9 + bay * 5.5;
+        const s = new THREE.Shape(), x = 0.9 + bay * 6.5;
         s.moveTo(-1.05, 0); s.lineTo(1.05, 0); s.lineTo(1.05, 3); s.quadraticCurveTo(1.0, 4.1, 0, 4.5); s.quadraticCurveTo(-1.0, 4.1, -1.05, 3); s.closePath();
         S.add(new THREE.ExtrudeGeometry(s, { depth: 0.06, bevelEnabled: false }), at(x, LOW + 1.1, -REC), shadow, k);
-        const g = 0.9 + bay * 6.5;
-        D.box(g, LOW + 1.6, -REC + 0.02, 3.2, 3.6, 0.06, 1, [0.32, 0.36, 0.38]);
-        for (const o of [-1.6, -0.53, 0.53, 1.6]) S.box(g + o, LOW + 1.6, -REC + 0.06, 0.08, 3.6, 0.08, k, rgb('#d9d6cc'));
-        for (const o of [0, 1.8, 3.55]) S.box(g, LOW + 1.6 + o, -REC + 0.06, 3.2, 0.08, 0.08, k, rgb('#d9d6cc'));
     }
 
     // North side: the pointed window with its tracery in the wide recess, the glazed screen on the slanted corner beside
@@ -115,10 +124,12 @@ export function buildChurch(world, materials) {
         bar(0, (foot + spring) / 2 - 0.1, 0.11, spring - foot - 0.2);
         for (const x of [-0.44, 0.44]) S.add(new THREE.TorusGeometry(0.4, 0.045, 5, 14, Math.PI).scale(1, 1.25, 1).translate(x, spring - 0.25, 0.07), m, c, k);
         for (const [x, y, q] of [[-0.42, 14.95, 0.2], [0.42, 14.95, 0.2], [0, 15.4, 0.3], [-0.47, 15.6, 0.17], [0.47, 15.6, 0.17], [0, 16.15, 0.26]]) S.add(new THREE.TorusGeometry(q, 0.04, 5, 12).translate(x, y, 0.07), m, c, k);
-        const g = new THREE.Matrix4().makeRotationY(Math.PI / 2 + 0.08).setPosition(LEN + 0.24, 0, -21.3), pale2 = rgb('#d9d6cc');
-        D.add(new THREE.PlaneGeometry(2.3, 6.6).translate(0, LOW + 3.75, 0), g, [0.3, 0.34, 0.36]);
-        for (const x of [-1.15, 0, 1.15]) S.add(new THREE.BoxGeometry(0.07, 6.6, 0.07).translate(x, LOW + 3.75, 0.04), g, pale2, k);
-        for (let i = 0; i < 5; i++) S.add(new THREE.BoxGeometry(2.3, 0.07, 0.07).translate(0, LOW + 0.45 + i * 1.65, 0.04), g, pale2, k);
+        const pale2 = rgb('#d9d6cc');
+        for (const g of [new THREE.Matrix4().makeRotationY(Math.PI / 2 + 0.08).setPosition(LEN + 0.24, 0, -21.3), new THREE.Matrix4().makeRotationY(0.94).setPosition(LEN + 1.14, 0, -6.08)]) {
+            D.add(new THREE.PlaneGeometry(2.3, 6.6).translate(0, LOW + 3.75, 0), g, [0.3, 0.34, 0.36]);
+            for (const x of [-1.15, 0, 1.15]) S.add(new THREE.BoxGeometry(0.07, 6.6, 0.07).translate(x, LOW + 3.75, 0.04), g, pale2, k);
+            for (let i = 0; i < 5; i++) S.add(new THREE.BoxGeometry(2.3, 0.07, 0.07).translate(0, LOW + 0.45 + i * 1.65, 0.04), g, pale2, k);
+        }
         const n = new THREE.Matrix4().makeRotationY(Math.PI).setPosition(0, 0, -WID - 0.02);
         D.add(new THREE.CircleGeometry(0.5, 12, 0, Math.PI).translate(-25.2, 17.0, 0), n, [0.05, 0.045, 0.04]);
         for (const [x, y] of [[-27, 16.9], [-20.5, 17.3], [-18.9, 14.2]]) D.add(new THREE.PlaneGeometry(0.22, 0.28).translate(x, y, 0), n, [0.05, 0.045, 0.04]);
@@ -132,8 +143,8 @@ export function buildChurch(world, materials) {
     const end = [[LEN, 0], [LEN, -4.6], [49.2, -7.6], [49.2, -15.6], [LEN + 0.2, -20], [LEN, -WID]];
     walls(S, end, sink, EAVES + 0.3, c, false);
     const terrace = [[46.6, 0], [53.7, 0.2], [57.8, -4.4], [56.2, -6.3], [53.4, -17], [51.6, -18.6], [49.8, -20.2], [48.2, -22.6], [46.6, -22.6]];
-    walls(S, terrace, sink, LOW, c);
-    lid(terrace, LOW, shadow);
+    walls(S, terrace, sink, LOW, c, false);
+    lid([[LEN, 0], ...terrace.slice(1, -1), [LEN, -WID], ...end.slice(1, -1).reverse()], LOW, shadow);         // the presbytery stands in the middle of it
     for (const [i, stop] of [[0, 3], [4, 8]]) for (let j = i; j < stop; j++) parapet(S, terrace[j], terrace[j + 1], LOW, pale, c, k);
     for (let j = 0; j < 3; j++) {                // the string course and the cornice run on around the corner
         const [p, q] = [terrace[j], terrace[j + 1]], a = Math.atan2(p[1] - q[1], q[0] - p[0]), l = Math.hypot(q[0] - p[0], q[1] - p[1]);
@@ -167,7 +178,7 @@ export function buildChurch(world, materials) {
     // --- sacristy on the north side: a high gabled block and a lower strip in front of it
     {
         const x0 = 18.3, x1 = 29, z0 = -31, low = 14.6, top = 16.5, m = (x0 + x1) / 2, col = [1, 1, 1];
-        S.box(m, sink, (z0 - WID) / 2, x1 - x0, low - sink, -WID - z0, k, c);
+        walls(S, [[x1, -WID], [x1, z0], [x0, z0], [x0, -WID]], sink, low, c, false);       // open to the church
         T.quad([x0 - 0.3, low - 0.05, -WID], [m, top, -WID], [m, top, z0 - 0.3], [x0 - 0.3, low - 0.05, z0 - 0.3], [0, 0], [0, 3], [4, 3], [4, 0], col);
         T.quad([m, top, -WID], [x1 + 0.3, low - 0.05, -WID], [x1 + 0.3, low - 0.05, z0 - 0.3], [m, top, z0 - 0.3], [0, 3], [0, 0], [4, 0], [4, 3], col);
         S.tri([x1, low, z0], [x0, low, z0], [m, top - 0.03, z0], [0, 0], [2, 0], [1, 0.4], c);
@@ -196,10 +207,10 @@ export function buildChurch(world, materials) {
     tower(S, D, sink, c, pale, k);
 
     // --- south doorway towards the square, with its white frame, crockets, shields and the statue in the arch
-    southDoor(S, L, D, at(0.9 + bay * 2.5, 0, 0), c, pale, shadow, k, sink, LOW);
-    S.box(0.9 + bay * 2.5, sink, 0.9, 5.4, -sink + 0.04, 1.8, k, pale);
-    S.box(0.9 + bay * 3.05, 1.7, 0.06, 1.0, 1.5, 0.08, k, rgb('#e9e2cf'));            // stone tablet beside it
-    for (const x of [0.9 + bay * 3.45, 0.9 + bay * 5.6, 0.9 + bay * 1.2]) {            // wall lanterns
+    southDoor(S, L, D, at(door, 0, 0), c, pale, shadow, k, sink, LOW);
+    S.box(door, sink, 0.9, 5.4, -sink + 0.04, 1.8, k, pale);
+    S.box(door + 3.6, 1.7, 0.06, 1.0, 1.5, 0.08, k, rgb('#e9e2cf'));            // stone tablet beside it
+    for (const x of [door + 5.4, 0.9 + bay * 6.4, door - 6.1, 2.6]) {            // wall lanterns
         D.box(x, 4.5, 0.35, 0.05, 0.05, 0.7, 1, iron);
         D.prism(x, 3.95, 0.62, 0.1, 0.19, 0.42, 6, 1, [0.55, 0.52, 0.42]);
         D.prism(x, 4.37, 0.62, 0.23, 0.04, 0.2, 6, 1, iron);
@@ -266,7 +277,9 @@ function westFront({ S, D, O, T }, { f, cz, WID, H, sink, c, pale, shadow, k }) 
     for (const x of [-1, 1]) slab(x * 7.2, 0, 8.1, 1.5, 0.04, 0.12, shadow);   // rougher foot of the wall
 
     // Inside the gap: plastered wall, pointed arch with a niche, a flatter arch below, the framed door
-    slab(0, sink, 5.9, 5.3 - sink, -0.36, 0.06, rgb('#ffe9c4'));
+    for (const x of [-1, 1]) slab(x * 2.1, sink, 1.7, 5.3 - sink, -0.36, 0.06, rgb('#ffe9c4'));       // the way in is between them
+    slab(0, 4.5, 2.6, 0.8, -0.36, 0.06, rgb('#ffe9c4'));
+    slab(0, sink, 2.6, 0.04 - sink, -0.36, 0.06, rgb('#ffe9c4'));
     slab(0, 5.3, 5.9, 5.4, -0.36, 0.06, rgb('#d9b881'));
     const lancet = (w, spring, top) => {
         const q = [];
@@ -293,8 +306,10 @@ function westFront({ S, D, O, T }, { f, cz, WID, H, sink, c, pale, shadow, k }) 
     for (const x of [-1.48, 1.48]) { slab(x, 0, 0.46, 4.98, -0.2, 0.26, pale); slab(x * 1.03, 0, 0.62, 0.95, -0.18, 0.3, pale); }
     slab(0, 4.55, 3.42, 0.46, -0.2, 0.26, pale);
     slab(0, 4.86, 1.5, 0.14, -0.16, 0.28, pale);
-    O.add(leaves(2.5, 4.55).translate(0, 2.275, -0.27), m, [0.3, 0.2, 0.15]);
-    for (const x of [-0.62, -0.32, 0.32, 0.62]) D.add(new THREE.SphereGeometry(0.055, 8, 6).translate(x, 1.4, -0.24), m, [0.75, 0.55, 0.2]);
+    for (const x of [-1, 1]) {                              // both leaves stand open against the sides of the passage
+        O.add(leaves(1.25, 4.5), m.clone().multiply(new THREE.Matrix4().makeRotationY(-x * Math.PI / 2).setPosition(x * 1.2, 2.28, -0.95)), [0.3, 0.2, 0.15]);
+        D.add(new THREE.SphereGeometry(0.055, 8, 6), m.clone().multiply(at(x * 1.16, 1.4, -1.3)), [0.75, 0.55, 0.2]);
+    }
     slab(0, -0.32, 4.2, 0.36, 0.2, 1.0, pale);
 
     // Splayed round window with its stone tracery
@@ -459,14 +474,15 @@ function southDoor(W, S, D, m, c, pale, shadow, k, sink, top) {
     // doors: panels with lozenges in the lower half
     const wood = rgb('#77452c'), frame = rgb('#56291a');
     for (const x of [-dx, dx]) {
-        const b = (px, y, bw, bh, z = -0.8) => bar(x + px, y, bw, bh, z, 0.05, frame, D);
-        add(new THREE.PlaneGeometry(w * 2, 3.3).translate(x, 1.78, -0.8), wood, D);
+        const M = m.clone().multiply(new THREE.Matrix4().makeRotationY(-Math.sign(x) * 1.5).setPosition(x + Math.sign(x) * (w + 0.01), 0, -0.88)).multiply(at(-Math.sign(x) * w, 0, 0)), add = (g, col) => D.add(g, M, col, k);
+        const b = (px, y, bw, bh) => add(new THREE.BoxGeometry(bw, bh, 0.05).translate(px, y + bh / 2, 0.02), frame);
+        add(new THREE.BoxGeometry(w * 2, 3.3, 0.04).translate(0, 1.78, -0.02), wood);
         for (const px of [-0.67, -0.49, 0, 0.49, 0.67]) b(px, 0.15, 0.07, 3.25);
         for (const y of [0.15, 0.36, 0.52, 0.98, 1.6, 2.05, 2.24, 2.74, 3.26]) b(0, y, 1.4, 0.07);
         for (const y of [0.9, 1.6]) for (const [px, dy, t] of [[-0.18, 0.18, -1], [0.18, 0.18, 1], [-0.18, -0.18, 1], [0.18, -0.18, -1]]) {
-            D.add(new THREE.BoxGeometry(0.52, 0.06, 0.06).rotateZ(-t * Math.PI / 4).translate(x + px, y + dy, -0.76), m, frame);
+            add(new THREE.BoxGeometry(0.52, 0.06, 0.06).rotateZ(-t * Math.PI / 4).translate(px, y + dy, 0.03), frame);
         }
-        D.add(new THREE.SphereGeometry(0.06, 8, 6).translate(x - Math.sign(x) * 0.33, 1.42, -0.73), m, [0.03, 0.03, 0.03]);
+        add(new THREE.SphereGeometry(0.06, 8, 6).translate(-Math.sign(x) * 0.33, 1.42, 0.07), [0.03, 0.03, 0.03]);
     }
     // bracket, the statue in its long robe, the halo
     const saint = rgb('#eccfa4'), z = -0.38;

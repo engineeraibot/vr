@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { Mesher, finer, rgb } from './build.js';
 import { tileUV } from './textures.js';
 import { toPoints } from './world.js';
+import { ground } from './inside.js';
 
 const EAVES = 13.95, RIDGE = 17.75;            // over the ground at the west end, which is 1.6 m above the street
 const V = (...p) => new THREE.Vector2(...p);
@@ -207,9 +208,12 @@ export function buildConvent(world, materials) {
         slab(S, 0, 4.57, 3.2, 0.12, -IN, 0.22, pale);
         slab(S, 0, 4.69, 3.4, 0.1, -IN, 0.3, pale);
         S.add(new THREE.SphereGeometry(0.28, 12, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).translate(0, 5.6, -IN + 0.05), m, pale, 4);
-        const [u0, u1, v0, v1] = tileUV('panelled'), g = new THREE.PlaneGeometry(2.5, 3.75).translate(0, 2.5, -IN - 0.24), uv = g.attributes.uv;
-        for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) ? u1 : u0, uv.getY(i) ? v1 : v0);
-        O.add(g, m, [0.2, 0.13, 0.1]);
+        const [u0, u1, v0, v1] = tileUV('panelled');
+        for (const x of [-1, 1]) {                       // both leaves stand open against the wall of the church
+            const g = new THREE.PlaneGeometry(1.22, 3.68), uv = g.attributes.uv;
+            for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) ? u1 : u0, uv.getY(i) ? v1 : v0);
+            O.add(g.rotateY(-x * Math.PI / 2).translate(x * 1.2, 2.49, -IN - 0.92), m, [0.2, 0.13, 0.1]);
+        }
         slab(S, 0, -0.6, AW * 2, 1.24, -IN - 0.3, 1.2, pale);                              // threshold and steps
         slab(S, 0, -0.6, AW * 2, 1.03, -1.1, 0.35, pale);
         slab(S, 0, -0.6, AW * 2, 0.82, -0.75, 0.75, pale);
@@ -290,6 +294,14 @@ export function buildConvent(world, materials) {
         S.add(new THREE.SphereGeometry(0.2, 10, 8), new THREE.Matrix4().makeTranslation(tx, y(30.3), tz), old, 2);
         D.box(tx + 0.5, y(29.4), tz + 0.6, 0.04, 4, 0.04, 1, dark);
     }
+
+    // The outline stops feet, except in the porch
+    const { line } = ground(world, group), o = pts.map(local);
+    o.forEach((a, i) => {
+        const e = o[(i + 1) % o.length], cut = Math.abs(a[1] - e[1]) > 15 && a[0] > 40, at = z => a[0] + (e[0] - a[0]) * (z - a[1]) / (e[1] - a[1]), d = Math.sign(e[1] - a[1]) * AW;
+        if (cut) { line(...a, at(cz - d), cz - d); line(at(cz + d), cz + d, ...e); } else line(...a, ...e);
+    });
+    group.userData.floor = F + 0.64;                     // of the church, at the height of the threshold
 
     group.add(finer(S.mesh(materials.stone)), R.mesh(materials.rubble), T.mesh(materials.tiles), O.mesh(materials.openings, false), D.mesh(materials.dark, false));
     return group;

@@ -18,7 +18,7 @@ function terraces(world, materials) {
     if (!b) return group;
     for (const [part, wall] of [[0, 1], [2, 1]]) {
         const v = b.v[part], F = new Facade(v.pts[wall], v.pts[wall + 1], () => 0, 0, () => 0, 0);
-        F.balcony(S, M, F.l / 2, v.t / 100 - 0.4, F.l - 0.3, 1, 's', rgb(world.facades.tones[b.id]?.[0] || '#eddcb4'));
+        F.balcony(S, M, F.l / 2, v.t / 100 - 0.4, F.l - 0.3, 1, 's', rgb('#' + (world.facades.tones[b.id]?.[0] || 'eddcb4').replace('#', '')));
     }
     group.add(S.mesh(materials.plaster), M.mesh(materials.openings));
     return group;
