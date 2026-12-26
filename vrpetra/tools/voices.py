@@ -46,9 +46,10 @@ def speak(text, lang, path):
 def main():
     data = json.loads((DATA / 'tours.json').read_text(encoding='utf8'))
     texts = {'hello': data['words']['hello']}
+    texts['dimoni'] = json.loads((DATA / 'dimoni.json').read_text(encoding='utf8'))['tell']
     texts |= {f'{t["id"]}-{i}': s['text'] for t in data['tours'] for i, s in enumerate(t['stops'], 1)}
     times = {}
-    if len(sys.argv) > 1:  # only the tours named on the command line
+    if len(sys.argv) > 1:  # only the tours (or `hello`, `dimoni`) named on the command line
         texts = {k: v for k, v in texts.items() if k.rsplit('-', 1)[0] in sys.argv[1:]}
         times = json.loads((DATA / 'voice' / 'times.json').read_text(encoding='utf8'))
     with tempfile.TemporaryDirectory() as tmp:

@@ -134,9 +134,9 @@
         #c-films button.on { background: var(--green); color: #fff; }
         #c-now { margin: 4px 0 0; font-size: 12px; color: #6d5a44; }
         #c-now:empty { display: none; }
-        #g-talk { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); padding: 11px 20px; background: var(--green); color: #fff; font-weight: 600; box-shadow: 0 4px 18px rgba(40,25,10,0.35); }
-        #g-talk:hover { background: #235739; }
-        #g-talk kbd, #g-next kbd { color: var(--ink); }
+        #g-talk, #d-talk { position: absolute; white-space: nowrap; left: 50%; bottom: 74px; transform: translateX(-50%); padding: 11px 20px; background: var(--green); color: #fff; font-weight: 600; box-shadow: 0 4px 18px rgba(40,25,10,0.35); }
+        #g-talk:hover, #d-talk:hover { background: #235739; }
+        #g-talk kbd, #d-talk kbd, #g-next kbd { color: var(--ink); }
         #tours, #festivals { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 8; width: min(520px, calc(100vw - 24px)); max-height: calc(100% - 24px); overflow-y: auto; padding: 20px 22px; border-radius: 16px; background: var(--paper); box-shadow: 0 18px 60px rgba(40,25,10,0.4); }
         #tours h2, #festivals h2 { margin: 0; font: 600 26px/1.2 Georgia, serif; }
         #tours p { margin: 6px 0 14px; }
@@ -159,18 +159,26 @@
         #f-list p { margin: 4px 0 0; }
         #f-list .when { color: #6d5a44; font-size: 14px; }
         #f-list li button { margin-top: 9px; background: var(--green); color: #fff; font-weight: 600; }
-        #f-tabs { display: grid; grid-template-columns: 1fr 1fr; margin: 0 -22px; border-bottom: 2px solid var(--clay); }
+        #f-tabs { display: grid; grid-template-columns: auto auto auto; margin: 0 -22px; border-bottom: 2px solid var(--clay); }
         #f-tabs button { padding: 11px 6px; border-radius: 0; background: none; font: 600 17px/1.2 Georgia, serif; }
         #f-tabs button.on { background: var(--clay); color: #fff; }
         #l-parts { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 5px; margin: 0 -22px; padding: 8px 22px; background: var(--paper); border-bottom: 1px solid #e2d3b2; }
         #l-parts button { padding: 7px 11px; }
         #l-parts button.on { background: var(--green); color: #fff; font-weight: 600; }
-        #festivals #l-intro { margin: 14px 0 16px; font: 17px/1.45 Georgia, serif; }
+        #festivals #l-intro, #festivals #d-intro { margin: 14px 0 16px; font: 17px/1.45 Georgia, serif; }
+        #d-list { margin: 0; padding: 0; list-style: none; }
+        #d-list li { padding: 14px 0 2px; }
+        #d-go { margin-top: 10px; background: var(--green); color: #fff; font-weight: 600; }
+        #f-dimoni h3 { margin: 0; font: 600 21px/1.25 Georgia, serif; }
+        #f-dimoni #d-when { margin: 20px 0 8px; }
+        #d-list p { margin: 4px 0 0; }
+        #d-dates { display: grid; gap: 6px; }
+        #d-dates button { text-align: left; }
         #l-list { margin: 0; padding: 0; list-style: none; }
         #l-list li { padding-bottom: 24px; }
-        #l-list figure { margin: 0 0 10px; }
-        #l-list img { display: block; width: 100%; height: auto; border-radius: 10px; background: #f0e3c4; }
-        #l-list figcaption { margin-top: 3px; font-size: 12px; color: #6d5a44; }
+        #l-list figure, #f-dimoni figure { margin: 0 0 10px; }
+        #l-list img, #f-dimoni img { display: block; width: 100%; height: auto; border-radius: 10px; background: #f0e3c4; }
+        #l-list figcaption, #f-dimoni figcaption { margin-top: 3px; font-size: 12px; color: #6d5a44; }
         #l-list figcaption a { color: inherit; }
         #l-list h3 { margin: 0; font: 600 21px/1.25 Georgia, serif; }
         #l-list p { margin: 4px 0 0; }
@@ -190,8 +198,8 @@
         #g-next.go { background: var(--green); color: #fff; font-weight: 600; }
         #guide button:disabled { opacity: 0.4; cursor: default; }
         body.cinema.touring #guide { bottom: 158px; }
-        body.touch.touring #tools, body.touch.touring #survey, body.touch #g-talk kbd, body.touch #g-next kbd, body.touring #g-talk { display: none; }
-        @media (orientation: portrait) { body.touch #guide { bottom: 214px; padding: 10px 12px; } body.touch #g-text { font-size: 16px; } body.touch #g-talk { bottom: 218px; } body.touch #guide button { padding: 8px 8px; font-size: 13.5px; } body.touch #cinema { bottom: 214px; left: 14px; right: 14px; transform: none; } body.touch.cinema.touring #cinema { bottom: auto; top: 140px; } body.touch.cinema.touring #guide { bottom: 214px; } }
+        body.touch.touring #tools, body.touch.touring #survey, body.touch #g-talk kbd, body.touch #d-talk kbd, body.touch #g-next kbd, body.touring #g-talk { display: none; }
+        @media (orientation: portrait) { body.touch #guide { bottom: 214px; padding: 10px 12px; } body.touch #g-text { font-size: 16px; } body.touch #g-talk, body.touch #d-talk { bottom: 218px; } body.touch #guide button { padding: 8px 8px; font-size: 13.5px; } body.touch #cinema { bottom: 214px; left: 14px; right: 14px; transform: none; } body.touch.cinema.touring #cinema { bottom: auto; top: 140px; } body.touch.cinema.touring #guide { bottom: 214px; } }
         @media (orientation: landscape) { body.touch #guide { bottom: 8px; width: calc(100vw - 316px); padding: 8px 12px; } body.touch #g-text { font-size: 15px; line-height: 1.3; min-height: 2.6em; margin-bottom: 6px; } body.touch #guide button { padding: 6px 9px; font-size: 14px; } body.touch #cinema { bottom: 8px; max-width: calc(100vw - 316px); } body.touch.cinema.touring #guide { bottom: 8px; } body.touch.cinema #tools { display: none; } body.touch.cinema.touring #cinema { bottom: auto; top: 62px; left: 14px; transform: none; max-width: calc(100vw - 172px); } }
     </style>
 </head>
@@ -217,6 +225,7 @@
     <div id="cross"></div>
     <div id="toast"></div>
     <button id="g-talk" hidden><kbd>Enter</kbd> <span></span></button>
+    <button id="d-talk" hidden><kbd>Enter</kbd> <span></span></button>
     <section id="tours" role="dialog" aria-labelledby="t-title" hidden>
         <h2 id="t-title"></h2>
         <p id="t-hello"></p>
@@ -228,11 +237,19 @@
         <button id="f-cross">✕</button>
         <h2 id="f-title"></h2>
         <div id="f-langs"></div>
-        <div id="f-tabs" role="tablist"><button role="tab" data-tab="feasts"></button><button role="tab" data-tab="life"></button></div>
+        <div id="f-tabs" role="tablist"><button role="tab" data-tab="feasts"></button><button role="tab" data-tab="dimoni"></button><button role="tab" data-tab="life"></button></div>
         <div id="f-feasts" role="tabpanel">
         <div id="f-year"></div>
         <ul id="f-list"></ul>
         <p id="f-note">&nbsp;<a href="https://ajpetra.net/" target="_blank" rel="noopener">ajpetra.net</a></p>
+        </div>
+        <div id="f-dimoni" role="tabpanel" hidden>
+            <p id="d-intro"></p>
+            <figure><img src="data/life/dimoni.jpg" alt="" width="720" height="450" loading="lazy"><figcaption id="d-caption"></figcaption></figure>
+            <button id="d-go"></button>
+            <h3 id="d-when"></h3>
+            <div id="d-dates"></div>
+            <ul id="d-list"></ul>
         </div>
         <div id="f-life" role="tabpanel" hidden>
             <div id="l-parts"></div>
