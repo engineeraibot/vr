@@ -176,6 +176,15 @@ function atlas() {
         g.fillStyle = '#a8282c'; g.fillRect(0, 0, w, h);
         for (let k = 0; k < 13; k++) { const x = 8 + k * 39 + r() * 6, y = 10 + (k % 2) * 48, a = 28 + r() * 8, b = 38 + r() * 14; g.fillStyle = ['#e9dfc6', '#d9c9a2', '#f1ecdf', '#2b2a2a'][k % 4]; g.fillRect(x, y, a, b); g.fillStyle = 'rgba(60,45,30,0.55)'; if (k % 4 < 3) for (let j = 5; j < b - 4; j += 5) g.fillRect(x + 4, y + j, a - 8 - r() * 6, 1.4); else blob(x + a / 2, y + b / 2, 9, 12, '#8a7650'); }
     });
+    // The theatre: a wooden panel with a lamp above it, the earth-coloured reliefs in the foyer, bills of plays
+    cell('lit', 0, 896, 256, 128, (w, h) => {
+        g.fillStyle = '#a9713f'; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(80,42,18,${r() * 0.12})`; g.fillRect(r() * w, 0, 1 + r() * 3, h); }
+        for (const [k, a] of [[1, 0.3], [0.7, 0.35], [0.4, 0.5]]) { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, `rgba(255,232,170,${a})`); q.addColorStop(1, 'rgba(255,214,140,0)'); g.fillStyle = q; g.beginPath(); g.moveTo(w / 2, -10); g.quadraticCurveTo(w / 2 + k * w * 0.42, h * 0.3, w / 2 + k * w * 0.46, h); g.lineTo(w / 2 - k * w * 0.46, h); g.quadraticCurveTo(w / 2 - k * w * 0.42, h * 0.3, w / 2, -10); g.fill(); }
+        g.fillStyle = 'rgba(50,25,10,0.5)'; g.fillRect(0, 0, 2, h); g.fillRect(w - 2, 0, 2, h);
+    });
+    cell('relief', 256, 896, 128, 128, (w, h) => { g.fillStyle = '#9a5f3e'; g.fillRect(0, 0, w, h); for (let i = 0; i < 520; i++) blob(r() * w, r() * h, 2 + r() * 7, 1 + r() * 4, ['rgba(70,36,20,0.35)', 'rgba(214,150,104,0.35)', 'rgba(140,80,50,0.4)'][i % 3], r() * 3); });
+    cell('bills', 384, 896, 256, 128, (w, h) => { g.fillStyle = '#d9cbb2'; g.fillRect(0, 0, w, h); ['#c8468a', '#e0b03c', '#3f7f9a', '#8fae4a', '#b8402e', '#5b4a8a'].forEach((col, i) => { const x = 8 + (i % 3) * 82, y = 6 + (i / 3 | 0) * 61; g.fillStyle = col; g.fillRect(x, y, 74, 55); g.fillStyle = 'rgba(255,255,255,0.75)'; for (let k = 0; k < 4; k++) g.fillRect(x + 8, y + 10 + k * 9, 30 + r() * 28, 3); }); });
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;

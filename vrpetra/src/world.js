@@ -207,6 +207,7 @@ export const PLACES = [
     { name: 'Inside the convent', x: -26.7, z: 305.5, look: [-57, 315.3], inside: true },
     { name: 'Casa natal de Fra Juníper Serra', x: -118.2, z: 348.0, look: [-124.5, 346.6], inside: true },
     { name: 'Museu Juníper Serra', x: -143.4, z: 330.6, look: [-143.5, 345], inside: true },
+    { name: 'Teatre de Petra', x: 256.1, z: -29.1, look: [258.2, -22.6], inside: true },
 ];
 
 export function toPoints(flat) {
