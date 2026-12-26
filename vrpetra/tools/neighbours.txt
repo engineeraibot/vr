@@ -266,7 +266,7 @@ e5f5803c-4e77 15 11.8 wda .
 9853004ED0895S 105 8.5 sg- W1.5 R4.1:1.4x2.6 W6.6 / .
 9953007ED0895S -21 2.9 ybg D1.6 / B1.3 / B1.3 / .
 a9d6dfdf-0e27 16 12.6 gyt . / n1.7 O4.1:2.4x1.6 O9.9:4.6x1.6
-a9d6dfdf-0e27 -73 9.0 gyt G2.4:3.4x3 W7.2 / .
+a9d6dfdf-0e27 -73 9.0 we-:e8e1d4-4a5a62 W1.4:0.8x1.0@1.0=2g W4.4:0.8x1.0@1.0=2g W7.4:0.7x1.3@1.3=1g / LL1.4-7.8=ip  # beside the theatre
 0053001ED1805S 20 32.8 se- G26.4:2.9x1.9 D31.1
 0056016ED1805S 110 10.2 sd- . / O4.2:2.8x1.6 w7.5
 89b963a9-03ad -70 9.5 pg- D3.7:1.5x2.4 / W3.7:1.5x2
@@ -385,7 +385,7 @@ d199bb46-0d5b 100 5.6 sb-:ab9c8d G2.9:2.0x2.0=kb  # 9546908ED0894N
 d5cd5a90-99dd -76 10.2 r-- .  # 9751306ED0895S
 d61efa72-acc5 -162 6.0 tg-:f3d8bb G3.05:5.1x3.2=my  # 9748818ED0894N
 db762905-1ac6 -164 15.2 gb-:c9c8c0 D1.3:1.0x1.9=me M10.7:4.5x1.9=me / W1.35:0.6x1.0@3.2 / W1.35:0.6x1.0@5.6  # 0250001ED1805S
-e29f32e0-688a -74 4.2 gg-:b1aea5 M0.9:1.2x2.1=me  # 0052008ED0895S
+e29f32e0-688a -74 4.2 we-:ebe7df-8fa3ad M1.35:2.0x2.45=mu  # beside the theatre
 e2e87344-9016 -157 15.0 r-- .  # 9946201ED0894N
 e518db7e-7eb5 -157 8.3 g-- .  # 07041A01100002
 e518db7e-7eb5 -63 4.2 w-- .  # 07041A01100002
@@ -465,3 +465,6 @@ v910053 109 13.5 wbg:f1f0ea G3.35:3.1x2.6=xb n7.0:0.7x0.6@1.5 D11.3:0.9x2.4=kb  
 9852701ED0895S 158 2.0 sg- W1:1.4x1.6@1.2=5r / W1:1.15x1.7@4=2 f
 0051810ED0895S -118 1.8 cba . / B0.9:1.2x2.1@4.2=sp
 9853501ED0895S 153 1.9 ybd S0.95:1.35x2.1@0.35=vk / W0.95:1.15x1.5@4.1=2 / B0.95:1.1x2.1@6.9=sp
+# The three houses south of the theatre in Carrer de Monterrei, in a photo of the side of the theatre of December 2026,
+# which goes before the older photo of the Catastro of the first.
+0052006ED1805S -72 9.3 wd-:efece6-3b4250 W1.9:0.9x1.1@1.1=2s D4.7:2.0x2.5=sd+ D7.7:0.95x2.1=sc / L0.9-6.6=ip / LL0.9-6.6=ip

@@ -61,6 +61,7 @@ export class World {
         this.rooms = [];               // floors inside buildings: (x, z) => y, or -Infinity outside them
         this.cuts = [];                // four corners of every place where the terrain is left out, under such a floor
         this.cutouts = new Map();      // 'house/part/wall' of the walls with an open door in them: (facade, low) => its openings
+        this.bare = new Set();         // those that get no eaves, cables or pipes of their own
         this.handmade = new Set();     // 'house/part/wall' of the walls that a module of their own finishes, from a photo
         for (const w of [...data.walls, ...(data.hedges || [])]) {
             const p = toPoints(w);
