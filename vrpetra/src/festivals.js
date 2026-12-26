@@ -1,5 +1,7 @@
 // The festivals and traditions of Petra through the year: a sheet that starts with the one that comes next. The days are
 // worked out from the custom of each festival, so the list never runs out. In the language of the guided tours.
+import { Life } from './life.js';
+
 const $ = id => document.getElementById(id);
 const DAY = 864e5, HOURS = 'Europe/Madrid';
 
@@ -34,7 +36,8 @@ export class Festivals {
     constructor(app, base) {
         this.app = app;
         this.open = false;
-        fetch(`${base}festivals.json`).then(r => r.json()).then(data => this.build(data)).catch(e => console.warn('no festivals', e));
+        this.tab = 'feasts';
+        Promise.all(['festivals', 'life'].map(f => fetch(`${base}${f}.json`).then(r => r.json()))).then(([data, life]) => { this.life = new Life(life, base); this.build(data); }).catch(e => console.warn('no festivals', e));
     }
 
     build(data) {
@@ -44,11 +47,21 @@ export class Festivals {
         $('f-close').onclick = $('f-cross').onclick = () => { this.show(false); this.app.lock(); };
         $('f-langs').onclick = e => { const l = e.target.closest('button')?.dataset.lang; if (l) this.app.tours.setLang(l); };
         $('f-list').onclick = e => { const id = e.target.closest('button')?.dataset.id; if (id) this.go(data.festivals.find(f => f.id === id)); };
+        $('f-tabs').onclick = e => { const t = e.target.closest('button')?.dataset.tab; if (t) { this.tab = t; this.turn(); $('festivals').scrollTop = 0; } };
+        $('l-list').onclick = e => { const i = e.target.closest('button')?.dataset.item; if (i !== undefined) this.go(this.life.item(+i)); };
         $('f-year').onclick = e => {
             const m = e.target.closest('button')?.dataset.month, item = m && $('f-list').querySelector(`[data-month="${m}"]`);
             if (item) $('festivals').scrollTo({ top: item.offsetTop - $('f-year').offsetHeight - 8, behavior: 'smooth' });
         };
+        this.turn();
         this.words();
+    }
+
+    // The festivals or the traditional life
+    turn() {
+        for (const b of $('f-tabs').children) { b.classList.toggle('on', b.dataset.tab === this.tab); b.setAttribute('aria-selected', b.dataset.tab === this.tab); }
+        $('f-feasts').hidden = this.tab !== 'feasts';
+        $('f-life').hidden = this.tab !== 'life';
     }
 
     word(k) { return this.data.words[k][this.lang]; }
@@ -64,6 +77,9 @@ export class Festivals {
         $('festivals').lang = lang;
         $('b-fest').querySelector('span').textContent = this.word('title');
         $('f-title').textContent = this.word('head');
+        $('f-tabs').children[0].textContent = this.word('feasts');
+        this.life.words(lang);
+        $('f-tabs').children[1].textContent = this.life.word('tab');
         $('f-close').textContent = this.word('close');
         $('f-cross').setAttribute('aria-label', this.word('close'));
         $('f-note').firstChild.textContent = `${this.word('note')} `;
@@ -103,7 +119,8 @@ export class Festivals {
         const { app } = this;
         this.show(false);
         app.tours.end(false);
-        if (f.at) { const [x, z] = f.at, [a, b] = f.look; app.moveTo(...app.world.freeSpot(x, z), Math.atan2(x - a, z - b)); } else app.goTo(f.place);
+        const shop = f.shop && app.shops.list.find(s => s.name === f.shop);
+        if (shop) app.shops.visit(shop); else if (f.at) { const [x, z] = f.at, [a, b] = f.look; app.moveTo(...app.world.freeSpot(x, z), Math.atan2(x - a, z - b)); } else app.goTo(f.place);
         app.toast(f.name[this.lang], 2600);
         app.lock();
     }

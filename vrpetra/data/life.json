@@ -1,0 +1,413 @@
+{
+ "words": {
+  "tab": {
+   "en": "Traditional life",
+   "de": "Leben früher",
+   "es": "Vida tradicional",
+   "ca": "Vida tradicional"
+  },
+  "photo": {
+   "en": "Photo",
+   "de": "Foto",
+   "es": "Foto",
+   "ca": "Foto"
+  },
+  "cut": {
+   "en": "edited",
+   "de": "bearbeitet",
+   "es": "modificada",
+   "ca": "modificada"
+  },
+  "drawing": {
+   "en": "Drawing of the pattern",
+   "de": "Zeichnung des Musters",
+   "es": "Dibujo del motivo",
+   "ca": "Dibuix del motiu"
+  },
+  "model": {
+   "en": "Seen in this model",
+   "de": "Aus diesem Modell",
+   "es": "Vista de esta maqueta",
+   "ca": "Vista d'aquesta maqueta"
+  },
+  "go": {
+   "en": "See it in Petra",
+   "de": "In Petra ansehen",
+   "es": "Verlo en Petra",
+   "ca": "Veure-ho a Petra"
+  }
+ },
+ "parts": [
+  {
+   "id": "farm",
+   "name": {
+    "en": "Farming",
+    "de": "Landwirtschaft",
+    "es": "El campo",
+    "ca": "El camp"
+   },
+   "intro": {
+    "en": "For centuries most families in Petra lived from dry farming: wheat, vines, figs and almonds, with only the rain to water them.",
+    "de": "Jahrhundertelang lebten die meisten Familien in Petra vom Trockenfeldbau: Weizen, Wein, Feigen und Mandeln, nur vom Regen bewässert.",
+    "es": "Durante siglos la mayoría de las familias de Petra vivió del secano: trigo, viña, higueras y almendros, sin más agua que la lluvia.",
+    "ca": "Durant segles la majoria de famílies de Petra va viure del secà: blat, vinya, figueres i ametllers, sense més aigua que la pluja."
+   },
+   "items": [
+    {
+     "pic": "wheat",
+     "credit": {
+      "by": "Rotget",
+      "licence": "CC BY-SA 4.0",
+      "file": "Blat al Pla de Mallorca.JPG",
+      "cut": true
+     },
+     "name": {
+      "en": "Threshing the wheat",
+      "de": "Das Dreschen",
+      "es": "La trilla",
+      "ca": "Batre el blat"
+     },
+     "text": {
+      "en": "After the harvest the wheat went to the era, a round threshing floor. Mules walked over it in circles to free the grain, and the wind carried the straw away. The biggest floors are said to have used 28 animals in seven rings. At Santa Praxedis in 2026 Petra showed how it was done.",
+      "de": "Nach der Ernte kam der Weizen auf die era, einen runden Dreschplatz. Maultiere liefen darauf im Kreis und lösten das Korn, der Wind trug das Stroh fort. Auf den größten Plätzen sollen 28 Tiere in sieben Ringen gegangen sein. Bei Santa Praxedis 2026 wurde in Petra gezeigt, wie das ging.",
+      "es": "Después de la siega el trigo iba a la era, un suelo redondo. Las mulas daban vueltas encima para soltar el grano y el viento se llevaba la paja. Se cuenta que en las eras más grandes trabajaban 28 animales en siete ruedos. En las fiestas de Santa Praxedis de 2026 se enseñó cómo se hacía.",
+      "ca": "Després de segar, el blat anava a l'era, un sòl rodó. Les mules hi feien voltes per amollar el gra i el vent s'enduia la palla. Es conta que a les eres més grosses hi feien feina 28 animals en set rotlos. A les festes de Santa Praxedis de 2026 es va mostrar com es feia."
+     }
+    },
+    {
+     "pic": "mill",
+     "own": "model",
+     "at": [
+      318,
+      80
+     ],
+     "look": [
+      303,
+      73
+     ],
+     "name": {
+      "en": "The windmills of Petra",
+      "de": "Die Windmühlen von Petra",
+      "es": "Los molinos de Petra",
+      "ca": "Els molins de Petra"
+     },
+     "text": {
+      "en": "Petra had 19 flour mills and 12 of the towers still stand, without their sails. Some became homes, others were used for doves or hens.",
+      "de": "Petra hatte 19 Getreidemühlen, zwölf Türme stehen noch, ohne Flügel. Manche wurden zu Wohnungen, andere zu Tauben- oder Hühnerställen.",
+      "es": "Petra tuvo 19 molinos de harina y 12 torres siguen en pie, sin aspas. Algunas son hoy viviendas; otras sirvieron de palomar o gallinero.",
+      "ca": "Petra va tenir 19 molins fariners i 12 torres encara estan dretes, sense antenes. Algunes són habitatges; d'altres han servit de colomer o galliner."
+     }
+    },
+    {
+     "pic": "almond",
+     "credit": {
+      "by": "Rotget",
+      "licence": "CC BY-SA 4.0",
+      "file": "Ametlers florits a Mallorca.JPG",
+      "cut": true
+     },
+     "shop": "Es Celler de Petra",
+     "name": {
+      "en": "From vines to almonds",
+      "de": "Vom Wein zur Mandel",
+      "es": "De la viña al almendro",
+      "ca": "De la vinya a l'ametller"
+     },
+     "text": {
+      "en": "In 1891 a tiny insect, the phylloxera, reached Mallorca and ate the roots of the vines. Of about 30,000 hectares fewer than 3,000 were left in 1907. Farmers planted almonds instead, and their blossom still whitens the plain in winter. In Petra you can eat in a wine cellar of the 19th century, Es Celler.",
+      "de": "1891 erreichte ein winziges Insekt, die Reblaus, Mallorca und fraß die Wurzeln der Reben. Von rund 30.000 Hektar waren 1907 keine 3.000 mehr übrig. Die Bauern pflanzten Mandelbäume, deren Blüte die Ebene im Winter noch heute weiß färbt. In Petra kann man in einem Weinkeller des 19. Jahrhunderts essen, Es Celler.",
+      "es": "En 1891 llegó a Mallorca un insecto diminuto, la filoxera, que se comía las raíces de la viña. De unas 30.000 hectáreas quedaban menos de 3.000 en 1907. Los payeses plantaron almendros, y su flor aún blanquea el llano en invierno. En Petra se puede comer en una bodega del siglo XIX, Es Celler.",
+      "ca": "El 1891 va arribar a Mallorca un insecte diminut, la fil·loxera, que es menjava les arrels de la vinya. D'unes 30.000 hectàrees en quedaven menys de 3.000 el 1907. Els pagesos sembraren ametllers, i la seva flor encara emblanquina el pla a l'hivern. A Petra es pot menjar dins un celler del segle XIX, Es Celler."
+     }
+    }
+   ]
+  },
+  {
+   "id": "craft",
+   "name": {
+    "en": "Crafts",
+    "de": "Handwerk",
+    "es": "Artesanía",
+    "ca": "Oficis"
+   },
+   "intro": {
+    "en": "Things of every day were made on the island, from what grew or lay there.",
+    "de": "Die Dinge des Alltags entstanden auf der Insel, aus dem, was hier wuchs oder lag.",
+    "es": "Las cosas de cada día se hacían en la isla, con lo que crecía o había en ella.",
+    "ca": "Les coses de cada dia es feien a l'illa, amb el que hi creixia o s'hi trobava."
+   },
+   "items": [
+    {
+     "pic": "llengues",
+     "own": "drawing",
+     "name": {
+      "en": "Cloth of tongues",
+      "de": "Zungenstoff",
+      "es": "Tela de lenguas",
+      "ca": "Roba de llengües"
+     },
+     "text": {
+      "en": "The threads are dyed before they are woven, so the edges of the pattern flicker like tongues of flame. The technique, called ikat, is documented in Mallorca since the 18th century. Three workshops still weave it, and in 2026 the island council declared it protected heritage.",
+      "de": "Die Fäden werden vor dem Weben gefärbt, deshalb flackern die Ränder des Musters wie Flammenzungen. Diese Technik, Ikat genannt, ist auf Mallorca seit dem 18. Jahrhundert belegt. Drei Werkstätten weben den Stoff noch, und 2026 stellte ihn der Inselrat unter Schutz.",
+      "es": "Los hilos se tiñen antes de tejerlos, y por eso los bordes del dibujo parecen lenguas de fuego. La técnica, llamada ikat, está documentada en Mallorca desde el siglo XVIII. Tres talleres la tejen todavía, y en 2026 el Consell de Mallorca la declaró patrimonio protegido.",
+      "ca": "Els fils es tenyeixen abans de teixir-los, i per això les vores del dibuix semblen llengües de foc. La tècnica, anomenada ikat, està documentada a Mallorca des del segle XVIII. Tres tallers encara en teixeixen, i el 2026 el Consell de Mallorca la va declarar patrimoni protegit."
+     }
+    },
+    {
+     "pic": "llata",
+     "own": "drawing",
+     "name": {
+      "en": "Llata, plaited palm",
+      "de": "Llata, geflochtene Palme",
+      "es": "Llata, palma trenzada",
+      "ca": "Obra de llata"
+     },
+     "text": {
+      "en": "Leaves of the dwarf palm were dried, whitened, plaited and sewn into baskets, hats and brooms for the fields and the sea. Most of the workers were women, above all in Capdepera and Artà, and it brought them a little money of their own.",
+      "de": "Blätter der Zwergpalme wurden getrocknet, gebleicht, geflochten und zu Körben, Hüten und Besen für Feld und Meer vernäht. Die Arbeit machten meist Frauen, vor allem in Capdepera und Artà, und sie brachte ihnen etwas eigenes Geld.",
+      "es": "Las hojas del palmito se secaban, se blanqueaban, se trenzaban y se cosían para hacer cestos, sombreros y escobas para el campo y el mar. Lo hacían sobre todo mujeres, en especial en Capdepera y Artà, y les daba un dinero propio.",
+      "ca": "Les fulles del garballó s'eixugaven, s'emblanquien, es trenaven i es cosien per fer senalles, capells i graneres per al camp i la mar. Ho feien sobretot dones, en especial a Capdepera i Artà, i els donava uns doblers propis."
+     }
+    },
+    {
+     "pic": "siurell",
+     "credit": {
+      "by": "Aratxa H. Etxeverría",
+      "licence": "CC BY-SA 3.0",
+      "file": "Siurells (Islas Baleares).JPG",
+      "cut": true
+     },
+     "name": {
+      "en": "Siurells",
+      "de": "Siurells",
+      "es": "Siurells",
+      "ca": "Siurells"
+     },
+     "text": {
+      "en": "Little clay figures, whitewashed and painted with strokes of red and green. Each one hides a whistle. Shepherds are said to have used them to call their animals.",
+      "de": "Kleine Tonfiguren, weiß gekalkt und mit roten und grünen Strichen bemalt. In jeder steckt eine Pfeife. Hirten sollen damit ihre Tiere gerufen haben.",
+      "es": "Figuritas de barro, encaladas y pintadas con trazos rojos y verdes. Cada una esconde un silbato. Se cuenta que los pastores las usaban para llamar al ganado.",
+      "ca": "Figuretes de fang, emblanquinades i pintades amb traços vermells i verds. Cada una amaga un xiulet. Es conta que els pastors les empraven per cridar el bestiar."
+     }
+    }
+   ]
+  },
+  {
+   "id": "dress",
+   "name": {
+    "en": "Clothing",
+    "de": "Kleidung",
+    "es": "Vestido",
+    "ca": "Vestit"
+   },
+   "intro": {
+    "en": "What farmers once wore is now the dress of festivals and dances. In Petra you can see it at the parade for Juníper Serra in September.",
+    "de": "Was die Bauern einst trugen, ist heute die Tracht für Feste und Tänze. In Petra sieht man sie beim Umzug für Juníper Serra im September.",
+    "es": "Lo que un día vistieron los payeses es hoy el traje de las fiestas y los bailes. En Petra se ve en el desfile de Juníper Serra, en septiembre.",
+    "ca": "El que un dia varen vestir els pagesos és avui el vestit de les festes i els balls. A Petra es veu a la desfilada de Juníper Serra, al setembre."
+   },
+   "items": [
+    {
+     "pic": "women",
+     "credit": {
+      "by": "Antoni Salvà",
+      "licence": "CC BY-SA 4.0",
+      "file": "Ball de bot(2).jpg",
+      "cut": true
+     },
+     "name": {
+      "en": "Women: the rebosillo",
+      "de": "Frauen: der rebosillo",
+      "es": "Mujeres: el rebosillo",
+      "ca": "Dones: el rebosillo"
+     },
+     "text": {
+      "en": "The rebosillo, a fine white cloth, frames the face and falls over the shoulders and back. With it go a tight dark bodice, the gipó, with buttons on the sleeves, and a wide skirt, thick in winter and light in summer.",
+      "de": "Der rebosillo, ein feines weißes Tuch, rahmt das Gesicht und fällt über Schultern und Rücken. Dazu kommen ein enges dunkles Mieder, der gipó, mit Knöpfen an den Ärmeln, und ein weiter Rock, dick im Winter und leicht im Sommer.",
+      "es": "El rebosillo, una tela blanca y fina, enmarca la cara y cae sobre los hombros y la espalda. Se lleva con un corpiño oscuro y ajustado, el gipó, con botones en las mangas, y una falda ancha, gruesa en invierno y ligera en verano.",
+      "ca": "El rebosillo, una tela blanca i fina, emmarca la cara i cau damunt les espatles i l'esquena. Es duu amb un gipó fosc i estret, amb botons a les mànigues, i una falda ampla, gruixada a l'hivern i lleugera a l'estiu."
+     }
+    },
+    {
+     "pic": "men",
+     "credit": {
+      "by": "Antoni Salvà",
+      "licence": "CC BY-SA 4.0",
+      "file": "Ball de bot(1).jpg",
+      "cut": true
+     },
+     "name": {
+      "en": "Men: the wide trousers",
+      "de": "Männer: die weiten Hosen",
+      "es": "Hombres: los calzones anchos",
+      "ca": "Homes: els calçons amples"
+     },
+     "text": {
+      "en": "Very wide trousers, tied at the waist and under the knee, a shirt, a waistcoat and a broad sash that also protected the back at work. On the feet, rope-soled espardenyes or leather sandals.",
+      "de": "Sehr weite Hosen, an der Taille und unter dem Knie gebunden, Hemd, Weste und eine breite Schärpe, die bei der Arbeit auch den Rücken schützte. An den Füßen espardenyes mit Seilsohle oder Ledersandalen.",
+      "es": "Calzones muy anchos, atados a la cintura y bajo la rodilla, camisa, chaleco y una faja ancha que también protegía la espalda en el trabajo. En los pies, alpargatas o abarcas.",
+      "ca": "Calçons molt amples, fermats a la cintura i davall el genoll, camisa, guardapits i una faixa ampla que també protegia l'esquena a la feina. Als peus, espardenyes o avarques."
+     }
+    }
+   ]
+  },
+  {
+   "id": "food",
+   "name": {
+    "en": "Food",
+    "de": "Essen",
+    "es": "Cocina",
+    "ca": "Cuina"
+   },
+   "intro": {
+    "en": "A kitchen of bread, vegetables and pork, where nothing was thrown away.",
+    "de": "Eine Küche aus Brot, Gemüse und Schweinefleisch, in der nichts weggeworfen wurde.",
+    "es": "Una cocina de pan, verdura y cerdo en la que no se tiraba nada.",
+    "ca": "Una cuina de pa, verdura i porc on no es tudava res."
+   },
+   "items": [
+    {
+     "pic": "sopes",
+     "credit": {
+      "by": "Cristianrodenas",
+      "licence": "CC BY-SA 3.0",
+      "file": "Sopes.JPG",
+      "cut": true
+     },
+     "name": {
+      "en": "Sopes mallorquines",
+      "de": "Sopes mallorquines",
+      "es": "Sopes mallorquines",
+      "ca": "Sopes mallorquines"
+     },
+     "text": {
+      "en": "They are called soups, but you eat them with a fork. Thin slices of old brown bread soak up a stew of cabbage and whatever the garden gives, in a clay dish called a greixonera.",
+      "de": "Sie heißen Suppen, aber man isst sie mit der Gabel. Dünne Scheiben von altem dunklem Brot saugen einen Eintopf aus Kohl und Gartengemüse auf, in einer Tonschale namens greixonera.",
+      "es": "Se llaman sopas, pero se comen con tenedor. Unas rebanadas finas de pan moreno seco absorben un guiso de col y de lo que dé el huerto, en una cazuela de barro llamada greixonera.",
+      "ca": "Es diuen sopes, però es mengen amb forqueta. Unes llesques primes de pa moreno eixut xuclen un guisat de col i del que doni l'hort, dins una greixonera de fang."
+     }
+    },
+    {
+     "pic": "camaiot",
+     "credit": {
+      "by": "Tamorlan",
+      "licence": "CC BY-SA 3.0",
+      "file": "Camaiot - Mallorca.JPG",
+      "cut": true
+     },
+     "name": {
+      "en": "The matances",
+      "de": "Die matances",
+      "es": "Las matanzas",
+      "ca": "Les matances"
+     },
+     "text": {
+      "en": "On a cold day the family killed the pig it had fattened for a year, and friends and neighbours came to help. They made sobrassada, a soft sausage red with paprika, and camaiot and botifarrons for the rest of the year. The day ended with a big meal, songs and verses.",
+      "de": "An einem kalten Tag schlachtete die Familie das Schwein, das sie ein Jahr lang gemästet hatte, und Freunde und Nachbarn halfen. Es gab sobrassada, eine weiche, von Paprika rote Wurst, dazu camaiot und botifarrons für das ganze Jahr. Der Tag endete mit großem Essen, Liedern und Versen.",
+      "es": "Un día de frío la familia mataba el cerdo que había engordado durante un año, y amigos y vecinos venían a ayudar. Hacían sobrasada, blanda y roja de pimentón, y camaiot y botifarrons para el resto del año. El día acababa con una gran comida, canciones y versos.",
+      "ca": "Un dia de fred la família matava el porc que havia engreixat durant un any, i amics i veïnats venien a ajudar. Feien sobrassada, vermella de pebre bord, i camaiot i botifarrons per a la resta de l'any. El dia acabava amb un bon dinar, cançons i gloses."
+     }
+    },
+    {
+     "pic": "ensaimada",
+     "credit": {
+      "by": "Popo le Chien",
+      "licence": "CC0",
+      "file": "Ensaïmada.jpg",
+      "cut": true
+     },
+     "shop": "Can Jaume d'es Forn",
+     "name": {
+      "en": "Ensaïmada",
+      "de": "Ensaïmada",
+      "es": "Ensaimada",
+      "ca": "Ensaïmada"
+     },
+     "text": {
+      "en": "A light spiral of dough, written about since the 17th century. Its name comes from saïm, the pork lard that is spread over it before it is rolled up. Can Jaume d'es Forn bakes them in Petra.",
+      "de": "Eine lockere Teigschnecke, seit dem 17. Jahrhundert schriftlich belegt. Der Name kommt von saïm, dem Schweineschmalz, mit dem der Teig vor dem Aufrollen bestrichen wird. In Petra backt sie Can Jaume d'es Forn.",
+      "es": "Una espiral ligera de masa, documentada desde el siglo XVII. Su nombre viene de saïm, la manteca de cerdo que se extiende antes de enrollarla. En Petra las hace Can Jaume d'es Forn.",
+      "ca": "Una espiral lleugera de pasta, documentada des del segle XVII. El nom li ve del saïm que s'hi estén abans d'enrotllar-la. A Petra en fa Can Jaume d'es Forn."
+     }
+    }
+   ]
+  },
+  {
+   "id": "home",
+   "name": {
+    "en": "Everyday life",
+    "de": "Alltag",
+    "es": "Vida diaria",
+    "ca": "Vida diària"
+   },
+   "intro": {
+    "en": "Work, animals and family shared the same roof.",
+    "de": "Arbeit, Tiere und Familie lebten unter einem Dach.",
+    "es": "El trabajo, los animales y la familia compartían techo.",
+    "ca": "La feina, els animals i la família compartien sostre."
+   },
+   "items": [
+    {
+     "pic": "house",
+     "own": "model",
+     "place": 9,
+     "name": {
+      "en": "The house of a farming family",
+      "de": "Das Haus einer Bauernfamilie",
+      "es": "La casa de una familia payesa",
+      "ca": "La casa d'una família pagesa"
+     },
+     "text": {
+      "en": "The mule came home through the front door. A path of pebbles, where its hooves did not slip, crosses the hall to the stable at the back, with the straw kept in the loft above. Beside it is the kitchen with its open hearth. You can walk through the house where Juníper Serra grew up.",
+      "de": "Das Maultier kam durch die Haustür heim. Ein Weg aus Kieselsteinen, auf dem seine Hufe nicht rutschten, führt durch die Diele zum Stall, darüber lag das Stroh. Daneben ist die Küche mit offenem Herd. Du kannst durch das Haus gehen, in dem Juníper Serra aufwuchs.",
+      "es": "La mula entraba en casa por la puerta principal. Un camino de guijarros, para que no resbalaran las pezuñas, cruza la entrada hasta el establo del fondo, con la paja guardada en el altillo. Al lado está la cocina, con su hogar. Puedes recorrer la casa donde creció Juníper Serra.",
+      "ca": "La mula entrava a casa pel portal major. Un camí de còdols, perquè no li relliscassin les potes, travessa l'entrada fins a l'estable del fons, amb la palla guardada damunt. Al costat hi ha la cuina, amb la foganya. Pots recórrer la casa on va créixer Juníper Serra."
+     }
+    },
+    {
+     "pic": "tools",
+     "credit": {
+      "by": "Rafael Ortega Díaz",
+      "licence": "CC BY-SA 4.0",
+      "file": "HerramientasLabrado-SaGranja-Mallorca.jpg",
+      "cut": true
+     },
+     "name": {
+      "en": "Songs for every task",
+      "de": "Lieder für jede Arbeit",
+      "es": "Una canción para cada tarea",
+      "ca": "Una tonada per a cada feina"
+     },
+     "text": {
+      "en": "Ploughing, reaping, threshing and picking figs each had their own tune. The singing set the pace, and old farmers swore that the mules threshed worse without it. The calls were part of the song: \"arri, arri!\"",
+      "de": "Pflügen, Mähen, Dreschen und Feigenpflücken hatten jeweils ihre eigene Melodie. Der Gesang gab den Takt vor, und alte Bauern schworen, dass die Maultiere ohne ihn schlechter droschen. Die Rufe gehörten zum Lied: „Arri, arri!“",
+      "es": "Arar, segar, trillar y coger higos tenían cada uno su tonada. El canto marcaba el ritmo, y los viejos payeses aseguraban que sin él las mulas trillaban peor. Los gritos eran parte de la canción: «¡Arri, arri!»",
+      "ca": "Llaurar, segar, batre i collir figues tenien cada una la seva tonada. El cant marcava el ritme, i els pagesos vells asseguraven que sense ell les mules batien pitjor. Els crits formaven part de la cançó: «Arri, arri!»"
+     }
+    },
+    {
+     "pic": "dance",
+     "credit": {
+      "by": "Antoni Salvà",
+      "licence": "CC BY-SA 4.0",
+      "file": "Ball de bot(2).jpg",
+      "cut": true
+     },
+     "place": 1,
+     "name": {
+      "en": "Ball de bot",
+      "de": "Ball de bot",
+      "es": "Ball de bot",
+      "ca": "Ball de bot"
+     },
+     "text": {
+      "en": "The dance of the squares: boleros, jotas and mateixes to pipes and drums. Couples join in as they like, in costume or in jeans. Petra dances on the 21st of July, the day of Santa Praxedis.",
+      "de": "Der Tanz der Dorfplätze: Boleros, Jotas und Mateixes zu Dudelsack und Trommel. Wer will, tanzt mit, in Tracht oder in Jeans. Petra tanzt am 21. Juli, dem Tag der Santa Praxedis.",
+      "es": "El baile de las plazas: boleros, jotas y mateixes al son de xeremies y tambores. Se suma quien quiere, con traje o con vaqueros. Petra baila el 21 de julio, día de Santa Praxedis.",
+      "ca": "El ball de les places: boleros, jotes i mateixes al so de xeremies i tamborins. S'hi afegeix qui vol, amb vestit de pagès o amb texans. Petra balla el 21 de juliol, dia de Santa Praxedis."
+     }
+    }
+   ]
+  }
+ ]
+}

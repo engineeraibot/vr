@@ -159,6 +159,22 @@
         #f-list p { margin: 4px 0 0; }
         #f-list .when { color: #6d5a44; font-size: 14px; }
         #f-list li button { margin-top: 9px; background: var(--green); color: #fff; font-weight: 600; }
+        #f-tabs { display: grid; grid-template-columns: 1fr 1fr; margin: 0 -22px; border-bottom: 2px solid var(--clay); }
+        #f-tabs button { padding: 11px 6px; border-radius: 0; background: none; font: 600 17px/1.2 Georgia, serif; }
+        #f-tabs button.on { background: var(--clay); color: #fff; }
+        #l-parts { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 5px; margin: 0 -22px; padding: 8px 22px; background: var(--paper); border-bottom: 1px solid #e2d3b2; }
+        #l-parts button { padding: 7px 11px; }
+        #l-parts button.on { background: var(--green); color: #fff; font-weight: 600; }
+        #festivals #l-intro { margin: 14px 0 16px; font: 17px/1.45 Georgia, serif; }
+        #l-list { margin: 0; padding: 0; list-style: none; }
+        #l-list li { padding-bottom: 24px; }
+        #l-list figure { margin: 0 0 10px; }
+        #l-list img { display: block; width: 100%; height: auto; border-radius: 10px; background: #f0e3c4; }
+        #l-list figcaption { margin-top: 3px; font-size: 12px; color: #6d5a44; }
+        #l-list figcaption a { color: inherit; }
+        #l-list h3 { margin: 0; font: 600 21px/1.25 Georgia, serif; }
+        #l-list p { margin: 4px 0 0; }
+        #l-list li button { margin-top: 10px; background: var(--green); color: #fff; font-weight: 600; }
         #f-note { font-size: 13px; color: #6d5a44; }
         #f-note a { color: var(--green); }
         #t-list { display: grid; gap: 7px; }
@@ -213,9 +229,17 @@
         <button id="f-cross">✕</button>
         <h2 id="f-title"></h2>
         <div id="f-langs"></div>
+        <div id="f-tabs" role="tablist"><button role="tab" data-tab="feasts"></button><button role="tab" data-tab="life"></button></div>
+        <div id="f-feasts" role="tabpanel">
         <div id="f-year"></div>
         <ul id="f-list"></ul>
         <p id="f-note">&nbsp;<a href="https://ajpetra.net/" target="_blank" rel="noopener">ajpetra.net</a></p>
+        </div>
+        <div id="f-life" role="tabpanel" hidden>
+            <div id="l-parts"></div>
+            <p id="l-intro"></p>
+            <ul id="l-list"></ul>
+        </div>
         <button id="f-close"></button>
     </section>
     <section id="guide" aria-label="Guided tour" hidden>
@@ -300,7 +324,7 @@
             <li><kbd>M</kbd> map, click it to go there</li>
             <li><kbd>F</kbd> fly, <kbd>Space</kbd> up, <kbd>C</kbd> down, wheel for speed</li>
             <li><kbd>E</kbd> edit houses, <kbd>G</kbd> real or guessed, <kbd>T</kbd> time of day</li>
-            <li><kbd>K</kbd> festivals and traditions through the year</li>
+            <li><kbd>K</kbd> festivals through the year and traditional life</li>
             <li><kbd>V</kbd> guided tours with the mayor, <kbd>P</kbd> play a film in the theatre</li>
         </ul>
         <div id="phoneBox" hidden>

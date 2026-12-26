@@ -1,7 +1,8 @@
 {
 "words": {
- "title": { "en": "Festivals", "de": "Feste", "es": "Fiestas", "ca": "Festes" },
- "head": { "en": "Festivals and traditions", "de": "Feste und Bräuche", "es": "Fiestas y tradiciones", "ca": "Festes i tradicions" },
+ "title": { "en": "Traditions", "de": "Bräuche", "es": "Tradiciones", "ca": "Tradicions" },
+ "feasts": { "en": "Festivals", "de": "Feste", "es": "Fiestas", "ca": "Festes" },
+ "head": { "en": "Traditions of Petra", "de": "Bräuche in Petra", "es": "Tradiciones de Petra", "ca": "Tradicions de Petra" },
  "note": { "en": "The day follows the custom of each festival. Programmes can change, so check with the town council before you travel:", "de": "Die Tage folgen dem Brauch jedes Festes. Das Programm kann sich ändern, deshalb vor der Reise bei der Gemeinde nachsehen:", "es": "El día sigue la costumbre de cada fiesta. El programa puede cambiar, así que consulta el Ayuntamiento antes de venir:", "ca": "El dia segueix el costum de cada festa. El programa pot canviar, així que consulta l'Ajuntament abans de venir:" },
  "next": { "en": "Next festival", "de": "Nächstes Fest", "es": "Próxima fiesta", "ca": "Pròxima festa" },
  "about": { "en": "Usual date, not confirmed", "de": "Üblicher Termin, nicht bestätigt", "es": "Fecha habitual, sin confirmar", "ca": "Data habitual, sense confirmar" },
