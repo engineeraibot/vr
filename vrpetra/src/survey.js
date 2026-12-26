@@ -2,6 +2,7 @@
 // guessed, stand where you are, and take photos of the houses that are wrong. The photos stay on the phone, in the
 // storage of the browser, until they are packed into a zip file to send.
 import * as THREE from 'three';
+import { onLanguage, t } from './lang.js';
 import { zip } from './zip.js';
 
 const LAT0 = 39.6143884, LON0 = 3.1121998;      // the monument, as in tools/build_data.py
@@ -71,6 +72,7 @@ export class Survey {
         this.photos = [];
         this.gps = null;
         this.follow = false;
+        onLanguage(() => { this.changed(); if (this.view === 'send') this.list(); else if (this.view) this.show(); });
         this.ready = this.store.all().then(list => { this.fixes = list; this.changed(); }).catch(() => {});
 
         $('s-real').onclick = () => this.tint();
@@ -89,7 +91,7 @@ export class Survey {
         $('fx-note').oninput = () => this.draft();
         $('fx-list').onclick = e => {
             const id = e.target.closest('button')?.dataset.id;
-            if (id && confirm('Delete this correction from the phone?')) this.store.remove(id).then(() => this.reload());
+            if (id && confirm(t('Delete this correction from the phone?'))) this.store.remove(id).then(() => this.reload());
         };
         $('fx-photos').onclick = e => {
             const i = e.target.closest('button')?.dataset.i;
@@ -174,13 +176,13 @@ export class Survey {
     // ------------------------------------------------------------ where you are
     locate() {
         const app = this.app;
-        if (!navigator.geolocation || !isSecureContext) return app.toast('This browser gives no position on this page', 4000);
+        if (!navigator.geolocation || !isSecureContext) return app.toast(t('This browser gives no position on this page'), 4000);
         this.compass();
         this.follow = true;
         this.placed = false;
         $('s-gps').classList.add('on');
         if (this.gps && Date.now() - this.gps.time < 8000) return this.place();
-        app.toast('Looking for your position…', 6000);
+        app.toast(t('Looking for your position…'), 6000);
         this.watch ??= navigator.geolocation.watchPosition(p => this.found(p), e => this.lost(e), { enableHighAccuracy: true, maximumAge: 2000, timeout: 30000 });
     }
 
@@ -194,13 +196,13 @@ export class Survey {
 
     lost(e) {
         if (e.code !== 1) {                               // no signal: it keeps looking
-            if (this.follow && !this.placed) this.app.toast('No position yet. It works best under the open sky', 6000);
+            if (this.follow && !this.placed) this.app.toast(t('No position yet. It works best under the open sky'), 6000);
             return;
         }
         this.stop();
         navigator.geolocation.clearWatch(this.watch);
         this.watch = undefined;
-        this.app.toast('Allow the location for this page in your browser', 5000);
+        this.app.toast(t('Allow the location for this page in your browser'), 5000);
     }
 
     inside() { return Math.max(Math.abs(this.gps.x), Math.abs(this.gps.z)) < this.app.world.half - 6; }
@@ -211,13 +213,13 @@ export class Survey {
         if (!this.inside()) {
             const d = Math.hypot(x, z);
             this.stop();
-            return app.toast(`You are ${d < 10000 ? (d / 1000).toFixed(1) : Math.round(d / 1000)} km from Petra`, 5000);
+            return app.toast(t('You are {d} km from Petra', { d: d < 10000 ? (d / 1000).toFixed(1) : Math.round(d / 1000) }), 5000);
         }
         this.placed = true;
         this.target = null;
         this.turn = this.north === undefined;             // turn as soon as the compass answers
         app.moveTo(...app.world.freeSpot(x, z), this.north === undefined ? app.yaw : -this.north);
-        app.toast(`You are here, give or take ${accuracy} m`, 4000);
+        app.toast(t('You are here, give or take {m} m', { m: accuracy }), 4000);
     }
 
     // Ends following, for example because a joystick was moved.
@@ -290,10 +292,10 @@ export class Survey {
 
     show() {
         const b = this.house;
-        $('fx-name').textContent = b ? this.street(b) : 'Which house is wrong?';
-        $('fx-info').textContent = b ? `Now: ${this.app.houses.plans.origin(b.id)}. Tap another house to change.` : 'Tap it in the picture. Drag to look around.';
+        $('fx-name').textContent = b ? t(this.street(b)) : t('Which house is wrong?');
+        $('fx-info').textContent = b ? t('Now: {what}. Tap another house to change.', { what: this.app.houses.plans.origin(b.id) }) : t('Tap it in the picture. Drag to look around.');
         $('fx-form').hidden = !b;
-        $('fx-photos').innerHTML = this.photos.map((p, i) => `<span><img src="${p.url}" alt="Photo ${i + 1}"><button data-i="${i}" aria-label="Remove photo ${i + 1}">×</button></span>`).join('');
+        $('fx-photos').innerHTML = this.photos.map((p, i) => `<span><img src="${p.url}" alt="${t('Photo {n}', { n: i + 1 })}"><button data-i="${i}" aria-label="${t('Remove photo {n}', { n: i + 1 })}">×</button></span>`).join('');
     }
 
     draft() {
@@ -312,7 +314,7 @@ export class Survey {
         this.open('fix');
         $('fx-note').value = d.note || '';
         this.choose(b);
-        this.app.toast('The page was reloaded. If you took a photo, add it again', 6000);
+        this.app.toast(t('The page was reloaded. If you took a photo, add it again'), 6000);
     }
 
     async add(files) {
@@ -320,7 +322,7 @@ export class Survey {
             try {
                 const blob = await smaller(f);
                 this.photos.push({ blob, url: URL.createObjectURL(blob) });
-            } catch { this.app.toast('That photo could not be read', 4000); }
+            } catch { this.app.toast(t('That photo could not be read'), 4000); }
         }
         this.show();
     }
@@ -328,7 +330,7 @@ export class Survey {
     async save() {
         const b = this.house, note = $('fx-note').value.trim(), app = this.app;
         if (!b) return;
-        if (!this.photos.length && !note) return app.toast('Add a photo or a note first', 3000);
+        if (!this.photos.length && !note) return app.toast(t('Add a photo or a note first'), 3000);
         const now = new Date(), [lat, lon] = toGps(app.pos.x, app.pos.z), gps = this.gps && now - this.gps.time < 120000 ? this.gps : null;
         const fix = {
             id: now.toISOString().replace(/[:.]/g, '-'), time: now.toISOString(), note,
@@ -337,11 +339,11 @@ export class Survey {
             gps: gps && { lat: gps.lat, lon: gps.lon, accuracy: gps.accuracy },
             photos: this.photos.map(p => p.blob), sent: false,
         };
-        try { await this.store.put(fix); } catch (e) { return app.toast('It could not be saved: ' + (e?.message || 'the phone is full'), 6000); }
+        try { await this.store.put(fix); } catch (e) { return app.toast(t('It could not be saved: {e}', { e: e?.message || t('the phone is full') }), 6000); }
         navigator.storage?.persist?.().catch(() => {});
         this.close();
         await this.reload();
-        app.toast('Saved on this phone', 2500);
+        app.toast(t('Saved on this phone'), 2500);
     }
 
     close() {
@@ -368,7 +370,7 @@ export class Survey {
     changed() {
         const n = this.fixes.filter(f => !f.sent).length;
         $('s-send').hidden = !this.fixes.length;
-        $('s-send').textContent = n ? `Send (${n})` : 'Sent';
+        $('s-send').textContent = n ? t('Send ({n})', { n }) : t('Sent');
         if (this.tinted) this.tint(true);
     }
 
@@ -378,16 +380,16 @@ export class Survey {
         box.replaceChildren(...this.fixes.map(f => {
             const row = document.createElement('li'), text = document.createElement('span'), del = document.createElement('button');
             if (f.photos[0]) { const i = document.createElement('img'); i.src = URL.createObjectURL(f.photos[0]); i.alt = ''; row.append(i); }
-            text.textContent = `${f.house.street}${f.note ? ': ' + f.note : ''}${f.sent ? ' (packed)' : ''}`;
+            text.textContent = `${f.house.street}${f.note ? ': ' + f.note : ''}${f.sent ? t(' (packed)') : ''}`;
             del.textContent = '×';
             del.dataset.id = f.id;
-            del.setAttribute('aria-label', 'Delete');
+            del.setAttribute('aria-label', t('Delete'));
             row.append(text, del);
             return row;
         }));
-        $('fx-count').textContent = left ? `${left} to send. Pack them, then attach the file to your chat with Claude.`
-            : 'All packed. The file is in the downloads of your phone: attach it to your chat with Claude.';
-        $('fx-pack').textContent = left ? 'Pack into one file' : 'Pack again';
+        $('fx-count').textContent = left ? t('{n} to send. Pack them, then attach the file to your chat with Claude.', { n: left })
+            : t('All packed. The file is in the downloads of your phone: attach it to your chat with Claude.');
+        $('fx-pack').textContent = t(left ? 'Pack into one file' : 'Pack again');
         $('fx-pack').hidden = !this.fixes.length;
         $('fx-clear').hidden = !done;
     }
@@ -416,11 +418,11 @@ export class Survey {
         for (const f of todo) await this.store.put({ ...f, sent: some.includes(f) });
         await this.reload();
         const rest = todo.length - some.length;
-        this.app.toast(rest ? `File saved. Press again for the other ${rest}` : 'File saved in your downloads', 5000);
+        this.app.toast(rest ? t('File saved. Press again for the other {n}', { n: rest }) : t('File saved in your downloads'), 5000);
     }
 
     async clear() {
-        if (!confirm('Delete the packed corrections from this phone? Do it only after you have sent the file.')) return;
+        if (!confirm(t('Delete the packed corrections from this phone? Do it only after you have sent the file.'))) return;
         for (const f of this.fixes) if (f.sent) await this.store.remove(f.id);
         await this.reload();
         if (!this.fixes.length) this.close();

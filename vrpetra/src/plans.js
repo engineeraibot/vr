@@ -3,6 +3,7 @@
 //   W window with shutters   w glazed window     n small opening       D wooden door        R shuttered door
 //   P arched wooden door     A arched garage     a arched iron gate    G painted garage     M metal garage
 //   S shop window or glazed door   B balcony with a door   L doors on a long balcony   O open loggia or porch   . wall
+import { t } from './lang.js';
 import { rgb } from './build.js';
 import { PAINT, door as realDoor, opening, pane, paneWidth, terrace } from './openings.js';
 import { rng } from './world.js';
@@ -44,8 +45,11 @@ export class FacadePlans {
     // For the editor: is this house like the real one?
     origin(id) {
         const doubt = this.world.facades.doubtful.find(d => d[0] === id);
-        if (doubt) return 'doubtful photo, not used: ' + doubt[4];
-        return this.world.overrides[id]?.face ? 'modelled from street photos' : this.source.get(id) || 'front invented';
+        if (doubt) {
+            const [a, b] = doubt[4].match(/[\d.]+/g), floors = doubt[4].includes('the photo shows');
+            return t('doubtful photo, not used: ') + t(floors ? 'the photo shows {a} floors, the measured height is {b} m' : 'the doors and windows in the photo need {a} m, the wall is {b} m long', { a, b });
+        }
+        return t(this.world.overrides[id]?.face ? 'modelled from street photos' : this.source.get(id) || 'front invented');
     }
 
     // Wall, shutters and base of a house, or of one part of it.

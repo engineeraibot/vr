@@ -2,10 +2,11 @@
 // the places, with the page every fact comes from. He goes ahead with his chair to each stop, and the visitor is taken there.
 // On the screen the subtitles and buttons are part of the page; in VR they hang in the air, and looking at a line picks it.
 import * as THREE from 'three';
+import { language, onLanguage, setLanguage } from './lang.js';
 import { Mayor } from './mayor.js';
 import { Speaker } from './speaker.js';
 
-const STORE = 'petra-language', NEAR = 7, DWELL = 1.5;
+const NEAR = 7, DWELL = 1.5;
 const $ = id => document.getElementById(id);
 const _p = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion();
 
@@ -100,10 +101,7 @@ export class Tours {
     build(data, base) {
         const { world, scene, camera } = this.app;
         this.data = data;
-        let lang = null;
-        try { lang = localStorage.getItem(STORE); } catch { /* ignore */ }
-        const known = [lang, ...(navigator.languages || [navigator.language])].map(l => (l || '').slice(0, 2)).find(l => data.languages[l]);
-        this.lang = known || 'en';
+        this.lang = language();
         this.speaker = new Speaker(`${base}voice/`);
 
         this.mayor = new Mayor(data.words);
@@ -132,7 +130,8 @@ export class Tours {
         $('g-again').onclick = () => { this.tell(); this.app.lock(); };
         $('g-end').onclick = () => { this.end(); this.app.lock(); };
         $('t-voice').onclick = $('g-voice').onclick = () => this.sound();
-        this.setLang(this.lang);
+        this.words(this.lang);
+        onLanguage(l => this.words(l));
         addEventListener('pagehide', () => this.speaker.stop());
         document.addEventListener('visibilitychange', () => { if (document.hidden) this.speaker.stop(); });
     }
@@ -140,9 +139,10 @@ export class Tours {
     word(k) { return this.data.words[k][this.lang]; }
     get touring() { return !!this.tour; }
 
-    setLang(lang) {
+    setLang(lang) { setLanguage(lang); }
+
+    words(lang) {
         this.lang = lang;
-        try { localStorage.setItem(STORE, lang); } catch { /* ignore */ }
         for (const b of $('t-langs').children) b.classList.toggle('on', b.dataset.lang === lang);
         $('tours').lang = $('guide').lang = lang;
         $('t-title').textContent = this.word('tours');
