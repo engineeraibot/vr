@@ -96,7 +96,7 @@ function board(words) {
     g.fillStyle = '#25382f'; g.fillRect(0, 0, 420, 560); g.strokeStyle = '#7b5230'; g.lineWidth = 26; g.strokeRect(0, 0, 420, 560);
     g.textAlign = 'center'; g.fillStyle = '#f7efdc';
     ['ca', 'es', 'en', 'de'].forEach((l, i) => { g.font = `${i ? 400 : 600} ${i ? 37 : 46}px Georgia, serif`; g.fillText(words.tours[l], 210, 110 + i * 78, 360); });
-    g.fillStyle = '#e4b95a'; g.font = '600 74px Georgia, serif'; g.fillText('1 · 2 · 3', 210, 470);
+    g.fillStyle = '#e4b95a'; g.font = '600 74px Georgia, serif'; g.fillText('1 · 2 · 3 · 4', 210, 470);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
     const sign = new THREE.Group(), face = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.8), new THREE.MeshLambertMaterial({ map: t }));
     face.position.set(0, 0.72, 0.012);

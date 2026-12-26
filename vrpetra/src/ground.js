@@ -210,6 +210,7 @@ export const HOURS = [
     { name: 'Late afternoon', sun: [262, 24], light: '#ffc987', power: 3.6, sky: '#5b8fc4', haze: '#f0d9b4', fill: 1.8 },
 ];
 
+const MIDDLE = new THREE.Vector3(-25, 0, -20);       // middle of the detailed part
 const NEAR = 65, STEP = 22;          // metres around the viewer with sharp shadows, and how far one walks before they are drawn again
 
 export class Sky {
@@ -252,6 +253,7 @@ export class Sky {
         this.sun = lamp(NEAR, phone ? 3072 : 4096, -0.0001, 0.05);
         this.wide = lamp(300, 4096, -0.0006, 0.25);
         this.wide.color.set(0);
+        this.wide.target.position.copy(MIDDLE);
         this.at = new THREE.Vector3(1e6, 0, 0);
         scene.add(this.hemi);
         scene.fog = new THREE.FogExp2(0xffffff, 1 / 24000)          // the mountains 30 km away are pale, the next village is not;
@@ -263,9 +265,7 @@ export class Sky {
         const h = HOURS[this.index];
         const az = h.sun[0] * Math.PI / 180, el = h.sun[1] * Math.PI / 180;
         const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
-        const c = new THREE.Vector3(-25, 0, -20);       // middle of the detailed part
-        this.wide.target.position.copy(c);
-        this.wide.position.copy(c).addScaledVector(dir, 800);
+        this.wide.position.copy(this.wide.target.position).addScaledVector(dir, 800);
         this.dir = dir;
         this.at.x = 1e6;
         this.sun.color.set(h.light);
@@ -287,7 +287,14 @@ export class Sky {
     follow(p) {
         this.dome.position.copy(p);
         if (Math.hypot(p.x - this.at.x, p.z - this.at.z) < STEP) return;
-        this.at.set(p.x, Math.min(p.y, 40), p.z);
+        const away = Math.hypot(p.x, p.z) > 1200;
+        this.at.set(p.x, away ? p.y : Math.min(p.y, 40), p.z);
+        if (away !== this.away) {                       // the wide shadows go along to Bonany
+            this.away = away;
+            this.wide.target.position.copy(away ? p : MIDDLE);
+            this.wide.position.copy(this.wide.target.position).addScaledVector(this.dir, 800);
+            this.wide.shadow.needsUpdate = true;
+        }
         this.sun.target.position.copy(this.at);
         this.sun.position.copy(this.at).addScaledVector(this.dir, 800);
         this.sun.shadow.needsUpdate = this.renderer.shadowMap.needsUpdate = true;

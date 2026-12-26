@@ -15,6 +15,8 @@ import { buildTheatreInside, openTheatre } from './theatre_inside.js';
 import { buildOffices } from './offices.js';
 import { buildTownhall } from './townhall.js';
 import { buildHotel } from './hotel.js';
+import { buildBonany } from './bonany.js';
+import { buildBonanyInside } from './bonany_inside.js';
 import { buildLandmarks } from './landmarks.js';
 import { buildCasino } from './casino.js';
 import { buildRailway } from './railway.js';
@@ -93,7 +95,15 @@ class App {
         this.scene.add(buildGround(world, tex, aerial, m => shaded(m, open, world)), this.houses.group, church, convent, buildOffices(world, this.materials), buildTownhall(world, this.materials), buildHotel(world, this.materials), buildLandmarks(world, this.materials), buildCasino(world, this.materials), buildSerra(world, this.materials), buildRailway(world, this.materials),
             buildSchool(world, this.materials), buildSchoolyards(world, this.materials), buildEnclosures(world, this.materials), buildFronts(world, this.houses, this.materials), buildProps(world, this.materials, tex));
 
-        buildAround(world, tex, './data/', this.isPhone).then(g => this.scene.add(g)).catch(e => console.warn('no surroundings', e));
+        const plain = this.scene.children.slice();
+        this.bonany = buildBonany(world, this.materials);
+        this.scene.add(this.bonany);
+        const seen = [this.houses.group, church, convent, ...this.rooms.flatMap(g => [g, g.userData.far])];       // from the hill of Bonany
+        this.small = plain.slice(plain.indexOf(this.houses.group) + 1).filter(o => !seen.includes(o));
+        const hall = buildBonanyInside(world, this.bonany.userData.front, this.materials);
+        this.rooms.push(hall);
+        this.scene.add(hall.userData.far);
+        buildAround(world, tex, './data/', this.isPhone).then(g => { this.scene.add(g); this.small.wood = g.getObjectByName('wood'); this.away = null; }).catch(e => console.warn('no surroundings', e));
         this.trees = this.scene.getObjectsByProperty('name', 'trees');
         this.motion = new BodyMotion();
         this.phoneHead = new PhoneHead();
@@ -174,9 +184,13 @@ class App {
         const small = $('minimap');
         small.onclick = e => {
             if (!this.bigMap) { this.toggleMap(true); return; }
-            const b = small.getBoundingClientRect(), H = this.world.half;
-            const [x, z] = this.world.freeSpot((e.clientX - b.left) / b.width * 2 * H - H, (e.clientY - b.top) / b.height * 2 * H - H);
-            this.moveTo(x, z, this.yaw);
+            const b = small.getBoundingClientRect(), u = (e.clientX - b.left) / b.width, v = (e.clientY - b.top) / b.height;
+            const pin = this.pins().find(p => Math.hypot(p.u - u, p.v - v) < 0.025), { cx, cz, half, site } = this.mapped();
+            if (pin) this.goTo(pin.i);
+            else {
+                const at = [cx + (2 * u - 1) * half, cz + (2 * v - 1) * half], [x, z] = site ? site.spot(...at) : this.world.freeSpot(...at);
+                this.moveTo(x, z, this.yaw);
+            }
             this.toggleMap(false);
         };
         for (const [id, f] of [['b-map', () => this.toggleMap()], ['b-fly', () => this.toggleFly()], ['b-light', () => this.nextLight()], ['b-edit', () => this.editor.toggle()], ['b-help', () => this.showTitle(true)]]) {
@@ -304,8 +318,9 @@ class App {
     fromHash() {
         const m = location.hash.slice(1).split(',').map(Number);
         if (m.length < 3 || m.some(v => !Number.isFinite(v))) return false;
-        const H = this.world.half;
-        this.moveTo(clamp(m[0], -H, H), clamp(-m[1], -H, H), -m[2] * Math.PI / 180);
+        const p = { x: m[0], z: -m[1] };
+        this.world.keep(p);
+        this.moveTo(p.x, p.z, -m[2] * Math.PI / 180);
         if (m[3] > 0.5) { this.fly = true; this.feet += m[3]; $('b-fly').classList.add('on'); }
         if (Number.isFinite(m[4])) this.pitch = m[4] * Math.PI / 180;
         return true;
@@ -445,9 +460,11 @@ class App {
         this.tours.update(dt, vr);
         this.cinema.update(dt, vr);
         const inside = !this.fly && this.rooms.some(g => g.userData.inside(this.pos.x, this.pos.z));
-        const reach = inside ? 70 : this.isPhone && !this.fly ? 180 : Infinity;      // from the street the houses hide the rest
+        const away = this.world.site.covers(this.pos.x, this.pos.z);
+        const reach = inside ? 70 : this.isPhone && (away || !this.fly) ? 180 : Infinity;      // from the street the houses hide the rest
+        this.showSmall(away);
         this.houses.showNear(_v.set(this.pos.x, this.feet + EYE, this.pos.z), this.isPhone ? 40 : 130, reach);
-        for (const t of this.trees) t.visible = Math.hypot(t.userData.x - this.pos.x, t.userData.z - this.pos.z) < reach + 110;
+        for (const t of this.trees) t.visible = Math.hypot(t.userData.x - this.pos.x, t.userData.z - this.pos.z) < Math.min(1500, reach + 110);
         this.showRooms(this.pos.x, this.pos.z, 5);
         this.sky.follow(this.rig.position.lengthSq() ? this.rig.position : this.camera.position);
 
@@ -455,12 +472,22 @@ class App {
         else this.renderer.render(this.scene, this.camera);
     }
 
+    // From the hill of Bonany only the houses of Petra are drawn, and from Petra only the church on its hill.
+    showSmall(away) {
+        if (away === this.away) return;
+        this.away = away;
+        for (const o of this.small) o.visible = !away;
+        if (this.small.wood) this.small.wood.visible = away;
+        this.bonany.visible = away || !this.isPhone;
+        for (const o of this.bonany.children) o.visible = away || o === this.bonany.userData.front;
+    }
+
     // The inside of a building is drawn only when one is near it. Its light is worked out little by little after loading.
     showRooms(x, z, ms) {
         for (const g of this.rooms) {
             const { room, middle, reach, far } = g.userData;
             g.visible = Math.hypot(x - middle[0], z - middle[1]) < reach;
-            if (far) far.visible = !g.visible;
+            if (far) far.visible = !g.visible && Math.hypot(x - middle[0], z - middle[1]) < 1500;
             if (room.baking && ms) { room.work(ms); ms = 0; }
         }
     }
@@ -503,9 +530,7 @@ class App {
             this.pos.z += this.vel.z * dt / steps;
             if (!this.fly) this.world.collide(this.pos, RADIUS, this.feet);
         }
-        const H = this.world.half - 5;
-        this.pos.x = clamp(this.pos.x, -H, H);
-        this.pos.z = clamp(this.pos.z, -H, H);
+        this.world.keep(this.pos, 5);
         const g = this.world.floor(this.pos.x, this.pos.z, this.feet);
         if (this.fly) this.feet = Math.max(this.feet + this.vel.y * dt, g);
         else this.feet += (g - this.feet) * (1 - Math.exp(-dt * 14));
@@ -551,26 +576,40 @@ class App {
         this.drawMinimap();
     }
 
+    // What the map shows: all of Petra, or the top of the hill of Bonany
+    mapped() {
+        const { site, half } = this.world;
+        return site.covers(this.pos.x, this.pos.z) ? { cx: site.x, cz: site.z, half: site.near, site } : { cx: 0, cz: 0, half };
+    }
+
+    // Numbers of the places on the big map, from 0 to 1 across; the way to the other map is a number at the edge.
+    pins() {
+        const { cx, cz, half, site } = this.mapped(), other = site ? 0 : PLACES.findIndex(p => this.world.site.covers(p.x, p.z)), edge = t => clamp(t, 0.03, 0.97);
+        return PLACES.map((p, i) => ({ i, u: ((p.look[0] - cx) / half + 1) / 2, v: ((p.look[1] - cz) / half + 1) / 2 }))
+            .filter(p => p.i === other || Math.max(Math.abs(p.u - 0.5), Math.abs(p.v - 0.5)) < 0.5).map(p => ({ i: p.i, u: edge(p.u), v: edge(p.v) }));
+    }
+
     drawMinimap() {
-        const c = $('minimap'), g = c.getContext('2d'), M = this.map, H = this.world.half;
+        const c = $('minimap'), g = c.getContext('2d'), M = this.map, H = this.world.half, on = this.mapped();
         const size = Math.round(c.clientWidth * Math.min(devicePixelRatio, 2));
         if (!size) return;
         if (c.width !== size) c.width = c.height = size;
         const k = M.width / (2 * H);
-        const view = this.bigMap ? 2 * H : 190;            // metres across
-        const cx = this.bigMap ? 0 : this.pos.x, cz = this.bigMap ? 0 : this.pos.z;
+        const view = this.bigMap ? 2 * on.half : on.site ? 120 : 190;            // metres across
+        const cx = this.bigMap ? on.cx : this.pos.x, cz = this.bigMap ? on.cz : this.pos.z;
         g.fillStyle = '#c9cfa0';
         g.fillRect(0, 0, size, size);
         const S = size / view;
-        g.drawImage(M, (cx - view / 2 + H) * k, (cz - view / 2 + H) * k, view * k, view * k, 0, 0, size, size);
-        if (this.survey.mapTint) g.drawImage(this.survey.mapTint, (cx - view / 2 + H) * k, (cz - view / 2 + H) * k, view * k, view * k, 0, 0, size, size);
+        if (on.site) on.site.plan(g, x => (x - cx) * S + size / 2, z => (z - cz) * S + size / 2, S);
+        else g.drawImage(M, (cx - view / 2 + H) * k, (cz - view / 2 + H) * k, view * k, view * k, 0, 0, size, size);
+        if (this.survey.mapTint && !on.site) g.drawImage(this.survey.mapTint, (cx - view / 2 + H) * k, (cz - view / 2 + H) * k, view * k, view * k, 0, 0, size, size);
         const X = (this.pos.x - cx) * S + size / 2, Y = (this.pos.z - cz) * S + size / 2;
         if (this.bigMap) {
             g.font = `700 ${size / 48}px system-ui, sans-serif`;
             g.textAlign = 'center';
             g.textBaseline = 'middle';
-            PLACES.forEach((p, i) => {
-                const x = (p.look[0] + H) * S, y = (p.look[1] + H) * S;
+            this.pins().forEach(({ i, u, v }) => {
+                const x = u * size, y = v * size;
                 g.beginPath();
                 g.arc(x, y, size / 62, 0, 7);
                 g.fillStyle = '#2c6b48';

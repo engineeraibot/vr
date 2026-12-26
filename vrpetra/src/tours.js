@@ -1,4 +1,4 @@
-// The guided tours: the mayor in the main square offers three of them, in four languages. data/tours.json holds the text and
+// The guided tours: the mayor in the main square offers four of them, in four languages. data/tours.json holds the text and
 // the places, with the page every fact comes from. He goes ahead with his chair to each stop, and the visitor is taken there.
 // On the screen the subtitles and buttons are part of the page; in VR they hang in the air, and looking at a line picks it.
 import * as THREE from 'three';
@@ -296,7 +296,7 @@ export class Tours {
 
     key(code) {
         if (code === 'Escape' && this.open) { this.shut(); return true; }
-        if (this.open && /^Digit[1-3]$/.test(code)) { this.start(+code[5] - 1); this.app.lock(); return true; }
+        if (this.open && /^Digit[1-4]$/.test(code)) { this.start(+code[5] - 1); this.app.lock(); return true; }
         if (code === 'KeyV') { if (this.open) this.shut(); else this.menu(); return true; }
         if (code !== 'Enter') return false;
         if (this.tour) this.go(1);

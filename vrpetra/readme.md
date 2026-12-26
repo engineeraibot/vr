@@ -15,6 +15,9 @@ show walls from the side. About 84% of the length of the street fronts follows s
 shows another side, or it does not fit the house. That neighbour has a similar wall height, width and age. The church,
 the convent and the monument were modelled one by one.
 
+The hermitage of Bonany stands at its real place and height on its hill, almost 3 km south-west. One jumps there from the list of
+places, the map or the fourth tour; the road in between is not modelled.
+
 ## Run
 
 Online: <https://engineeraibot.github.io/vr/vrpetra/>. GitHub Pages publishes the main branch, a minute or two after every
@@ -194,7 +197,9 @@ python facades.py          (writes facades.json from readings.txt and videos.txt
 - `src/serra.js` the garden wall of the Juníper Serra museum, the doorway of his birthplace and the monument in Placeta des Convent
 - `src/serra_inside.js` the rooms of the birthplace and of the museum, after descriptions and photos; the sizes of the rooms are estimated
 - `src/theatre_inside.js` the foyer and the hall of the theatre, after a film of its opening night by Televisió de Petra; the slope and the rows of the seats are estimated
-- `src/tours.js` three guided tours in English, German, Spanish and Catalan, with `src/mayor.js` (an invented mayor who sits in the main square) and `src/speaker.js` (voice and subtitles). Places, texts and the pages each fact comes from are in `data/tours.json`; `tools/voices.py` records `data/voice` again after a text has changed
+- `src/bonany.js` the hermitage of Bonany: church, forecourt with the well, avenue, gate and the stone cross; `src/bonany_inside.js` the inside of the church. Shapes after published photos; the backs of the houses are estimated, and so are the heights inside
+- `src/site.js` the ground of that hill, from `data/bonany.json`, which `tools/bonany.py` makes from the terrain model, the aerial photo and the 1:5000 base map
+- `src/tours.js` four guided tours in English, German, Spanish and Catalan, with `src/mayor.js` (an invented mayor who sits in the main square) and `src/speaker.js` (voice and subtitles). Places, texts and the pages each fact comes from are in `data/tours.json`; `tools/voices.py` records `data/voice` again after a text has changed
 - `src/screen.js` the screen on the stage: Petra from the air in 1956 and 2024, and old films in the player of YouTube. In VR there are only the photos, because a film from YouTube cannot be drawn inside the model
 - `src/schoolyard.js` walls, fences and gates around the two school buildings: lines and heights from the laser survey
 - `src/shapes.js` walls with openings and roofs for these buildings
@@ -226,6 +231,8 @@ python facades.py          (writes facades.json from readings.txt and videos.txt
   with some buildings from © Instituto Geográfico Nacional de España and Microsoft
 - Guided tours: Ajuntament de Petra (ajpetra.net), visitpetramallorca.com, Maiorica Sacra, Fundació Casa Serra, Wikipedia and others,
   listed for each stop in `data/tours.json`. Recorded voices: Ona of FestCat (Universitat Politècnica de Catalunya, LGPL 2.1) and SVOX Pico (Apache 2.0)
+- Hermitage of Bonany: ground from the terrain model of 5 m, trees and colours from the aerial photo PNOA 2024, CC BY 4.0 scne.es; outlines from the base map 1:5000,
+  IDEIB. Shapes after photos on Wikimedia Commons, viagallica.com, visitpetramallorca.com and other pages; none are included
 - Screen of the theatre: aerial photos of 1956 and 2024 in `data/screen`, PNOA, CC BY 4.0 scne.es. The films (NO-DO, Filmoteca Española, and others)
   are not part of the project; they play from the YouTube channel of Televisió de Petra
 - Photographs were used only as a visual reference; none are included. House fronts: facade photos of the Dirección
