@@ -1,8 +1,11 @@
 // The festivals and traditions of Petra through the year: a sheet that starts with the one that comes next. The days are
 // worked out from the custom of each festival, so the list never runs out. In the language of the guided tours.
+import * as THREE from 'three';
 import { Life } from './life.js';
+import { Dimoni } from './dimoni.js';
 
 const $ = id => document.getElementById(id);
+const BESIDE = 5.5, _p = new THREE.Vector3();
 const DAY = 864e5, HOURS = 'Europe/Madrid';
 
 // Days are kept as midnight UTC, so that summer time cannot move them
@@ -37,11 +40,19 @@ export class Festivals {
         this.app = app;
         this.open = false;
         this.tab = 'feasts';
-        Promise.all(['festivals', 'life'].map(f => fetch(`${base}${f}.json`).then(r => r.json()))).then(([data, life]) => { this.life = new Life(life, base); this.build(data); }).catch(e => console.warn('no festivals', e));
+        Promise.all(['festivals', 'life', 'dimoni'].map(f => fetch(`${base}${f}.json`).then(r => r.json()))).then(([data, life, dimoni]) => { this.life = new Life(life, base); this.story = dimoni; this.build(data); }).catch(e => console.warn('no festivals', e));
     }
 
     build(data) {
         this.data = data;
+        const { world, scene } = this.app, { at, look } = this.story.place;
+        this.dimoni = new Dimoni();
+        this.dimoni.stand(at[0], world.floor(at[0], at[1]), at[1], look);
+        world.addCircle(at[0], at[1], 0.45);
+        scene.add(this.dimoni.group);
+        $('d-talk').onclick = () => this.tale();
+        $('d-go').onclick = () => { const { visit } = this.story.place; this.go({ at: visit, look: at, name: this.story.words.tab }); };
+        $('d-dates').onclick = e => { const id = e.target.closest('button')?.dataset.id; if (id) { this.tab = 'feasts'; this.turn(); this.scrollTo($('f-list').querySelector(`[data-feast="${id}"]`)); } };
         $('b-fest').hidden = false;
         $('b-fest').onclick = () => this.show();
         $('f-close').onclick = $('f-cross').onclick = () => { this.show(false); this.app.lock(); };
@@ -50,16 +61,19 @@ export class Festivals {
         $('f-tabs').onclick = e => { const t = e.target.closest('button')?.dataset.tab; if (t) { this.tab = t; this.turn(); $('festivals').scrollTop = 0; } };
         $('f-year').onclick = e => {
             const m = e.target.closest('button')?.dataset.month, item = m && $('f-list').querySelector(`[data-month="${m}"]`);
-            if (item) $('festivals').scrollTo({ top: item.offsetTop - $('f-year').offsetHeight - 8, behavior: 'smooth' });
+            if (item) this.scrollTo(item);
         };
         this.turn();
         this.words();
     }
 
-    // The festivals or the traditional life
+    scrollTo(item) { $('festivals').scrollTo({ top: item.offsetTop - $('f-year').offsetHeight - 8, behavior: 'smooth' }); }
+
+    // The festivals, the Dimoni or the traditional life
     turn() {
         for (const b of $('f-tabs').children) { b.classList.toggle('on', b.dataset.tab === this.tab); b.setAttribute('aria-selected', b.dataset.tab === this.tab); }
         $('f-feasts').hidden = this.tab !== 'feasts';
+        $('f-dimoni').hidden = this.tab !== 'dimoni';
         $('f-life').hidden = this.tab !== 'life';
     }
 
@@ -78,7 +92,7 @@ export class Festivals {
         $('f-title').textContent = this.word('head');
         $('f-tabs').children[0].textContent = this.word('feasts');
         this.life.words(lang);
-        $('f-tabs').children[1].textContent = this.life.word('tab');
+        $('f-tabs').children[2].textContent = this.life.word('tab');
         $('f-close').textContent = this.word('close');
         $('f-cross').setAttribute('aria-label', this.word('close'));
         $('f-note').firstChild.textContent = `${this.word('note')} `;
@@ -95,8 +109,50 @@ export class Festivals {
             const wait = on ? this.word('now') : weekly ? far.format(left, 'day') : left < 60 ? far.format(left, 'day') : far.format(Math.round(left / 30.44), 'month');
             const day = weekly ? `<b>${say(t, { weekday: 'short' })}</b>` : `<b>${say(t, { day: 'numeric' })}${days > 1 ? `–${say(end, { day: 'numeric' })}` : ''}</b><span>${say(t, { month: 'short' })}</span>`;
             const go = f.place !== undefined || f.at ? `<button data-id="${f.id}">${this.word('go')}</button>` : '';
-            return `<li data-month="${weekly ? '' : new Date(t).getUTCMonth()}" class="${i ? '' : 'next'}"><div class="day" aria-hidden="true">${day}</div><div>${i || on ? '' : `<em>${this.word('next')}</em>`}<h3>${f.name[lang]}</h3><p class="when">${when} · ${wait}</p><p>${f.text[lang]}</p>${go}</div></li>`;
+            return `<li data-feast="${f.id}" data-month="${weekly ? '' : new Date(t).getUTCMonth()}" class="${i ? '' : 'next'}"><div class="day" aria-hidden="true">${day}</div><div>${i || on ? '' : `<em>${this.word('next')}</em>`}<h3>${f.name[lang]}</h3><p class="when">${when} · ${wait}</p><p>${f.text[lang]}</p>${go}</div></li>`;
         }).join('');
+        const { words, intro, items, dates: mine } = this.story, near = mine.map(id => list.find(e => e.f.id === id)).sort((a, b) => a.t - b.t);
+        $('f-tabs').children[1].textContent = words.tab[lang];
+        $('d-talk').querySelector('span').textContent = words.talk[lang];
+        $('d-go').textContent = words.go[lang];
+        $('d-intro').textContent = intro[lang];
+        $('d-caption').textContent = words.caption[lang];
+        $('f-dimoni').querySelector('img').alt = words.tab[lang];
+        $('d-when').textContent = words.when[lang];
+        $('d-dates').innerHTML = near.map(({ f, t }) => `<button data-id="${f.id}"><b>${f.name[lang]}</b> ${say(t, { day: 'numeric', month: 'long', year: 'numeric' })}</button>`).join('');
+        $('d-list').innerHTML = items.map(i => `<li><h3>${i.name[lang]}</h3><p>${i.text[lang]}</p></li>`).join('');
+    }
+
+    // ------------------------------------------------------------ the Dimoni
+    get beside() {
+        const { pos, fly, tours, started } = this.app, p = this.dimoni?.group.position;
+        return !!p && started && !fly && !tours.touring && !tours.beside && Math.hypot(pos.x - p.x, pos.z - p.z) < BESIDE;
+    }
+
+    tale() { this.tab = 'dimoni'; this.turn(); this.show(true); }
+
+    // A click or tap at x, y from -1 to 1: was it on him?
+    pick(x, y) {
+        if (!this.dimoni || this.open || this.app.tours.touring) return false;
+        const ray = new THREE.Raycaster(), p = this.dimoni.group.position;
+        ray.setFromCamera(new THREE.Vector2(x, y), this.app.camera);
+        if (_p.set(p.x, p.y + 1.1, p.z).distanceTo(ray.ray.origin) > 14 || ray.ray.distanceToPoint(_p) > 0.7) return false;
+        this.tale();
+        return true;
+    }
+
+    // With glasses on there is no page to read, so his story in short is told beside him
+    update(dt, vr) {
+        if (!this.dimoni) return;
+        const { app } = this, { tours } = app;
+        this.dimoni.update(dt, app.camera.getWorldPosition(_p));
+        const near = this.beside;
+        $('d-talk').hidden = !near || this.open || vr;
+        if (near === this.wasNear) return;
+        this.wasNear = near;
+        if (!vr || !tours.speaker) return;
+        if (near) tours.speaker.say(this.story.tell[this.lang], this.lang, 'dimoni', s => tours.show(s), () => setTimeout(() => { if (!tours.touring && !tours.speaker.talking) tours.show(''); }, 2500));
+        else if (!tours.touring) { tours.speaker.stop(); tours.show(''); }
     }
 
     show(on = !this.open) {
@@ -124,6 +180,7 @@ export class Festivals {
     }
 
     key(code) {
+        if (code === 'Enter' && !this.open && this.beside && !this.app.tours.open) { this.tale(); return true; }
         if (code === 'KeyK' || this.open && code === 'Escape') { this.show(); return true; }
         return this.open;
     }

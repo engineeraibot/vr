@@ -215,7 +215,7 @@ class App {
         const point = (x, y) => {
             const tool = this.editor.active ? this.editor : this.survey.active ? this.survey : null;
             tool?.pick(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2);
-            return !!tool || this.tours.pick(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2) || !this.tours.touring && this.crossing.pick(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2);
+            return !!tool || this.festivals.pick(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2) || this.tours.pick(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2) || !this.tours.touring && this.crossing.pick(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2);
         };
         canvas.addEventListener('click', e => {
             if (!this.started || this.inVR) return;
@@ -474,6 +474,7 @@ class App {
         this.placeCamera(dt, vr, phone);
         this.updateHud(dt, vr);
         this.tours.update(dt, vr);
+        this.festivals.update(dt, vr);
         this.cinema.update(dt, vr);
         const inside = !this.fly && this.rooms.some(g => g.userData.inside(this.pos.x, this.pos.z));
         const away = this.world.site.covers(this.pos.x, this.pos.z);

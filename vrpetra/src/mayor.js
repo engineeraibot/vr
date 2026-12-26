@@ -7,7 +7,7 @@ import { Mesher, rgb } from './build.js';
 const WOOD = rgb('#6b4426'), RUSH = rgb('#c9a765'), KNIT = rgb('#5d6b58'), RIB = rgb('#4c5948'), SHIRT = rgb('#b9cbdc'), COLLAR = rgb('#cbd9e6'), TROUSER = rgb('#6a665f'), SHOE = rgb('#4a3020'), SOLE = rgb('#2a1f18'), CAP = rgb('#8a7c68'), SKIN = rgb('#d8a27e'), WHITE = [0.86, 0.84, 0.8], HAIR = [0.72, 0.71, 0.69], INK = [0.015, 0.013, 0.013];
 const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), STILL = new THREE.Matrix4();
 
-class Body extends Mesher {
+export class Body extends Mesher {
     add(geometry, matrix, col) { super.add(geometry, matrix || STILL, col); }
     ball(x, y, z, rx, ry, rz, col, n = 14) { this.add(new THREE.SphereGeometry(1, n, Math.ceil(n * 0.7)).scale(rx, ry, rz).translate(x, y, z), null, col); }
     limb(a, b, r0, r1, col, n = 10) {
@@ -113,7 +113,7 @@ function board(words) {
 }
 
 const paint = new THREE.MeshLambertMaterial({ vertexColors: true });
-const piece = make => { const b = new Body(); make(b); const m = b.mesh(paint); m.matrixAutoUpdate = true; return m; };
+export const piece = make => { const b = new Body(); make(b); const m = b.mesh(paint); m.matrixAutoUpdate = true; return m; };
 
 export class Mayor {
     constructor(words) {
