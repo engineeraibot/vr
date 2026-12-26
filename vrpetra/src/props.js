@@ -469,7 +469,7 @@ function leafBall(C, F, r, cy, rx, ry, simple, size = simple ? 1.55 : 0.82) {
 
 // Old Aleppo pines: a crooked trunk that forks low, and flat dark tufts at the ends of the limbs.
 // list: [x, z, radius of the crown, height]
-function pines(world, list, materials) {
+export function pines(world, list, materials) {
     const T = new Mesher(), C = new Mesher(), F = new Mesher(), r = rng('pine'), bark = rgb('#a08d7c');
     leafBall(C, F, r, 0, 1, 0.5, false, 0.52);
     const limb = (a, b, w0, w1) => {
@@ -526,6 +526,28 @@ export function conifers(world, list, materials) {
     }
     const g = new THREE.Group();
     g.add(T.mesh(materials.plain), instances(C.geometry(), materials.leaves, ms, cs), instances(F.geometry(), materials.foliage, ms, cs));
+    return g;
+}
+
+// Italian cypresses: slender dark columns of upright sprays, drawn once for a tree of eight metres
+export function cypresses(world, list, materials) {
+    const T = new Mesher(), C = new Mesher(), F = new Mesher(), r = rng('cypress'), ms = [], cs = [], H = 8, v = new THREE.Vector3(), q = new THREE.Quaternion(), w = new THREE.Quaternion();
+    const wide = t => Math.min(1, 0.35 + t * 5) * Math.sqrt(Math.max(0, 1 - t ** 2.4));
+    T.prism(0, -0.4, 0, 0.13, 0.1, 1.2, 6, 1, rgb('#6d5a45'), 0, false);
+    C.add(new THREE.LatheGeometry(Array.from({ length: 11 }, (_, i) => new THREE.Vector2(0.72 * wide(i / 10), 0.5 + i / 10 * (H - 0.7))), 9), new THREE.Matrix4(), [0.34, 0.37, 0.32], 0.5);
+    for (let i = 0; i < 230; i++) {
+        const t = (i + 0.5) / 230, a = i * 2.39996, R = wide(t) * (0.72 + r() * 0.2), nx = Math.cos(a), nz = Math.sin(a), k = 0.3 + 0.16 * r(), from = F.nor.length, l = 0.6 + 0.3 * t + r() * 0.2;
+        q.setFromUnitVectors(v.set(0, 0, 1), new THREE.Vector3(nx + (r() - 0.5) * 0.9, 0.25 + r() * 0.3, nz + (r() - 0.5) * 0.9).normalize()).multiply(w.setFromAxisAngle(v.set(0, 0, 1), (r() - 0.5) * 0.5));
+        const at = (x, y) => v.set(x * k, y * k * 1.7, 0).applyQuaternion(q).add(new THREE.Vector3(nx * R, 0.55 + t * (H - 1.0), nz * R)).toArray();
+        F.quad(at(-1, -1), at(1, -1), at(1, 1), at(-1, 1), [0, 0], [1, 0], [1, 1], [0, 1], [l, l, l]);
+        for (let j = from; j < F.nor.length; j += 3) { F.nor[j] = nx; F.nor[j + 1] = 0.35; F.nor[j + 2] = nz; }
+    }
+    for (const [x, z, rad, h] of list) {
+        ms.push(new THREE.Matrix4().compose(new THREE.Vector3(x, world.height(x, z), z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), r() * 6.28), new THREE.Vector3(rad, h / H, rad)));
+        cs.push(new THREE.Color('#5f7a4c').offsetHSL((r() - 0.5) * 0.03, 0, (r() - 0.5) * 0.05));
+    }
+    const g = new THREE.Group();
+    g.add(instances(T.geometry(), materials.plain, ms), instances(C.geometry(), materials.leaves, ms, cs), instances(F.geometry(), materials.foliage, ms, cs));
     return g;
 }
 

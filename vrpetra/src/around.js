@@ -17,11 +17,17 @@ export async function buildAround(world, tex, base, light) {
     hills.generateMipmaps = false;                   // two photos side by side
     hills.minFilter = THREE.LinearFilter;
     const lam = o => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
-    const land = terrain(world, data);
+    const land = terrain(world, data), { site } = world;
+    site.join(land.height);
+    const height = (x, y) => site.over(x, y) ?? land.height(x, y);
     const group = new THREE.Group();
     group.name = 'around';
-    group.add(...land.meshes(near, hills, data), ...trees(data, land.height, light), ...walls(data, land.height, lam({ map: tex.rubble, color: evenly('rubble') })));
-    group.add(...houses(data, land.height, lam({ map: tex.plaster, color: evenly('plaster') }), fromAbove(lam({}), near, data.near)));
+    group.add(...land.meshes(near, hills, data), ...trees(data.trees, height, light && 12000), ...walls(data, height, lam({ map: tex.rubble, color: evenly('rubble') })));
+    const wood = new THREE.Group();                  // drawn only from up there
+    wood.name = 'wood';
+    wood.add(...trees(site.wood, height));
+    group.add(...await site.meshes(tex, base), wood);
+    group.add(...houses(data, height, lam({ map: tex.plaster, color: evenly('plaster') }), fromAbove(lam({}), near, data.near)));
     group.traverse(o => { o.matrixAutoUpdate = false; });
     return group;
 }
@@ -52,7 +58,7 @@ function terrain(world, { step, scales, height }) {
             scales.forEach((s, r) => {
                 for (let i = 0; i < m; i++) {
                     const k = r * m + i, [x, y] = edge(i), q = r * m + (i + 1) % m;
-                    pos.set([x * s, height[k] / 10 - (r ? 0 : 0.1), -y * s], k * 3);
+                    pos.set([x * s, height[k] / 10 - (r ? world.site.sink(x * s, y * s) : 0.1), -y * s], k * 3);
                     const index = part[Math.floor(i / m * SECTORS)];
                     if (r + 1 < scales.length) index.push(k, k + m, q, q, k + m, q + m);
                 }
@@ -94,7 +100,8 @@ function terrain(world, { step, scales, height }) {
 }
 
 // Trees as two crossed pictures of a crown; they are seen from far.
-function trees({ trees }, height, light) {
+// trees: east, north and radius of each in decimetres; reach: leaves out those further from the village
+function trees(trees, height, reach = 0) {
     const g = new THREE.BufferGeometry(), pos = [], uv = [], nor = [], index = [];
     for (const [cx, cz] of [[1, 0], [0, 1], [0.71, 0.71]]) {
         const k = pos.length / 3;
@@ -114,7 +121,7 @@ function trees({ trees }, height, light) {
     mat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); };
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color(), lists = each(() => []);
     for (let i = 0; i < trees.length; i += 3) {
-        if (!light || Math.max(Math.abs(trees[i]), Math.abs(trees[i + 1])) < 12000) lists[sector(trees[i], trees[i + 1])].push(i);
+        if (!reach || Math.max(Math.abs(trees[i]), Math.abs(trees[i + 1])) < reach) lists[sector(trees[i], trees[i + 1])].push(i);
     }
     return lists.map(list => {
         const mesh = new THREE.InstancedMesh(g, mat, list.length);

@@ -1,6 +1,8 @@
 // The map data: terrain heights, streets, ground types and collision lines.
 // World axes: x = east, y = up, z = south, in metres from the Juniper Serra monument.
 
+import { Site } from './site.js';
+
 // height of the kerbs above the roadway
 export const KERB = 0.12;
 
@@ -28,7 +30,8 @@ export class World {
             i.onerror = () => fail(new Error(src + ' could not be loaded'));
             i.src = src;
         });
-        const [data, overrides, fronts, facades, img, kerb, aerial] = await Promise.all([
+        const [hill, data, overrides, fronts, facades, img, kerb, aerial] = await Promise.all([
+            fetch('./data/bonany.json').then(r => r.json()),
             fetch('./data/petra.json').then(r => r.json()),
             fetch('./data/overrides.json').then(r => r.json()).catch(() => ({})),
             fetch('./data/fronts.json').then(r => r.json()).catch(() => []),
@@ -36,6 +39,7 @@ export class World {
             image('./data/ground.png'), image('./data/kerb.png'), image('./data/aerial.jpg'),
         ]);
         const world = new World(data, overrides, fronts, img);
+        world.site = new Site(hill);
         world.facades = facades;
         world.kerbImage = kerb;
         world.kerb = pixels(kerb);
@@ -81,6 +85,7 @@ export class World {
 
     // Terrain height; the same triangles as the ground mesh, so feet and walls meet it exactly.
     height(x, z) {
+        if (this.site?.covers(x, z)) return this.site.height(x, z);
         const n = this.n;
         const fx = Math.min(Math.max((x + this.half) / this.cell, 0), n - 1.001);
         const fy = Math.min(Math.max((this.half - z) / this.cell, 0), n - 1.001);
@@ -163,6 +168,7 @@ export class World {
     }
 
     streetAt(x, z) {
+        if (this.site.covers(x, z)) return this.site.name;
         let best = 9, name = '';
         for (const s of this.streets) {
             if (!s.name) continue;
@@ -175,6 +181,13 @@ export class World {
         }
         for (const p of PLAZAS) if (Math.hypot(x - p.x, z - p.z) < p.r) name = p.name;
         return name;
+    }
+
+    // Keeps a point on the ground that one can reach: the village, or the hill of Bonany
+    keep(p, edge = 0) {
+        const s = this.site, near = Math.hypot(p.x - s.x, p.z - s.z) < 1200, [x, z, H] = near ? [s.x, s.z, s.near - 5] : [0, 0, this.half - edge];
+        p.x = Math.min(x + H, Math.max(x - H, p.x));
+        p.z = Math.min(z + H, Math.max(z - H, p.z));
     }
 
     // Nearest free spot on a street or square, used after jumping to a place on the map.
@@ -209,6 +222,8 @@ export const PLACES = [
     { name: 'Casa natal de Fra Juníper Serra', x: -118.2, z: 348.0, look: [-124.5, 346.6], inside: true },
     { name: 'Museu Juníper Serra', x: -143.4, z: 330.6, look: [-143.5, 345], inside: true },
     { name: 'Teatre de Petra', x: 256.1, z: -29.1, look: [258.2, -22.6], inside: true },
+    { name: 'Ermita de Bonany', x: -2100.5, z: 2171.2, look: [-2131.8, 2197.1], inside: true },
+    { name: 'Inside Bonany', x: -2136.3, z: 2200.8, look: [-2150, 2212.1], inside: true },
 ];
 
 export function toPoints(flat) {
