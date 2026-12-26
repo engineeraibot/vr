@@ -13,6 +13,7 @@ import { buildTownhall } from './townhall.js';
 import { buildLandmarks } from './landmarks.js';
 import { buildCasino } from './casino.js';
 import { buildRailway } from './railway.js';
+import { buildSchool } from './school.js';
 import { buildSerra } from './serra.js';
 import { buildFronts } from './fronts.js';
 import { buildProps } from './props.js';
@@ -80,7 +81,7 @@ class App {
         church.add(this.rooms[0]);
         convent.add(this.rooms[1]);
         this.scene.add(buildGround(world, tex, aerial, m => shaded(m, open, world)), this.houses.group, church, convent, buildOffices(world, this.materials), buildTownhall(world, this.materials), buildLandmarks(world, this.materials), buildCasino(world, this.materials), buildSerra(world, this.materials), buildRailway(world, this.materials),
-            buildFronts(world, this.houses, this.materials), buildProps(world, this.materials, tex));
+            buildSchool(world, this.materials), buildFronts(world, this.houses, this.materials), buildProps(world, this.materials, tex));
 
         buildAround(world, tex, './data/', this.isPhone).then(g => this.scene.add(g)).catch(e => console.warn('no surroundings', e));
         this.trees = this.scene.getObjectsByProperty('name', 'trees');
