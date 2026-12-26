@@ -7,6 +7,7 @@ as an old man tells it. Writes data/voice/<language>/<tour>-<stop>.mp3 and data/
 import json
 import re
 import subprocess
+import sys
 import tempfile
 import wave
 from pathlib import Path
@@ -47,6 +48,9 @@ def main():
     texts = {'hello': data['words']['hello']}
     texts |= {f'{t["id"]}-{i}': s['text'] for t in data['tours'] for i, s in enumerate(t['stops'], 1)}
     times = {}
+    if len(sys.argv) > 1:  # only the tours named on the command line
+        texts = {k: v for k, v in texts.items() if k.rsplit('-', 1)[0] in sys.argv[1:]}
+        times = json.loads((DATA / 'voice' / 'times.json').read_text(encoding='utf8'))
     with tempfile.TemporaryDirectory() as tmp:
         part = Path(tmp) / 'part.wav'
         for lang in data['languages']:
