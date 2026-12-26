@@ -326,6 +326,8 @@ def main():
             h['k'], h['n'] = 'school', 'CEIP Juníper Serra'
         elif h['id'] == '7e3827a1-be1d':                   # the infant school across the street, see src/school.js
             h['k'], h['n'] = 'infants', 'CEIP Juníper Serra, infantil'
+        elif h['id'] == 'v910146':                         # the shed with the oven behind the birthplace, see src/serra.js
+            h['k'] = 'oven'
         elif h['id'] == 'v910143':                         # the porch in the garden of the museum, see src/serra.js
             h['k'], h['n'] = 'museum', 'Museu Juníper Serra'
         elif h['id'] == 'ee462566-dc14':                   # the map has the name on a house round the corner
@@ -373,6 +375,7 @@ def main():
     railway = LineString([p[:2] for p in track])
     railway = unary_union([railway.buffer(3.3), railway.intersection(Point(-110, 410).buffer(105)).buffer(8)])         # its fences are in src/railway.js
     by_hand = unary_union([Point(*p[:2]).buffer(p[2]) for p in seen['no_walls']])        # these walls are in src/serra.js
+    by_hand = unary_union([by_hand, *[Polygon(p) for p in seen['school_grounds']]])        # and these in src/schoolyard.js
     border = border.difference(by_hand)
     # real walls and fences first; the rest of the street edge is closed with a plain wall
     real = unary_union(official.walls()).intersection(AREA).difference(unary_union([railway, built.buffer(0.7), street.buffer(-1), churchyard.buffer(2), CONVENT_DOOR.buffer(14), by_hand]))
@@ -470,7 +473,8 @@ def main():
     for x, y, r in trees:
         i, j, m = int((HALF - y) / 2), int((x + HALF) / 2), max(1, round(r / 4))
         crowns.append(int(green[max(i - m, 0):i + m + 1, max(j - m, 0):j + m + 1].max(initial=0)))
-    pools = [p for p in official.polygons_of('Piscina', 'Safareig') if AREA.contains(p) and p.area > 5 and not p.intersects(street)]
+    pools = [p for p in official.polygons_of('Piscina', 'Safareig') if AREA.contains(p) and p.area > 5 and not p.intersects(street)
+             and not Polygon(seen['school_grounds'][0]).contains(p.centroid)]        # filled in: the laser finds firm ground there
     benches = [(x, y, a) for x, y, a in official.points('BANCO')]
 
     # ------------------------------------------------ terrain grid

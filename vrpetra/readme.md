@@ -184,6 +184,8 @@ python facades.py          (writes facades.json from readings.txt and videos.txt
 - `src/townhall.js` Casa de la Vila, the old town hall: pink front, stone doorway, balconies and clock tower
 - `src/landmarks.js` the front of the theatre and the old station with its outhouse
 - `src/serra.js` the garden wall of the Juníper Serra museum, the doorway of his birthplace and the monument in Placeta des Convent
+- `src/serra_inside.js` the rooms of the birthplace and of the museum, after descriptions and photos; the sizes of the rooms are estimated
+- `src/schoolyard.js` walls, fences and gates around the two school buildings: lines and heights from the laser survey
 - `src/shapes.js` walls with openings and roofs for these buildings
 - `src/fronts.js` awnings and signs
 - `src/props.js` monument, trees, pools, cafés, garden walls, name plates, lamps
