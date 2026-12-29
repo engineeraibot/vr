@@ -12,12 +12,6 @@
    "es": "Cerrar",
    "ca": "Tanca"
   },
-  "go": {
-   "en": "See it",
-   "de": "Ansehen",
-   "es": "Verlo",
-   "ca": "Veure-ho"
-  },
   "routes": {
    "en": "Routes from Petra",
    "de": "Ausflüge ab Petra",
@@ -118,8 +112,7 @@
    "source": [
     "https://www.enciclopedia.cat/gran-enciclopedia-catalana/petra",
     "https://www.mallorca.com/en/guide/places/petra"
-   ],
-   "go": "Ermita de Bonany"
+   ]
   },
   {
    "name": {
@@ -195,8 +188,7 @@
     "https://ajpetra.net/en/node/2728",
     "https://www.enciclopedia.cat/gran-enciclopedia-catalana/petra",
     "https://www.elcami.cat/camipedia/historia-de-petra"
-   ],
-   "go": "Església de Sant Pere"
+   ]
   },
   {
    "name": {
@@ -214,8 +206,7 @@
    "source": [
     "https://en.wikipedia.org/wiki/Petra,_Spain",
     "https://en.wikipedia.org/wiki/Jun%C3%ADpero_Serra"
-   ],
-   "go": "Museu Juníper Serra"
+   ]
   },
   {
    "name": {
