@@ -1,8 +1,8 @@
 [
  {"house": "78fb95aa-e148", "face": "N", "kind": "sign", "text": "Es Brollador", "color": "#3a4048", "ink": "#e9edf2", "y": 3.35},
  {"house": "78fb95aa-e148", "face": "E", "kind": "awning", "text": "Es Brollador  ·  Bar Restaurant", "color": "#d9d4c6", "ink": "#5a4a3a"},
- {"house": "79010847-4ee8", "face": "E", "kind": "sign", "text": "BancaMarch", "color": "#4a525c", "ink": "#f2f2f0", "y": 3.1},
- {"house": "3842a9f2-450c", "face": "N", "kind": "sign", "text": "Bankia", "color": "#4b4a45", "ink": "#b7cf3a", "y": 3.3},
+ {"house": "79010847-4ee8", "face": "E", "kind": "sign", "text": "Ca na Mulineta", "color": "#17191a", "ink": "#63d243", "y": 3.3, "at": 0.22, "width": 3.2},
+ {"house": "3842a9f2-450c", "face": "N", "kind": "sign", "text": "Botiga de bicicletes", "color": "#6cc3bd", "ink": "#1d3a44", "y": 3.3},
  {"house": "be6e3316-324b", "face": "N", "kind": "awning", "text": "Tomeu 1945", "color": "#1f8f96", "ink": "#ffffff"},
  {"house": "55100e17-d203", "face": "S", "kind": "awning", "text": "CA NA BEL  ·  BAR CAFETERIA", "color": "#c4213a", "ink": "#ffffff", "width": 8.6, "at": 0.47, "y": 3.3},
  {"house": "b585b9cb-8b70", "face": "S", "kind": "sign", "text": "HOTEL  ·  RESTAURANT", "color": "#e2bfa8", "ink": "#3a2c1c", "y": 2.95},

@@ -337,7 +337,7 @@ export class Houses {
             if (v.e[i] === 's' && l > 3) this.meter(out, P, i, l, ux, uz, r);
             const known = v.e[i] === 's' && this.plans.wall(b.id, part, i);
             if (known && known.front.u !== undefined) this.wires(out, known, p, l, ux, uz, nx, nz, t => roofY([p[0] + ux * l * t, p[1] + uz * l * t]));
-            else if (v.e[i] === 's' && l > 3 && H - g0 > 4.4) this.cable(out, p, l, ux, uz, nx, nz, roofY(p), r);
+            else if (v.e[i] === 's' && l > 3 && H - g0 > 4.4) this.cable(out, p, l, ux, uz, nx, nz, roofY(p), r, !W.cutouts.has(`${b.id}/${part}/${i}`));
             if (!flat && !parallel) this.verge(out, p, q, nx, nz, roofY, mid, depth, edge);
         }
     }
@@ -433,7 +433,7 @@ export class Houses {
     }
 
     // The electricity cable every street front carries, and now and then a downpipe.
-    cable(out, p, l, ux, uz, nx, nz, top, r) {
+    cable(out, p, l, ux, uz, nx, nz, top, r, pipe) {
         const W = this.world, M = out.sills, dark = [0.13, 0.13, 0.13], n = Math.ceil(l / 5);
         const y = t => W.height(p[0] + ux * l * t, p[1] + uz * l * t) + 3.05;
         const at = (t, sag, up, o) => [p[0] + ux * l * t + nx * o, y(t) - sag + up, p[1] + uz * l * t + nz * o];
@@ -443,7 +443,7 @@ export class Houses {
                 M.quad(at(a, s0, y0, 0.05), at(b, s1, y0, 0.05), at(b, s1, y1, 0.05), at(a, s0, y1, 0.05), [0, 0], [0.1, 0], [0.1, 0.1], [0, 0.1], dark);
             }
         }
-        if (r() < 0.45) {
+        if (r() < 0.45 && pipe) {
             const s = 0.18, x = p[0] + ux * s + nx * 0.07, z = p[1] + uz * s + nz * 0.07, g = W.height(x, z);
             const c = r() < 0.5 ? [0.62, 0.36, 0.24] : [0.5, 0.5, 0.48];
             M.box(x, g, z, 0.1, top - g, 0.1, 3, c, Math.atan2(-uz, ux));
