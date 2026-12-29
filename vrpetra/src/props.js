@@ -5,6 +5,7 @@ import { rails, rng, setts, toPoints } from './world.js';
 import { signAtlas } from './textures.js';
 import { GARDENS } from './finish.js';
 import { COURT_TREES, onCourt } from './sports.js';
+import { YARD_PINES, YARD_TREES, YARD_PALMS, POLE, inYard } from './kids.js';
 import { PLANES, STATION_LAMPS, nearStation } from './station_square.js';
 
 const STONE = rgb('#e6d2ab'), PALE = rgb('#efe0bf'), WOOD = rgb('#6b4a2e'), IRON = [0.03, 0.045, 0.04], GREEN = rgb('#2f5247'), CAST = rgb('#26352f');
@@ -31,18 +32,19 @@ export function buildProps(world, materials, tex) {
     const olives = [[49.8, 25.4, 2.6, 5.4], [47, 29.8, 2.3, 5.5], [37, 32.2, 2.5, 6], [43, 31.4, 2.4, 5.7], [45.4, 10.6, 3.2, 4.9], [40, 10.4, 3, 4.7], [31, 29.4, 2.3, 5.8],
         [35, 12.6, 3, 4.5], [29.8, 23, 2, 4.6], [30.2, 13.4, 2.2, 4.1], [29.4, 18.6, 1.9, 4.4], [51, 17, 2.7, 4.1], [51.4, 8.6, 2, 2.6],
         [-144.2, -77.8, 3.1, 5.1], [-141.3, -67.4, 3.7, 5.6], [-139.4, -59.4, 3.3, 5.5], [-154.6, -64.6, 2.2, 4.4], [-151.8, -110, 2.7, 3.6]];
-    const byChurch = [[-140.2, -93.8, 3.7, 9.3], [-131, -52.6, 3.3, 7], [-125, -53, 3, 6.4]];
+    const byChurch = [...YARD_TREES, [-140.2, -93.8, 3.7, 9.3], [-131, -52.6, 3.3, 7], [-125, -53, 3, 6.4]];
     const cypress = [[-132.6, -98.6, 16, 2], [-124.6, -94.6, 19, 2.4], [-126.6, -101, 10, 1.5]];
-    const pine = [[-126.2, -58.2, 3.9, 11.8], [-116.6, -60.4, 3.9, 16], [-112.8, -62.4, 3.4, 15], [-99.6, -65.4, 3.6, 16.2], [-93, -70.6, 3.6, 19], [-89, -69.6, 3.1, 18.2], [-88, -74.6, 2.9, 18.2], [-83, -77.4, 2.8, 17.4]];
+    const pine = [[-126.2, -58.2, 3.9, 11.8], [-116.6, -60.4, 3.9, 16], [-112.8, -62.4, 3.4, 15], [-99.6, -65.4, 3.6, 16.2], [-93, -70.6, 3.6, 19], [-89, -69.6, 3.1, 18.2], [-88, -74.6, 2.9, 18.2], [-83, -77.4, 2.8, 17.4], ...YARD_PINES];
     const palms = [[34.6, 18.7, 11.4], [42.9, 16.3, 11.4], [37, 26.9, 11.2], [44.9, 24.9, 11.3]];
-    for (const [x, z] of toPoints(D.palms)) if (!inSquare([x, z])) palms.push([x, z, 4 + r() * 4]);
+    for (const [x, z] of toPoints(D.palms)) if (!inSquare([x, z]) && !inYard(x, z)) palms.push([x, z, 4 + r() * 4]);
+    palms.push(...YARD_PALMS);
     for (const [x, z] of [...palms, ...broad, ...olives, ...byChurch, ...COURT_TREES, ...cypress, ...pine]) world.addCircle(x, z, 0.35);
     for (const [x, z] of PLANES) world.addCircle(x, z, 0.6);
     group.add(palmTrees(world, palms, materials), crowns(world, broad, '#6f9440', materials), crowns(world, olives, '#93a083', materials), crowns(world, byChurch, '#6f9440', materials), crowns(world, COURT_TREES, '#647f48', materials), pines(world, pine, materials), planeTrees(world, PLANES, materials));
     // the rest in blocks of 160 m, so that only the blocks in view are drawn
     const blocks = new Map();
     for (const t of trees) {
-        if (inSquare(t) || clear(t) || plane(t) || onCourt(...t) || !offStreet(world, t)) continue;
+        if (inSquare(t) || clear(t) || plane(t) || onCourt(...t) || inYard(...t) || !offStreet(world, t)) continue;
         offRails(t);
         if (t[2] > 1.5) world.addCircle(t[0], t[1], 0.3);
         const key = Math.floor(t[0] / 160) + ',' + Math.floor(t[1] / 160);
@@ -161,7 +163,7 @@ export function buildProps(world, materials, tex) {
     }
 
     // ---- lamp posts, wooden electricity poles and the lanterns on the walls
-    const posts = toPoints(world.data.posts).filter(p => !nearStation(p)).concat(STATION_LAMPS.map(p => [...p]));      // those of the station square are after photos
+    const posts = toPoints(world.data.posts).filter(p => !nearStation(p) && Math.hypot(p[0] - POLE[0], p[1] - POLE[1]) > 0.6).concat(STATION_LAMPS.map(p => [...p]));      // those of the station square are after photos
     posts.forEach(offRails);
     for (const p of posts) {                         // the four of Es Brollador stand on the grass, in its corners
         const c = LAWN.corners(LAWN.half - 0.55).find(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1.5);
