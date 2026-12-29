@@ -1,6 +1,6 @@
 """The land around the village: what one sees at the end of the streets and over the roofs.
 
-Writes data/around.json (terrain in square rings up to 50 km, trees, dry-stone walls and houses up to 1.8 km) and the aerial
+Writes data/around.json (terrain in rings up to 50 km and more, each a larger copy of the edge of the village, trees, dry-stone walls and houses up to 1.8 km) and the aerial
 photos data/around.jpg (1.8 km to each side) and data/hills.jpg (5 km on the left, 50 km on the right). Run build_data.py first,
 because the first ring joins its terrain. Downloads about 25 MB to tools/cache/ the first time.
 Sources: terrain model of the IGN with cells of 5, 25 and 200 m, aerial photo PNOA 2024, base map 1:5000 of the IDEIB (2018).
@@ -19,8 +19,11 @@ from scipy import ndimage
 from shapely.geometry import LineString, Polygon, box
 
 from aerial import clear
-from fetch_official import CACHE, HALF, PROJ, REST, extent, to_utm, to_utm30
+from build_data import CEMETERY, LIMITS
+from fetch_official import CACHE, PROJ, REST, extent, to_utm, to_utm30
 
+WEST, SOUTH, EAST, NORTH = LIMITS
+VILLAGE = box(*LIMITS)
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data')
 NEAR, MID, FAR = 1800, 5000, 50000
 STEP = 10                                       # metres between the points of the first ring
@@ -97,31 +100,32 @@ def layer(name, number):
 
 # ---------------------------------------------------------------- terrain
 def rings(core):
-    """Square rings around the detailed part: (scales, points of the first ring, heights)."""
-    n = 2 * HALF // STEP
-    side = -HALF + STEP * np.arange(n)
-    bx = np.concatenate([side, np.full(n, HALF), -side, np.full(n, -HALF)]).astype(float)
-    by = np.concatenate([np.full(n, -HALF), side, np.full(n, HALF), -side]).astype(float)
+    """Rings around the detailed part: (scales, points of the first ring, heights)."""
+    n, m = (EAST - WEST) // STEP, (NORTH - SOUTH) // STEP
+    along, up = STEP * np.arange(n), STEP * np.arange(m)
+    bx = np.concatenate([WEST + along, np.full(m, EAST), EAST - along, np.full(m, WEST)]).astype(float)
+    by = np.concatenate([np.full(n, SOUTH), SOUTH + up, np.full(n, NORTH), NORTH - up]).astype(float)
+    reaches = max(-WEST, -SOUTH, EAST, NORTH)
+    middle = (-WEST - SOUTH + EAST + NORTH) / 4
     scales = [1.0]
-    while scales[-1] * HALF < FAR * 0.98:       # the rings lie closer together near the village
-        scales.append(min(FAR * 0.99 / HALF, scales[-1] * (1.03 if scales[-1] < 1.5 else 1.05 if scales[-1] < 16 else 1.035)))
+    while scales[-1] * middle < FAR * 0.98:       # the rings lie closer together near the village
+        scales.append(min(FAR * 0.99 / middle, scales[-1] * (1.03 if scales[-1] < 1.5 else 1.05 if scales[-1] < 16 else 1.035)))
     fine, wide, rough = terrain(5, 3600), terrain(25, 11000), terrain(200, 60000)
     cell = core['cell']
-    side = 2 * HALF // cell + 1
-    grid = np.array(core['height']).reshape(side, side) / 100
-    border = grid[((by + HALF) / cell).astype(int), ((bx + HALF) / cell).astype(int)]
+    grid = np.array(core['height']).reshape((NORTH - SOUTH) // cell + 1, (EAST - WEST) // cell + 1) / 100
+    border = grid[((by - SOUTH) / cell).astype(int), ((bx - WEST) / cell).astype(int)]
     gap = border - fine(bx, by)
     base = np.median(gap)
     print('terrain differs at the first ring by', np.percentile(gap - base, [2, 50, 98]).round(2))
     out = []
     for k, s in enumerate(scales):
-        reach = s * HALF
+        reach = s * reaches
         at = fine if reach < 2500 else wide if reach < 7500 else rough
         if reach < 2500:
             h = at(bx * s, by * s)
         else:                                   # a crest between two points of the net should not get lost
             grow = (scales[min(k + 1, len(scales) - 1)] / s - 1) or 0.035
-            part = np.array([at(bx * s * (1 + a * grow) - by * s * b * STEP / HALF, by * s * (1 + a * grow) + bx * s * b * STEP / HALF)
+            part = np.array([at(bx * s * (1 + a * grow) - by * s * b * STEP / middle, by * s * (1 + a * grow) + bx * s * b * STEP / middle)
                              for a in (-0.4, -0.2, 0, 0.2, 0.4) for b in (-0.4, 0, 0.4)])
             h = part.mean(0) * 0.45 + part.max(0) * 0.55
         away = np.hypot(bx, by) * s
@@ -142,13 +146,13 @@ def trees(image):
     out = []
     for j, i in np.argwhere(top):
         x, y = i / k - NEAR, NEAR - j / k
-        if max(abs(x), abs(y)) > HALF + 4:
+        if not (WEST - 4 < x < EAST + 4 and SOUTH - 4 < y < NORTH + 4):
             out.append((x, y, min(4.5, deep[j, i] / k * 1.25 + 0.3)))
     return out
 
 
 def outside(shape):
-    return shape.difference(box(-HALF, -HALF, HALF, HALF))
+    return shape.difference(VILLAGE)
 
 
 def parts(g, kind):
@@ -173,9 +177,9 @@ def houses(ground):
     for f in layer('around_houses.json', 19):
         for ring in f['geometry'].get('rings', []):
             p = Polygon([from_utm(q[0], q[1]) for q in ring]).buffer(0)
-            if p.is_empty or p.area < 12 or max(map(abs, p.centroid.coords[0])) < HALF or max(map(abs, p.centroid.coords[0])) > NEAR - 20:
+            if p.is_empty or p.area < 12 or VILLAGE.contains(p.centroid) and not CEMETERY.contains(p.centroid) or max(map(abs, p.centroid.coords[0])) > NEAR - 20:
                 continue
-            for q in parts(outside(p.simplify(0.4)), 'Polygon'):
+            for q in parts(p.simplify(0.4) if CEMETERY.contains(p.centroid) else outside(p.simplify(0.4)), 'Polygon'):
                 x, y = np.array(q.exterior.coords)[:-1].T
                 h = ring[0][2] + with_base - ground(x, y).min() if len(ring[0]) > 2 and ring[0][2] else 0
                 light = 'ligera' in (f['attributes'].get('NOMBRE_OG') or '')
@@ -188,11 +192,11 @@ def colours(near, core):
     """The photos in the colours of data/aerial.jpg, which has no haze."""
     small = clear(cv2.resize(near, (2048, 2048), interpolation=cv2.INTER_AREA))
     k = 2048 / (2 * NEAR)
-    a, b = int((NEAR - HALF) * k), int((NEAR + HALF) * k)
-    ours = cv2.resize(core, (b - a, b - a), interpolation=cv2.INTER_AREA).astype(np.float32)
-    rim = np.ones((b - a, b - a), bool)
+    a, b, c, d = [int(v * k) for v in (NEAR + WEST, NEAR + EAST, NEAR - NORTH, NEAR - SOUTH)]
+    ours = cv2.resize(core, (b - a, d - c), interpolation=cv2.INTER_AREA).astype(np.float32)
+    rim = np.ones((d - c, b - a), bool)
     rim[30:-30, 30:-30] = False
-    gain = np.median(ours[rim], 0) / np.median(small[a:b, a:b][rim], 0)
+    gain = np.median(ours[rim], 0) / np.median(small[c:d, a:b][rim], 0)
     print('gain of the photo', gain.round(2))
     Image.fromarray(np.clip(small * gain, 0, 255).astype(np.uint8)).save(os.path.join(OUT, 'around.jpg'), quality=76)
     both = []

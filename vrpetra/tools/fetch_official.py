@@ -15,7 +15,7 @@ import requests
 from PIL import Image
 from pyproj import Transformer
 
-LAT0, LON0, HALF = 39.6143884, 3.1121998, 640
+LAT0, LON0, HALF = 39.6143884, 3.1121998, 900
 PROJ = f'+proj=tmerc +lat_0={LAT0} +lon_0={LON0} +ellps=GRS80'
 CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cache')
 REST = 'https://ideib.caib.es/geoserveis/rest/services/'
@@ -49,7 +49,7 @@ def layer(name):
 
 def photo():
     """2024 aerial photo, 25 cm per pixel, turned to the axes of the model."""
-    n, size = 4, 1280
+    n, size = 4, 1800
     whole = Image.new('RGB', (n * size, n * size))
     x0, y0, x1, y1 = extent(HALF + 5)
     w = (x1 - x0) / n
@@ -68,7 +68,7 @@ def photo():
     for x, y in ((-HALF, HALF), (-HALF, -HALF), (HALF, -HALF), (HALF, HALF)):
         e, m = to_utm(x, y)
         quad += [(e - x0) / (x1 - x0) * n * size, (y1 - m) / (y1 - y0) * n * size]
-    whole.transform((5120, 5120), Image.QUAD, quad, Image.BILINEAR).save(os.path.join(CACHE, 'photo.jpg'), quality=92)
+    whole.transform((n * size, n * size), Image.QUAD, quad, Image.BILINEAR).save(os.path.join(CACHE, 'photo.jpg'), quality=92)
     print('photo')
 
 

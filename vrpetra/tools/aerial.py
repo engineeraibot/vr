@@ -10,7 +10,8 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import binary_dilation, binary_erosion, binary_opening, gaussian_filter
 
-SIZE = 4096
+SIZE = 5760                                 # pixels across the square that is read, see HALF in build_data.py
+SHARP = 4096                                # of the longer side of the picture that is kept: phones take no larger ones
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -49,7 +50,7 @@ def fill(im, good, where, reaches):
     weight = small(good.astype(np.float32)[..., None])
     total = small(im * good[..., None])
     out, done = np.zeros_like(total), np.zeros_like(weight)
-    step = 4 * 1280 / SIZE
+    step = 1.25                              # metres
     for r in reaches:
         w = gaussian_filter(weight, (r / step, r / step, 0))
         t = gaussian_filter(total, (r / step, r / step, 0))
@@ -77,7 +78,7 @@ def ratio(im, dark, street):
     return np.median(im[near], 0) / np.median(im[deep], 0)
 
 
-def paint(photo, half, vols, street, built, paved, out):
+def paint(photo, half, vols, street, built, paved, out, cut):
     canvas = Canvas(half)
     im = np.asarray(Image.fromarray(photo).resize((SIZE, SIZE), Image.LANCZOS)).astype(np.float32)
     dark, soft = light(im)
@@ -128,7 +129,9 @@ def paint(photo, half, vols, street, built, paved, out):
         seen = np.where((inner & ~(green | edge)[c:c + h, a:a + w])[..., None], np.clip(part, own * 0.6, own * 1.5 + 10), own)
         target = result[c:c + h, a:a + w]
         target[mask] = seen[mask]
-    Image.fromarray(clear(result).astype(np.uint8)).save(out, quality=74)
+    im = Image.fromarray(cut(clear(result), canvas.k).astype(np.uint8))
+    k = SHARP / max(im.size)
+    im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS).save(out, quality=78)
     return lit
 
 

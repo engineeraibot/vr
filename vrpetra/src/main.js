@@ -80,9 +80,9 @@ class App {
             plaster: weathered(lam({ map: tex.plaster, color: evenly('plaster') }), tex.weather, '#d6d1c8', 1),
             rubble: weathered(lam({ map: tex.rubble, color: evenly('rubble') }), tex.weather, '#cbc5bb'),
             tiles: weathered(lam({ map: tex.tiles }), tex.weather, '#c6bfae'),
-            roofs: fromAbove(weathered(lam({ map: tex.tiles, color: evenly('tiles') }), tex.weather, '#c6bfae'), aerial, world.half),
+            roofs: fromAbove(weathered(lam({ map: tex.tiles, color: evenly('tiles') }), tex.weather, '#c6bfae'), aerial, world),
             edges: weathered(lam({ map: tex.tiles, color: evenly('tiles') }), tex.weather, '#c6bfae'),
-            terrace: fromAbove(weathered(lam({ map: tex.plaster, color: evenly('plaster') }), tex.weather, '#c6c0b6'), aerial, world.half),
+            terrace: fromAbove(weathered(lam({ map: tex.plaster, color: evenly('plaster') }), tex.weather, '#c6c0b6'), aerial, world),
             openings: lam({ map: tex.openings, alphaTest: 0.5 }),
             plain: lam({}),
             far: lam({}),
@@ -612,9 +612,9 @@ class App {
 
     // What the map shows: all of Petra, or the top of the hill of Bonany
     mapped() {
-        const { site, half } = this.world;
+        const { site, plan } = this.world;
         if (this.shops.on && this.shops.view) return this.shops.view;
-        return site.covers(this.pos.x, this.pos.z) ? { cx: site.x, cz: site.z, half: site.near, site } : { cx: 0, cz: 0, half };
+        return site.covers(this.pos.x, this.pos.z) ? { cx: site.x, cz: site.z, half: site.near, site } : plan;
     }
 
     // Numbers of the places on the big map, from 0 to 1 across; the way to the other map is a number at the edge.
@@ -627,11 +627,11 @@ class App {
     }
 
     drawMinimap() {
-        const c = $('minimap'), g = c.getContext('2d'), M = this.map, H = this.world.half, far = this.bigMap && this.routes.on && this.routes, wide = far || this.bigMap && this.wide && this.crossing, on = wide ? wide.area : this.mapped();
+        const c = $('minimap'), g = c.getContext('2d'), M = this.map, P = this.world.plan, far = this.bigMap && this.routes.on && this.routes, wide = far || this.bigMap && this.wide && this.crossing, on = wide ? wide.area : this.mapped();
         const size = Math.round(c.clientWidth * Math.min(devicePixelRatio, 2));
         if (!size) return;
         if (c.width !== size) c.width = c.height = size;
-        const k = M.width / (2 * H);
+        const k = M.width / (2 * P.half);
         const view = this.bigMap ? 2 * on.half : on.site ? 120 : 190;            // metres across
         const cx = this.bigMap ? on.cx : this.pos.x, cz = this.bigMap ? on.cz : this.pos.z;
         g.fillStyle = '#c9cfa0';
@@ -640,8 +640,8 @@ class App {
         if (on.site) on.site.plan(g, x => (x - cx) * S + size / 2, z => (z - cz) * S + size / 2, S);
         else if (wide) wide.draw(g, size);
         else if (this.shops.sharp && this.bigMap && this.shops.view) g.drawImage(this.shops.sharp, 0, 0, size, size);
-        else g.drawImage(M, (cx - view / 2 + H) * k, (cz - view / 2 + H) * k, view * k, view * k, 0, 0, size, size);
-        if (this.survey.mapTint && !on.site && !wide) g.drawImage(this.survey.mapTint, (cx - view / 2 + H) * k, (cz - view / 2 + H) * k, view * k, view * k, 0, 0, size, size);
+        else g.drawImage(M, (cx - view / 2 - P.cx + P.half) * k, (cz - view / 2 - P.cz + P.half) * k, view * k, view * k, 0, 0, size, size);
+        if (this.survey.mapTint && !on.site && !wide) g.drawImage(this.survey.mapTint, (cx - view / 2 - P.cx + P.half) * k, (cz - view / 2 - P.cz + P.half) * k, view * k, view * k, 0, 0, size, size);
         const X = (this.pos.x - cx) * S + size / 2, Y = (this.pos.z - cz) * S + size / 2;
         if (this.shops.on) this.shops.draw(g, size, c.clientWidth);
         else if (!this.bigMap && !on.site) this.shops.dots(g, x => (x - cx) * S + size / 2, z => (z - cz) * S + size / 2, size);

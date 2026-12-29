@@ -250,11 +250,26 @@ def main():
     for s, q in zip(new, inside([s.buffer(-0.35) for s in new], roof)):
         if len(q) > 2 * s.area:
             added.append({'at': [[round(x, 2), round(y, 2)] for x, y in s.exterior.coords[:-1]], 'roof': record(fit(s, q))})
+    # What an earlier run found stays as it is: other files name these parts by their number.
+    path = os.path.join(HERE, 'lidar.json')
+    if os.path.exists(path):
+        with open(path) as f:
+            old = json.load(f)
+        roofs = {**roofs, **old['roofs']}
+        known = set(old['roofs']) | set(old['gone'])
+        gone = old['gone'] + [k for k in gone if k not in known]
+        kept = unary_union([Polygon(a['at']).buffer(0.5) for a in old['added']])
+        free = max(a['id'] for a in old['added']) + 1
+        inner = box(*old['seen']) if 'seen' in old else None
+        new = [a for a in added if not Polygon(a['at']).intersects(kept) and not (inner and inner.contains(Polygon(a['at'])))]
+        added = old['added'] + [{'id': free + n, **a} for n, a in enumerate(new)]
+    else:
+        added = [{'id': 910000 + n, **a} for n, a in enumerate(added)]
     print(len(roofs), 'roofs measured,', len(gone), 'parts gone,', len(added), 'parts added')
     with open(os.path.join(HERE, 'lidar.json'), 'w') as f:
         rows = ',\n'.join(f'"{k}":{json.dumps(v, separators=(",", ":"))}' for k, v in roofs.items())
         parts = ',\n'.join(json.dumps(a, separators=(',', ':')) for a in added)
-        f.write(f'{{"gone":{json.dumps(gone)},\n"added":[\n{parts}\n],\n"roofs":{{\n{rows}\n}}}}\n')
+        f.write(f'{{"seen":{json.dumps([-HALF, -HALF, HALF, HALF])},\n"gone":{json.dumps(gone)},\n"added":[\n{parts}\n],\n"roofs":{{\n{rows}\n}}}}\n')
 
 
 if __name__ == '__main__':

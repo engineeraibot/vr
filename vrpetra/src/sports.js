@@ -23,12 +23,13 @@ const within = ([a, b, c, d], s, t, e = 0) => s > a - e && s < b + e && t > c - 
 // Where no tree of the survey can stand
 export const onCourt = (x, z) => { if (x < 480 || z > 0 || z < -190) return false; const [s, t] = back(x, z); return [PITCH, SMALL, TENNIS, [2.4, 33, -47, 5.4], [-12, 5, 27, 58], [5, 12.6, 43, 52], [55, 97, 31, 45], DECK, BAR, [5, 27.4, -66, -44], [5.5, 25, 28, 45], [47.5, 54.5, -4, 47]].some(r => within(r, s, t)); };
 
-// The high wall goes on past the edge of the village, round the yard and the back of the pavilion to the car park, and on both
+// The high wall round the yard and the back of the pavilion to the car park, and on both
 // sides of the mini field: [east, north, height of its top] at its corners, from the laser survey
 export const TALL = [
-    [[640, 41.57, 6.05], [667.2, 48.8, 6], [650.8, 91.2, 5.6], [690.2, 107, 5], [667.3, 167.1, 3.95]],
+    [[656.5, 76.6, 5.73], [650.8, 91.2, 5.6], [690.2, 107, 5], [667.3, 167.1, 3.95]],
     [[640, 142.4, 3.5], [667.2, 152.8, 3.4], [667.6, 151.5, 3.4]],
-    [[640, 160.45, 2.6], [667.3, 167.1, 2.3]],
+    [[624.95, 157.44, 2.65], [667.3, 167.1, 2.3]],
+    [[667.3, 167.1, 1.9], [661.3, 182.4, 1.3], [668.2, 183.7, 1]],
 ];
 
 // The tall trees in a row between the small pitch and the hall: [x, z, radius, height]
@@ -36,7 +37,9 @@ export const COURT_TREES = [[1, -3, 10.4], [0.9, -8.5, 8.7], [1, -13.4, 8.6], [1
     // and those round the playground
     [1, 48, 7.8], [0.9, 42.4, 7.8], [0.9, 36, 6.8], [0.6, 29.8, 8], [-8.8, 44.5, 6.4], [-8.9, 35.2, 6.4], [-9.8, 54.8, 8.4], [-5, 55.2, 7], [2.2, 24, 7],
     // and the row along the wall of the pool, clear of the paved way to the changing rooms
-    [49.15, 43.5, 7], [49.15, 31.5, 7.9], [49.15, 26, 7.2], [49.15, 20, 7.4], [49.15, 13.8, 8.7], [49.15, 7, 8.4], [49.15, 0, 9]].map(([s, t, h]) => [...at(s, t), 3.1, h]);
+    [49.15, 43.5, 7], [49.15, 31.5, 7.9], [49.15, 26, 7.2], [49.15, 20, 7.4], [49.15, 13.8, 8.7], [49.15, 7, 8.4], [49.15, 0, 9],
+    // the row between the tennis court and the yard
+    [54.2, -12, 7], [54.3, -23.7, 7], [53.9, -29.4, 6.6], [54, -35.5, 6.8], [55, -41.4, 6.8], [44.4, -44.2, 4.2], [38.7, -42.8, 4.6]].map(([s, t, h]) => [...at(s, t), 3.1, h]);
 
 const WHITE = rgb('#f3f1ea'), LINE = rgb('#eef2ee'), CREAM = rgb('#e9dfcb'), STEEL = rgb('#aab0b2'), DARK = [0.05, 0.06, 0.07], CONCRETE = rgb('#cfc9bd'), TEAL = rgb('#3a8a92'), GREEN = rgb('#6d9a80'), TURF = rgb('#4a6350');
 
@@ -528,13 +531,8 @@ export function buildSports(world, materials, tex, shade) {
     }
 
     // ------------------------------------------------------------ the mini football field east of the pool, with a tennis court drawn on it.
-    // Its larger part lies past the edge of the village, on a slope measured by the laser survey
     function mini() {
-        const plan = [[54.9, 29.8], [97.8, 33], [97.4, 46.6], [54.9, 47.3]], fit = (v, a, b) => Math.min(b, Math.max(a, v));
-        world.beyond.push({
-            nearest(x, z) { let [s, t] = back(x, z); s = fit(s, 55.2, 97); t = fit(t, 30.3 + (s - 54.9) * 0.075, 46.3); return at(s, t); },
-            height(x, z) { const [s, t] = back(x, z); return 1.62 - 0.0165 * (t - 42) - 0.0045 * (s - 73); },
-        });
+        const plan = [[54.9, 29.8], [97.8, 33], [97.4, 46.6], [54.9, 47.3]];
         lay(world, F, plan.map(p => at(...p)), GREEN, 4, TURN, 0.06);
         const e = 0.042, q = (u, v) => [75 + u * Math.cos(e) - v * Math.sin(e), 39.2 + u * Math.sin(e) + v * Math.cos(e)], draw = (a, b, c, d) => stripe(q(a, b), q(c, d), 0.07, 0.08);
         for (const v of [-5.485, -4.115, 4.115, 5.485]) draw(-11.885, v, 11.885, v);

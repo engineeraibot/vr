@@ -26,27 +26,28 @@ THREE.ShaderChunk[CHUNK] = THREE.ShaderChunk[CHUNK].replace(LOOP, loop => `
 
 // How much of the sky is seen from the street, 0 to 1, for every 1.6 m of the village: walls and roofs all around hide it.
 export function openSky(world) {
-    const N = 800, S = 2 * world.half / N, c = document.createElement('canvas');
-    c.width = c.height = N;
+    const S = 1.6, N = Math.round(world.wide / S), M = Math.round(world.deep / S), c = document.createElement('canvas');
+    c.width = N;
+    c.height = M;
     const g = c.getContext('2d', { willReadFrequently: true });
     g.fillStyle = '#000';
-    g.fillRect(0, 0, N, N);
+    g.fillRect(0, 0, N, M);
     for (const b of world.data.buildings) for (const v of b.v) {
         const p = v.pts, [x, z] = p[0], tall = b.k === 'offices' ? 6 : b.k === 'museum' ? 3.6 : b.k === 'station' ? 6 : ['church', 'convent'].includes(b.k) ? 13 : v.t === undefined ? 5 : Math.max(2, v.t / 100 - world.height(x, z));
         const k = Math.min(255, Math.round(tall * 12));
         g.fillStyle = `rgb(${k},${k},${k})`;
         g.beginPath();
-        p.forEach(([a, d], i) => (i ? g.lineTo((a + world.half) / S, (d + world.half) / S) : g.moveTo((a + world.half) / S, (d + world.half) / S)));
+        p.forEach(([a, d], i) => g[i ? 'lineTo' : 'moveTo']((a - world.west) / S, (d + world.north) / S));
         g.fill();
     }
-    const img = g.getImageData(0, 0, N, N), d = img.data, high = new Float32Array(N * N), out = new Uint8Array(N * N * 4);
-    for (let i = 0; i < N * N; i++) high[i] = d[i * 4] / 12;
+    const img = g.getImageData(0, 0, N, M), d = img.data, high = new Float32Array(N * M), out = new Uint8Array(N * M * 4);
+    for (let i = 0; i < N * M; i++) high[i] = d[i * 4] / 12;
     const DIRS = 12, STEPS = [1, 2, 3, 4, 6, 9, 13], rays = [];
     for (let a = 0; a < DIRS; a++) for (const s of STEPS) {
         const t = a / DIRS * 2 * Math.PI, x = Math.round(Math.cos(t) * s), y = Math.round(Math.sin(t) * s);
         rays.push([y * N + x, 1 / (Math.hypot(x, y) * S)]);
     }
-    for (let j = 14; j < N - 14; j++) for (let i = 14; i < N - 14; i++) {
+    for (let j = 14; j < M - 14; j++) for (let i = 14; i < N - 14; i++) {
         const o = j * N + i;
         let seen = 0;
         for (let a = 0, k = 0; a < DIRS; a++) {
@@ -56,12 +57,12 @@ export function openSky(world) {
         }
         out[o * 4] = seen / DIRS * 255;
     }
-    for (let i = 0; i < N * N; i++) {                  // the border sees everything
+    for (let i = 0; i < N * M; i++) {                  // the border sees everything
         const x = i % N, y = i / N | 0;
-        if (x < 14 || y < 14 || x >= N - 14 || y >= N - 14) out[i * 4] = 255;
+        if (x < 14 || y < 14 || x >= N - 14 || y >= M - 14) out[i * 4] = 255;
         out[i * 4 + 3] = 255;
     }
-    const t = new THREE.DataTexture(out, N, N);
+    const t = new THREE.DataTexture(out, N, M);
     t.minFilter = t.magFilter = THREE.LinearFilter;
     t.needsUpdate = true;
     return t;
@@ -69,9 +70,9 @@ export function openSky(world) {
 
 // Height of the land as a texture, in metres.
 export function landTexture(world) {
-    const { n } = world, row = new Uint16Array(n * n);
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) row[j * n + i] = THREE.DataUtils.toHalfFloat(world.h[(n - 1 - j) * n + i]);
-    const t = new THREE.DataTexture(row, n, n, THREE.RedFormat, THREE.HalfFloatType);
+    const { columns: n, rows } = world, row = new Uint16Array(n * rows);
+    for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) row[j * n + i] = THREE.DataUtils.toHalfFloat(world.h[(rows - 1 - j) * n + i]);
+    const t = new THREE.DataTexture(row, n, rows, THREE.RedFormat, THREE.HalfFloatType);
     t.minFilter = t.magFilter = THREE.LinearFilter;
     t.needsUpdate = true;
     return t;
@@ -90,7 +91,7 @@ export function shaded(material, sky, world) {
                 vOut = mat3(modelMatrix) * normal;`);
         s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;\nvarying vec3 vOut;\nuniform sampler2D tSky, tLand;')
             .replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>
-                vec2 inSky = (vAt.xz + vOut.xz * 1.8) / ${(2 * world.half).toFixed(1)} + 0.5;
+                vec2 inSky = (vAt.xz + vOut.xz * 1.8 - vec2(${world.west.toFixed(1)}, ${(-world.north).toFixed(1)})) / vec2(${world.wide.toFixed(1)}, ${world.deep.toFixed(1)});
                 float above = vAt.y - texture2D(tLand, inSky).r;
                 float open = mix(texture2D(tSky, inSky).r, 1.0, smoothstep(0.0, 8.0, above) * 0.8);
                 irradiance *= 0.5 + 0.55 * open;`);
