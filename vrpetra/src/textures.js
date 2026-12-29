@@ -262,6 +262,20 @@ function paving(g, w, h, r) {
     blotches(g, w, h, r, 14, 90, 'rgba(70,55,35,0.12)');
 }
 
+// Setts of cement in rows, 20 by 13 cm; the tile is 1.6 m
+function setts(g, w, h, r) {
+    g.fillStyle = '#6f6a62';
+    g.fillRect(0, 0, w, h);
+    const rows = 12, s = h / rows, l = w / 8;
+    for (let j = 0; j < rows; j++) for (let i = -1; i < 8; i++) {
+        const v = 188 + r() * 40, x = i * l + (j % 2) * l / 2;
+        g.fillStyle = `rgb(${v},${v * (0.96 + r() * 0.03)},${v * (0.91 + r() * 0.05)})`;
+        g.beginPath(); g.roundRect(x + 1.6, j * s + 1.6, l - 3.2, s - 3.2, 5); g.fill();
+        if (i < 0) { g.beginPath(); g.roundRect(x + w + 1.6, j * s + 1.6, l - 3.2, s - 3.2, 5); g.fill(); }
+    }
+    speckle(g, w, h, r, 2500, 2.2, 90, 235, 0.2);
+}
+
 function soil(g, w, h, r) {
     g.fillStyle = '#a2925f';
     g.fillRect(0, 0, w, h);
@@ -750,6 +764,7 @@ export function makeTextures() {
         tiles: texture(canvas(512, 512, tiles, 'tiles')),
         asphalt: texture(canvas(512, 512, asphalt, 'asphalt')),
         paving: texture(canvas(512, 512, paving, 'paving')),
+        setts: texture(canvas(512, 512, setts, 'setts')),
         soil: texture(canvas(512, 512, soil, 'soil')),
         openings: texture(canvas(2048, 512 * ATLAS_ROWS, (g, w, h, r) => { g.scale(2, 2); openings(g, w / 2, h / 2, r); }, 'openings'), false),
         leaves: texture(canvas(256, 256, leaves, 'leaves')),

@@ -19,6 +19,8 @@ export function buildProps(world, materials, tex) {
     const D = world.data, trees = [];
     for (let i = 0; i < D.trees.length; i += 3) trees.push([D.trees[i] / 10, -D.trees[i + 1] / 10, D.trees[i + 2] / 10, D.tall?.[i / 3] / 10]);
     const inSquare = ([x, z]) => Math.hypot(x, z) < 21 || Math.hypot(x - 41, z - 20.6) < 19 || (x < -112 && x > -160 && z < -50 && z > -118) || (x < -78 && x > -113 && z < -60 && z > -80);
+    // where the station square has cypresses of its own
+    const clear = ([x, z]) => Math.hypot(x - 367.5, z + 53) < 5 || Math.hypot(x - 328.5, z + 108.5) < 8;       // and the lane beside it
     // four broad trees around the monument, trees and tall palms around the fountain, and the churchyard: olives in
     // front, cypresses on the north side, old pines along the south wall. Places and heights are from the laser survey.
     const broad = [[-8.4, -5.2, 5.2, 4.7], [3, -9.8, 5.2, 4.6], [-5.2, 8.2, 5.4, 4.8], [7.8, 6.2, 4.9, 4.7]];
@@ -35,7 +37,7 @@ export function buildProps(world, materials, tex) {
     // the rest in blocks of 160 m, so that only the blocks in view are drawn
     const blocks = new Map();
     for (const t of trees) {
-        if (inSquare(t)) continue;
+        if (inSquare(t) || clear(t)) continue;
         if (t[2] > 1.5) world.addCircle(t[0], t[1], 0.3);
         const key = Math.floor(t[0] / 160) + ',' + Math.floor(t[1] / 160);
         if (!blocks.has(key)) blocks.set(key, []);

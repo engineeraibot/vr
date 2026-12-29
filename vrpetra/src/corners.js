@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import { Mesher, rgb } from './build.js';
 import { opening } from './openings.js';
-import { box, leaf, plate, rect, sheet, side } from './shapes.js';
+import { V, between, box, leaf, plate, rect, sheet, side } from './shapes.js';
+import { YARDS } from './finish.js';
 
 const SHOP = '79010847-4ee8', YELLOW = '22df5236-b81b', OLD = '55100e17-d203';
 const PORCH = [0.45, 4.3], PIER = 4.3, SPRING = 2.0, ARCHED = 2.95, GREEN = '#1f3d2c', DEEP = 2.7;
@@ -48,6 +49,7 @@ export function buildCorners(world, materials) {
     if (of(world, SHOP)) shop(world, M);
     if (of(world, YELLOW)) yellow(world, M);
     if (of(world, OLD)) old(world, M);
+    for (const y of YARDS) yard(world, y, M);
     for (const k in M) if (!M[k].empty) group.add(M[k].mesh(materials[k], k !== 'dark'));
     return group;
 }
@@ -61,6 +63,18 @@ function reveal(M, m, a, b, y0, y1, rise, d, col) {
     for (let i = 1; i < 16; i++) P.push([c - Math.cos(i / 16 * Math.PI) * r, s + Math.sin(i / 16 * Math.PI) * rise]);
     P.push([b, s], [b, y0]);
     for (let i = 0; i + 1 < P.length; i++) quad(M, m, [...P[i], -d], [...P[i + 1], -d], [...P[i + 1], 0], [...P[i], 0], col);
+}
+
+// A high wall between two houses, with its doors
+function yard(world, { a, b, top, colour, foot, doors }, { plaster, openings, dark }) {
+    const y = world.height((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), { m, l } = between(a, b, y), hole = d => rect(d[0], 0.02, d[1], d[2]);
+    const s = new THREE.Shape([V(0, -0.6), V(l, -0.6), ...top.slice().reverse().map(([x, h]) => V(Math.min(x, l), h))]);
+    s.holes.push(...doors.map(hole));
+    plate(plaster, m, s, -0.25, 0.25, rgb(colour), 3);
+    let x = 0;
+    for (const d of [...doors, null]) { const e = d ? d[0] - d[1] / 2 : l; plate(plaster, m, sheet(x, e, -0.6, 1.05), 0.002, 0.012, rgb(foot), 3); if (d) x = d[0] + d[1] / 2; }
+    for (const [c, w, h, col] of doors) { leaf(openings, m, 'boards', c, 0.02, w, h, -0.12, rgb(col)); box(dark, m, c, 0, -0.2, w, h, 0.02, [0.03, 0.03, 0.03]); }
+    world.addLine(...a, ...b);
 }
 
 function shop(world, { plaster, stone, plain, dark, openings }) {

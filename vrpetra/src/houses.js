@@ -179,6 +179,7 @@ export class Houses {
     house(b, st, out) {
         const own = this.world.overrides[b.id] || {};
         for (const v of b.v) {
+            if (v.own) continue;               // built by a module of its own
             if (v.round && !Object.keys(own).length) mill(this.world, b, v, out); else this.volume(b, v, st, own, out);
         }
     }

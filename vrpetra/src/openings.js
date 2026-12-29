@@ -201,7 +201,7 @@ export class Facade {
 
     // A band on the wall from a to b, between two heights, `d` metres thick, with the openings left free
     band(M, a, b, y0, y1, d, scale, col, holes) {
-        const cuts = [a, b, ...holes.flatMap(h => [h.a, h.b]).filter(s => s > a && s < b)].sort((p, q) => p - q), o = 0.012 + d;
+        const cuts = [a, b, ...[this.ridge, ...holes.flatMap(h => [h.a, h.b])].filter(s => s > a && s < b)].sort((p, q) => p - q), o = 0.012 + d;
         const face = (s, t, p, q, r, u) => M.quad(this.at(s, p, o), this.at(t, q, o), this.at(t, r, o), this.at(s, u, o), [s / scale, p / scale], [t / scale, q / scale], [t / scale, r / scale], [s / scale, u / scale], col);
         const side = (...p) => M.quad(...p.map(k => this.at(...k)), [0, 0], [d / scale, 0], [d / scale, 1], [0, 1], col);
         for (let i = 0; i + 1 < cuts.length; i++) {
