@@ -30,7 +30,7 @@ export function buildProps(world, materials, tex) {
     const byChurch = [[-140.2, -93.8, 3.7, 9.3], [-131, -52.6, 3.3, 7], [-125, -53, 3, 6.4]];
     const cypress = [[-132.6, -98.6, 16, 2], [-124.6, -94.6, 19, 2.4], [-126.6, -101, 10, 1.5]];
     const pine = [[-126.2, -58.2, 3.9, 11.8], [-116.6, -60.4, 3.9, 16], [-112.8, -62.4, 3.4, 15], [-99.6, -65.4, 3.6, 16.2], [-93, -70.6, 3.6, 19], [-89, -69.6, 3.1, 18.2], [-88, -74.6, 2.9, 18.2], [-83, -77.4, 2.8, 17.4]];
-    const palms = [[34.6, 18.6, 11.4], [42.4, 15.6, 11.4], [36.2, 26.6, 11.2], [45.4, 24.2, 11.3]];
+    const palms = [[34.6, 18.7, 11.4], [42.9, 16.3, 11.4], [37, 26.9, 11.2], [44.9, 24.9, 11.3]];
     for (const [x, z] of toPoints(D.palms)) if (!inSquare([x, z])) palms.push([x, z, 4 + r() * 4]);
     for (const [x, z] of [...palms, ...broad, ...olives, ...byChurch, ...cypress, ...pine]) world.addCircle(x, z, 0.35);
     group.add(palmTrees(world, palms, materials), crowns(world, broad, '#6f9440', materials), crowns(world, olives, '#93a083', materials), crowns(world, byChurch, '#6f9440', materials), pines(world, pine, materials));
@@ -158,6 +158,10 @@ export function buildProps(world, materials, tex) {
     // ---- lamp posts, wooden electricity poles and the lanterns on the walls
     const posts = toPoints(world.data.posts);
     posts.forEach(offRails);
+    for (const p of posts) {                         // the four of Es Brollador stand on the grass, in its corners
+        const c = LAWN.corners(LAWN.half - 0.55).find(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1.5);
+        if (c) [p[0], p[1]] = c;
+    }
     for (const [x, z] of posts) world.addCircle(x, z, 0.12);
     group.add(lampPosts(world, posts, r, materials));
     for (const [x, z] of toPoints(world.data.poles || [])) {
@@ -593,35 +597,49 @@ export function shrubs(world, list, materials) {
     return g;
 }
 
+// The green of Plaça de Ramon Llull: a square of 11.7 m, turned with the streets. `corners(d)` are the corners of the square
+// whose sides lie d from its middle. Size and place are from the laser survey of 2024 and the aerial photos of 2018 to 2023.
+const LAWN = {
+    x: 40.04, z: 21, half: 5.85, turn: -0.2945,
+    corners: d => [0, 1, 2, 3].map(i => { const a = LAWN.turn + (i + 0.5) * Math.PI / 2; return [LAWN.x + Math.cos(a) * d * Math.SQRT2, LAWN.z + Math.sin(a) * d * Math.SQRT2]; }),
+};
+
 // Es Brollador, the fountain of Plaça de Ramon Llull: a round basin with a broad stone rim on a low mound of grass, a bowl on
-// a pedestal in the middle and thin jets from the rim; clipped bushes and iron hoops around it, a palm at each corner.
-// Size and place are from the laser survey of 2024.
+// a pedestal in the middle and thin jets from the rim. The grass is a square with iron hoops along its edge, a palm and a
+// street lamp in each corner and a clipped bush in the middle of each side.
 function fountain(world, S, P, G) {
-    const x = 39.7, z = 21.2, N = 8, OUT = 7.3, base = Math.min(...[0, 1, 2, 3].map(i => world.height(x + [7, -7, 0, 0][i], z + [0, 0, 7, -7][i])));
-    const y = world.height(x, z) + 0.28, turn = Math.PI / 8 - 0.29, grass = rgb('#7f9a4e'), rim = rgb('#efe5d2');
+    const { x, z, half, turn } = LAWN, y = world.height(x, z) + 0.15, grass = rgb('#7f9a4e'), rim = rgb('#efe5d2'), leaf = rgb('#54733a');
     const ring = (M, r0, y0, r1, y1, col, scale = 4, n = 40) => {
         for (let i = 0; i < n; i++) {
             const a = i / n * Math.PI * 2, b = (i + 1) / n * Math.PI * 2, q = (r, t, h) => [x + Math.cos(t) * r, h, z + Math.sin(t) * r], w = Math.max(r0, r1) * (b - a) / scale, l = Math.hypot(r1 - r0, y1 - y0) / scale;
             M.quad(q(r0, b, y0), q(r0, a, y0), q(r1, a, y1), q(r1, b, y1), [i * w, 0], [(i + 1) * w, 0], [(i + 1) * w, l], [i * w, l], col);
         }
     };
-    // the mound: from the kerb of eight sides up to the rim
-    for (let i = 0; i < N; i++) {
-        const a = turn + i / N * Math.PI * 2, b = a + Math.PI * 2 / N, m = (a + b) / 2, half = OUT * Math.sin(Math.PI / N), d = OUT * Math.cos(Math.PI / N);
-        for (let j = 0; j < 4; j++) {
-            const t = j / 4, u = (j + 1) / 4, q = (r, k) => { const e = a + (b - a) * k; return [x + Math.cos(e) * r, z + Math.sin(e) * r]; };
-            const p = (k, f) => { const [ox, oz] = q(OUT, k), [ix, iz] = q(3.8, k), s = d / Math.cos((k - 0.5) * (b - a)) / OUT, h = world.height(x + (ox - x) * s, z + (oz - z) * s) + 0.12; return [ix + (x + (ox - x) * s - ix) * f, y - 0.02 + (h - y + 0.02) * f, iz + (z + (oz - z) * s - iz) * f]; };
-            G.quad(p(u, 1), p(t, 1), p(t, 0), p(u, 0), [0, 0], [1, 0], [1, 1], [0, 1], i % 2 ? grass : rgb('#87a056'));
+    for (let i = 0; i < 4; i++) {
+        // `at`: d from the middle towards this side, o along it
+        const m = turn + i * Math.PI / 2, c = Math.cos(m), s = Math.sin(m), at = (d, o) => [x + c * d - s * o, z + s * d + c * o];
+        // the mound: from the kerb up to the rim
+        const p = (k, f) => {
+            const e = (k - 0.5) * Math.PI / 2, [ox, oz] = at(half, half * Math.tan(e)), [ix, iz] = at(3.8 * Math.cos(e), 3.8 * Math.sin(e)), h = world.height(ox, oz) + 0.12;
+            return [ix + (ox - ix) * f, h + (y + 0.22 - h) * (1 - f * f), iz + (oz - iz) * f];
+        };
+        const uv = q => [q[0] / 4, q[2] / 4];
+        for (let j = 0; j < 12; j++) for (let l = 0; l < 3; l++) {
+            const q = [p((j + 1) / 12, (l + 1) / 3), p(j / 12, (l + 1) / 3), p(j / 12, l / 3), p((j + 1) / 12, l / 3)];
+            G.quad(...q, ...q.map(uv), grass);
         }
-        const kx = x + Math.cos(m) * d, kz = z + Math.sin(m) * d;
-        S.box(kx, base - 0.3, kz, 2 * half + 0.1, world.height(kx, kz) + 0.13 - base + 0.3, 0.16, 4, PALE, -m - Math.PI / 2);
-        for (let j = 0; j < 11; j++) {               // iron hoops that overlap
-            const o = (j - 5) * 0.5, r = d - 0.2;
-            const hoop = new THREE.TorusGeometry(0.3, 0.011, 4, 10, Math.PI).scale(1, 1.15, 1).rotateY(-m - Math.PI / 2).translate(x + Math.cos(m) * r - Math.sin(m) * o, world.height(kx, kz) + 0.12, z + Math.sin(m) * r + Math.cos(m) * o);
-            P.add(hoop, new THREE.Matrix4(), IRON);
+        for (let j = 0; j < 12; j++) {               // the kerb
+            const k = (e, d, up) => { const q = at(half + d, (half + d) * (e / 6 - 1)); return [q[0], world.height(...at(half, half * (e / 6 - 1))) + up, q[1]]; };
+            const strip = (d0, y0, d1, y1) => S.quad(k(j + 1, d0, y0), k(j, d0, y0), k(j, d1, y1), k(j + 1, d1, y1), [(j + 1) / 4, 0], [j / 4, 0], [j / 4, 0.05], [(j + 1) / 4, 0.05], PALE);
+            strip(0.08, -0.25, 0.08, 0.15); strip(0.08, 0.15, -0.08, 0.15); strip(-0.08, 0.15, -0.08, 0);
         }
-        const bush = new THREE.SphereGeometry(0.62, 10, 7).scale(1.15, 0.72, 0.9).rotateY(-m).translate(x + Math.cos(m + 0.12) * 5.3, y + 0.28, z + Math.sin(m + 0.12) * 5.3);
-        G.add(bush, new THREE.Matrix4(), rgb(i % 3 ? '#5d7d3c' : '#54733a'), 1);
+        for (let j = 0; j < 23; j++) {               // iron hoops that overlap
+            const [hx, hz] = at(half - 0.2, (j - 11) * 0.495);
+            P.add(new THREE.TorusGeometry(0.3, 0.011, 4, 10, Math.PI).scale(1, 1.15, 1).rotateY(-m - Math.PI / 2).translate(hx, world.height(hx, hz) + 0.12, hz), new THREE.Matrix4(), IRON);
+        }
+        const [bx, bz] = at(4.95, 0);
+        G.box(bx, y, bz, 1.15, 0.88, 1.05, 2, leaf, -m - Math.PI / 2);
+        world.addLine(...at(half, -half), ...at(half, half));
     }
     ring(S, 3.85, y - 0.3, 3.85, y + 0.2, rim); ring(S, 3.92, y + 0.2, 3.92, y + 0.32, rim); ring(S, 3.92, y + 0.32, 3.3, y + 0.34, rim); ring(S, 3.3, y + 0.34, 3.3, y - 0.2, rim);
     P.prism(x, y - 0.05, z, 3.32, 3.32, 0.14, 40, 1, rgb('#9fb3a0'));
@@ -638,5 +656,4 @@ function fountain(world, S, P, G) {
             for (const f of [1, -1]) P.quad([A[0] - nx * f, A[1], A[2] - nz * f], [A[0] + nx * f, A[1], A[2] + nz * f], [B[0] + nx * f, B[1], B[2] + nz * f], [B[0] - nx * f, B[1], B[2] - nz * f], [0, 0], [0, 0], [0, 0], [0, 0], rgb('#e8f1f2'));
         }
     }
-    world.addCircle(x, z, 6.9);
 }
