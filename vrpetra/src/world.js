@@ -77,7 +77,7 @@ export class World {
         this.cutouts = new Map();      // 'house/part/wall' of the walls with an open door in them: (facade, low) => its openings
         this.bare = new Set();         // those that get no eaves, cables or pipes of their own
         this.handmade = new Set();     // 'house/part/wall' of the walls that a module of their own finishes, from a photo
-        data.fences = data.fences.filter(w => !toPoints(w.slice(0, 2)).some(p => NO_FENCE.some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.3)));
+        for (const k of ['fences', 'walls', 'gates']) data[k] = data[k].filter(w => !toPoints(w.slice(0, 2)).some(p => NO_FENCE.some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.3)));
         for (const w of [...data.walls, ...data.fences, ...data.gates, ...(data.hedges || [])]) {
             const p = toPoints(w);
             for (let i = 0; i + 1 < p.length; i++) this.addLine(p[i][0], p[i][1], p[i + 1][0], p[i + 1][1]);
