@@ -130,14 +130,14 @@ export class Survey {
         this.mapTint = null;
         if (!on) return;
         const W = this.app.world, list = this.walls();
-        const map = this.mapTint = document.createElement('canvas'), k = this.app.map.width / (2 * W.half), g = map.getContext('2d');
+        const map = this.mapTint = document.createElement('canvas'), { cx, cz, half } = W.plan, k = this.app.map.width / (2 * half), g = map.getContext('2d');
         map.width = map.height = this.app.map.width;
         g.lineWidth = 3;
         for (const { a, b, kind } of list) {
             g.strokeStyle = COLOURS[kind];
             g.beginPath();
-            g.moveTo((a[0] + W.half) * k, (a[1] + W.half) * k);
-            g.lineTo((b[0] + W.half) * k, (b[1] + W.half) * k);
+            g.moveTo((a[0] - cx + half) * k, (a[1] - cz + half) * k);
+            g.lineTo((b[0] - cx + half) * k, (b[1] - cz + half) * k);
             g.stroke();
         }
         this.mesh = this.film(list, 0.13, 0.38);
@@ -205,7 +205,7 @@ export class Survey {
         this.app.toast(t('Allow the location for this page in your browser'), 5000);
     }
 
-    inside() { return Math.max(Math.abs(this.gps.x), Math.abs(this.gps.z)) < this.app.world.half - 6; }
+    inside() { return this.app.world.within(this.gps.x, this.gps.z, 6); }
 
     // Jumps to the position, looking the way the phone points.
     place() {

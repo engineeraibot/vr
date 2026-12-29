@@ -7,7 +7,7 @@ Needs cache/routes/segment.parquet, which routes.py downloads. Run it after buil
 import json, math, os, sys
 import pyarrow.parquet as pq
 import shapely, shapely.wkb
-from shapely.geometry import LineString, Polygon, Point
+from shapely.geometry import LineString, Polygon, Point, box
 from shapely.ops import unary_union
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -28,7 +28,7 @@ for r in pq.read_table(CACHE, columns=['names', 'class', 'subtype', 'road_surfac
     if r['subtype'] != 'road':
         continue
     line = LineString([((x - LON) * KX, (y - LAT) * KY) for x, y, *_ in shapely.wkb.loads(bytes(r['geometry'])).coords])
-    if line.distance(Point(0, 0)) > 640:
+    if not line.intersects(box(*data['limits'])):
         continue
     name = (r['names'] or {}).get('primary') or ''
     if name and r['class'] not in MINOR | {'pedestrian'} and any(s['value'] == 'paving_stones' for s in r['road_surface'] or []):

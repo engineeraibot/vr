@@ -9,7 +9,7 @@ from shapely.geometry import LineString, Point
 from shapely.ops import linemerge, substring, unary_union
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-HALF = 640
+HALF = 900
 
 
 def lines(g):

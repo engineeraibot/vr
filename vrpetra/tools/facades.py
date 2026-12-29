@@ -324,7 +324,7 @@ def tidy(rows):
 class Village:
     def __init__(self):
         data = load('data', 'petra.json')
-        self.half, self.cell, self.height = data['half'], data['cell'], data['height']
+        self.limits, self.cell, self.height = data['limits'], data['cell'], data['height']
         self.buildings = {b['id']: b for b in data['buildings'] if not b.get('k')}
         self.seen = load('data', 'overrides.json')
         self.found = load('tools', 'numbers.json')         # houses that are missing from the plots of the map
@@ -378,9 +378,10 @@ class Village:
         """Measured height of the wall at a point, from the street to the edge of the roof, or None."""
         if 't' not in v:
             return None
-        n = round(2 * self.half / self.cell) + 1
-        i, j = round((at[0] + self.half) / self.cell), round((at[1] + self.half) / self.cell)
-        top = v['t'] / 100 - self.height[min(max(j, 0), n - 1) * n + min(max(i, 0), n - 1)] / 100
+        west, south, east, north = self.limits
+        n, m = round((east - west) / self.cell) + 1, round((north - south) / self.cell) + 1
+        i, j = round((at[0] - west) / self.cell), round((at[1] - south) / self.cell)
+        top = v['t'] / 100 - self.height[min(max(j, 0), m - 1) * n + min(max(i, 0), n - 1)] / 100
         if 'o' in v:
             _, x, y, turn, before, after = v['o']
             t = (at[1] - y / 100) * math.cos(math.radians(turn)) - (at[0] - x / 100) * math.sin(math.radians(turn))

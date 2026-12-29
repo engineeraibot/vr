@@ -185,6 +185,8 @@ python railbed.py          (adds the measured ground of the old railway bed and 
 
 **Code**
 
+- The model covers the land from 420 m west to 700 m east and from 900 m south to 640 m north of the monument in the main square (`LIMITS` in
+  `tools/build_data.py`): the whole town with the streets beyond the medical centre, and all of Na Capitana. Everything further out comes from `around.json`
 - `tools/around.py` the land outside the village: run it after `build_data.py`; it writes `around.json`, `around.jpg` and `hills.jpg`
 - `tools/aerial.py` colours of roofs, yards and streets, without the shadows, trees and cars of the photo
 - `src/world.js` map data, terrain height, collisions, street names, places to jump to

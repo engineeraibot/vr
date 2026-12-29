@@ -4,7 +4,6 @@
 // It loads after the village and does not hold it up.
 import * as THREE from 'three';
 import { Mesher, rgb } from './build.js';
-import { TALL } from './sports.js';
 import { evenly, fromAbove } from './textures.js';
 
 export async function buildAround(world, tex, base, light) {
@@ -28,7 +27,7 @@ export async function buildAround(world, tex, base, light) {
     wood.name = 'wood';
     wood.add(...trees(site.wood, height));
     group.add(...await site.meshes(tex, base), wood);
-    group.add(...houses(data, height, lam({ map: tex.plaster, color: evenly('plaster') }), fromAbove(lam({}), near, data.near)));
+    group.add(...houses(data, height, lam({ map: tex.plaster, color: evenly('plaster') }), fromAbove(lam({}), near, { west: -data.near, south: -data.near, wide: 2 * data.near, deep: 2 * data.near })));
     group.traverse(o => { o.matrixAutoUpdate = false; });
     return group;
 }
@@ -37,17 +36,17 @@ const SECTORS = 8;
 const sector = (x, y) => Math.floor((Math.atan2(y, x) / Math.PI + 1) * SECTORS / 2) % SECTORS;
 const each = make => Array.from({ length: SECTORS }, make);
 
-// Square rings of points around the village, each a scaled copy of its edge.
+// Rings of points around the village, each a scaled copy of its edge.
 function terrain(world, { step, scales, height }) {
-    const half = world.half, n = 2 * half / step, m = 4 * n;
+    const { west: W, south: S, east: E, north: N, wide, deep } = world, m = 2 * (wide + deep) / step;
     const edge = i => {                              // point i of the first ring: x and y (north)
-        const s = i % n * step - half;
-        return [[s, -half], [half, s], [-s, half], [-half, -s]][Math.floor(i / n) % 4];
+        const s = i * step;
+        return s < wide ? [W + s, S] : s < wide + deep ? [E, S + s - wide] : s < 2 * wide + deep ? [E - (s - wide - deep), N] : [W, N - (s - 2 * wide - deep)];
     };
     return {
         height(x, y) {
-            const s = Math.max(1, Math.max(Math.abs(x), Math.abs(y)) / half), u = x / s, v = y / s;
-            const f = (v <= -half + 1e-6 ? u + half : u >= half - 1e-6 ? 2 * half + v + half : v >= half - 1e-6 ? 4 * half + half - u : 6 * half + half - v) / step;
+            const s = Math.max(1, x / E, x / W, y / N, y / S), u = x / s, v = y / s;
+            const f = (v <= S + 1e-6 ? u - W : u >= E - 1e-6 ? wide + v - S : v >= N - 1e-6 ? wide + deep + E - u : 2 * wide + deep + N - v) / step;
             let k = 0;
             while (k < scales.length - 2 && scales[k + 1] < s) k++;
             const i = Math.floor(f), a = f - i, b = Math.min(1, (s - scales[k]) / (scales[k + 1] - scales[k]));
@@ -55,7 +54,7 @@ function terrain(world, { step, scales, height }) {
             return (h(k, i) * (1 - a) + h(k, i + 1) * a) * (1 - b) + (h(k + 1, i) * (1 - a) + h(k + 1, i + 1) * a) * b;
         },
         meshes(near, hills, { near: R, mid, far }) {
-            const pos = new Float32Array(scales.length * m * 3), part = each(() => []);
+            const pos = new Float32Array((scales.length + 1) * m * 3), part = each(() => []);
             scales.forEach((s, r) => {
                 for (let i = 0; i < m; i++) {
                     const k = r * m + i, [x, y] = edge(i), q = r * m + (i + 1) % m;
@@ -64,12 +63,19 @@ function terrain(world, { step, scales, height }) {
                     if (r + 1 < scales.length) index.push(k, k + m, q, q, k + m, q + m);
                 }
             });
+            // a strip below the first ring, whose points are further apart than those of the ground of the village
+            const low = scales.length * m;
+            for (let i = 0; i < m; i++) {
+                const j = (i + 1) % m;
+                pos.set([pos[i * 3], pos[i * 3 + 1] - 2.5, pos[i * 3 + 2]], (low + i) * 3);
+                part[Math.floor(i / m * SECTORS)].push(i, j, low + i, j, low + j, low + i, i, low + i, j, j, low + i, low + j);
+            }
             const g = new THREE.BufferGeometry();
             g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
             g.setIndex(part.flat());
             g.computeVertexNormals();
             // up at the first ring, where it meets the ground of the village
-            for (let i = 0; i < m; i++) g.attributes.normal.setXYZ(i, 0, 1, 0);
+            for (let i = 0; i < m; i++) for (const k of [i, low + i]) g.attributes.normal.setXYZ(k, 0, 1, 0);
             const mat = new THREE.MeshLambertMaterial();
             mat.onBeforeCompile = s => {
                 Object.assign(s.uniforms, { tNear: { value: near }, tHills: { value: hills }, uReach: { value: new THREE.Vector3(R, mid, far) } });
@@ -159,8 +165,7 @@ function crown() {
 
 function walls({ walls }, height, material) {
     const parts = each(() => new Mesher()), color = rgb('#c8b395'), H = 1.1, W = 0.25;
-    // the high walls of the sports ground are in sports.js
-    for (const w of walls) for (let i = 0; i + 3 < w.length && !TALL.some(([[x, y]]) => [w, w.slice(-2)].some(q => Math.hypot(q[0] / 10 - x, q[1] / 10 - y) < 0.5)); i += 2) {
+    for (const w of walls) for (let i = 0; i + 3 < w.length; i += 2) {
         const a = [w[i] / 10, w[i + 1] / 10], b = [w[i + 2] / 10, w[i + 3] / 10], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
         if (l < 0.5) continue;
         const M = parts[sector(...a)];

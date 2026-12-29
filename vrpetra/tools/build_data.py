@@ -4,7 +4,7 @@
     python fetch_data.py && python fetch_official.py && python build_data.py
 
 Coordinates in the output are centimetres east / north of the Junipero Serra monument.
-CORE is the part of the map (west, south, east, north, in metres) whose houses get doors and windows: now all of it.
+LIMITS is the part of the map (west, south, east, north, in metres) that the model has.
 """
 import json
 import math
@@ -26,10 +26,11 @@ from enclose import enclosures, public_ground
 from official import Official, Properties, assign, edges, is_flat, read_lidar
 
 LAT0, LON0 = 39.6143884, 3.1121998
-CORE = (-640, -640, 640, 640)     # houses here get windows, doors, eaves...
-HALF = 640                        # the whole model is 2 * HALF metres wide
+LIMITS = (-420, -900, 700, 640)   # the model, in metres from the monument: west, south, east, north
+CORE = LIMITS                     # houses here get windows, doors, eaves...
+HALF = 900                        # the maps are read in a square of 2 * HALF metres and cut to the limits at the end
 CELL = 5                          # terrain grid step
-MASK = 2048                       # ground.png size
+MASK = 2880                       # pixels of ground.png across that square
 ROAD_HALF = {'primary': 4.0, 'secondary': 4.0, 'tertiary': 3.8, 'track': 1.8, 'path': 1.0, 'footway': 1.2, 'steps': 1.2,
              'service': 2.4}
 CONVENT_DOOR = Point(-59, -312)
@@ -42,7 +43,15 @@ OUT = os.path.join(HERE, '..', 'data')
 PROJ = f'+proj=tmerc +lat_0={LAT0} +lon_0={LON0} +ellps=GRS80'
 to_xy = Transformer.from_crs(4326, PROJ, always_xy=True)
 to_ll = Transformer.from_crs(PROJ, 4326, always_xy=True)
-AREA = box(-HALF, -HALF, HALF, HALF)
+AREA = box(*LIMITS)
+WELL_IN = AREA.buffer(-5, join_style='mitre')
+CEMETERY = Point(727, 265).buffer(75)                       # stays in the simple land around the village, see around.py
+
+
+def cut(a, k):
+    """The part of a square picture, k pixels to the metre, that lies within the limits."""
+    w, s, e, n = LIMITS
+    return a[round((HALF - n) * k):round((HALF - s) * k), round((w + HALF) * k):round((e + HALF) * k)]
 
 
 def layer(name):
@@ -77,7 +86,7 @@ def load_buildings():
     for row, g in layer('building'):
         source = row['sources'][0]['dataset']
         for p in polygons(g):
-            if AREA.contains(p) and p.area > 6:
+            if AREA.contains(p) and p.area > 6 and not CEMETERY.contains(p.centroid):
                 rows.append((source != 'OpenStreetMap', -p.area, p.buffer(0), row))
     rows.sort(key=lambda r: (r[0], r[1]))
     kept = []
@@ -164,7 +173,7 @@ def main():
     zero = official.height(0, 0)[0]
     special = {i: k for i, (p, r) in enumerate(houses) for name, k in (('de Sant Pere', 'church'), ('Sant Bernadí', 'convent'))
                if r['names'] and name in r['names']['primary']}
-    vols = official.volumes()
+    vols = [v for v in official.volumes() if AREA.contains(v['poly']) and not CEMETERY.contains(v['poly'].centroid)]
     lidar = read_lidar()
     gone = set(lidar['gone'])
     owner = assign(vols, polys)
@@ -196,6 +205,8 @@ def main():
     with open(os.path.join(HERE, 'added.json')) as f:
         for a in json.load(f):
             p = Polygon(a['at'])
+            if not AREA.contains(p):
+                continue
             p = max(polygons(p.difference(unary_union([v['poly'].buffer(0.05) for v in vols if v['poly'].intersects(p)]))), key=lambda q: q.area).simplify(0.1)
             c = p.representative_point()
             roof = lidar['roofs'].get(str(a['id']))
@@ -203,13 +214,15 @@ def main():
                          'colour': official.colour(p)[0], 'floors': round(a['tall'] / 3), 'shed': False, 'id': a['id'], 'roof': roof})
             owner.append(None)
     solid = unary_union([v['poly'].buffer(0.05) for v in vols])
-    for n, a in enumerate(lidar['added']):
+    for a in lidar['added']:
+        if not AREA.contains(Polygon(a['at'])) or CEMETERY.contains(Polygon(a['at']).centroid):
+            continue
         for p in polygons(Polygon(a['at']).buffer(0).difference(solid)):
             p = Polygon(p.exterior)
             top, tall = official.roof_top(p, a['roof'])
             if p.area > 10 and tall > 1.9:
                 vols.append({'poly': p, 'top': top, 'flat': is_flat(a['roof'], False), 'colour': official.colour(p)[0], 'floors': 0,
-                             'shed': p.area < 40 and tall < 4, 'id': 910000 + n, 'roof': a['roof']})
+                             'shed': p.area < 40 and tall < 4, 'id': a['id'], 'roof': a['roof']})
                 owner.append(None)
     built = unary_union([v['poly'].buffer(0.02) for v in vols])
 
@@ -387,7 +400,7 @@ def main():
     posts, beside = [], lambda pt, kind: any(math.dist((pt.x, pt.y), p) < 0.5 for p in seen[kind])
     for x, y, _ in official.points('FAROLA'):
         pt = Point(x, y)
-        if max(abs(x), abs(y)) > HALF - 5 or beside(pt, 'no_lamps'):
+        if not WELL_IN.contains(pt) or beside(pt, 'no_lamps'):
             continue
         f = fronts[ftree.nearest(pt)][0]
         d = f.distance(pt)
@@ -405,8 +418,8 @@ def main():
     poles = [tuple(p) for p in seen['poles']]
 
     # ------------------------------------------------ trees, pools, benches
-    trees = official.trees(built.buffer(-0.5))
-    palms = [(x, y) for x, y, _ in official.points('PALMER') if max(abs(x), abs(y)) < HALF - 5 and any(math.dist((x, y), t[:2]) < t[2] + 1 for t in trees)]
+    trees = [t for t in official.trees(built.buffer(-0.5)) if AREA.contains(Point(t[:2]))]
+    palms = [(x, y) for x, y, _ in official.points('PALMER') if WELL_IN.contains(Point(x, y)) and any(math.dist((x, y), t[:2]) < t[2] + 1 for t in trees)]
     # most palms of the 2004 survey have since given way to round-headed trees
     palms = [p for p in palms if all(math.dist(p, q[:2]) > q[2] for q in seen['not_palms'])] + [tuple(p) for p in seen['palms']]
     lanes = street.buffer(-1.2)
@@ -476,9 +489,9 @@ def main():
     car_lanes = unary_union([ln.buffer(ROAD_HALF.get(c, 3.6)) for ln, c, _ in roads if c not in ('footway', 'steps', 'path', 'pedestrian')])
     paved = unary_union([*plazas, churchyard.difference(car_lanes), CONVENT_DOOR.buffer(13).difference(car_lanes), paved_lines.intersection(street).difference(CORNER.buffer(17))]).difference(built)
     rgb = np.stack([field(street, 4), field(paved, 4), field(built, 4)], -1)
-    Image.fromarray((rgb * 255).round().astype('uint8')).save(os.path.join(OUT, 'ground.png'))
+    Image.fromarray(cut((rgb * 255).round().astype('uint8'), 1 / k)).save(os.path.join(OUT, 'ground.png'))
     # Kerbs: the surveyed edge of each block, pavement included
-    Image.fromarray((field(blocks, 4) * 255).round().astype('uint8')).save(os.path.join(OUT, 'kerb.png'))
+    Image.fromarray(cut((field(blocks, 4) * 255).round().astype('uint8'), 1 / k)).save(os.path.join(OUT, 'kerb.png'))
     # Raised pavements, and the kerb along the roadway with the pavement on its left
     pavement = blocks.intersection(street).difference(unary_union([built, paved.buffer(0.15), *parks])).buffer(-0.12, join_style='mitre').buffer(0.12, join_style='mitre')
     pavement = [p.simplify(0.04) for p in polygons(pavement) if p.area > 0.6]
@@ -489,7 +502,7 @@ def main():
         for ring in [p.exterior, *p.interiors]:
             kerbs += [cm(ln.coords) for ln in lines(LineString(ring.coords).intersection(inner)) if ln.length > 0.3]
     roofs = [v for v in vols if 'colour' in v]
-    lit = aerial.paint(official.photo, HALF, roofs, street, built, paved, os.path.join(OUT, 'aerial.jpg'))
+    lit = aerial.paint(official.photo, HALF, roofs, street, built, paved, os.path.join(OUT, 'aerial.jpg'), cut)
 
     rect = church.minimum_rotated_rectangle
     data = {
@@ -497,9 +510,9 @@ def main():
                        '(ICGIB, IDEIB); terrain, roofs (LiDAR) and aerial photo: PNOA CC-BY 4.0 scne.es',
         'origin': {'lat': LAT0, 'lon': LON0, 'elevation': round(float(zero), 1)},
         'core': CORE,
-        'half': HALF,
+        'limits': LIMITS,
         'cell': CELL,
-        'height': [round(float(v - zero) * 100) for v in height.ravel()],
+        'height': [round(float(v - zero) * 100) for v in height[(LIMITS[1] + HALF) // CELL:(LIMITS[3] + HALF) // CELL + 1, (LIMITS[0] + HALF) // CELL:(LIMITS[2] + HALF) // CELL + 1].ravel()],
         'buildings': out,
         'streets': [{'p': cm(ln.simplify(0.2).coords), **({'n': name} if name else {}), 'k': c} for ln, c, name in roads],
         'pavement': [[cm(r.coords[:-1]) for r in [p.exterior, *p.interiors]] for p in pavement],

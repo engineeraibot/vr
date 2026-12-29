@@ -6,14 +6,14 @@ import { evenly } from './textures.js';
 import { KERB, fromBed, onBed, setts, toPoints } from './world.js';
 
 export function buildGround(world, tex, photo, shade) {
-    const { n, cell, half, h } = world;
+    const { columns: n, rows, cell, h } = world;
     const pos = [], index = [];
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) {
         const k = j * n + i;
-        pos[k * 3] = -half + i * cell;
+        pos[k * 3] = world.west + i * cell;
         pos[k * 3 + 1] = h[k];
-        pos[k * 3 + 2] = half - j * cell;
-        if (i < n - 1 && j < n - 1) index.push(k, k + 1, k + n, k + 1, k + n + 1, k + n);
+        pos[k * 3 + 2] = -world.south - j * cell;
+        if (i < n - 1 && j < rows - 1) index.push(k, k + 1, k + n, k + 1, k + n + 1, k + n);
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -22,6 +22,7 @@ export function buildGround(world, tex, photo, shade) {
     const bed = world.bed.length ? railbed(world) : null;
     if (bed) leaveOut(bed.outline, g);
     if (world.cuts.length) leaveOut(world.cuts, g);
+    skirt(g, world, n, rows, h);
 
     const mask = new THREE.Texture(world.groundImage);
     mask.colorSpace = THREE.NoColorSpace;
@@ -37,24 +38,24 @@ export function buildGround(world, tex, photo, shade) {
     const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
     mat.onBeforeCompile = s => {
         Object.assign(s.uniforms, {
-            tMask: { value: mask }, tAsphalt: { value: tex.asphalt }, tPaving: { value: tex.paving }, tSoil: { value: tex.soil }, tKerb: { value: kerb }, tPhoto: { value: photo }, uHalf: { value: half }, uAsphalt: { value: evenly('asphalt') }, uPaving: { value: evenly('paving') },
+            tMask: { value: mask }, tAsphalt: { value: tex.asphalt }, tPaving: { value: tex.paving }, tSoil: { value: tex.soil }, tKerb: { value: kerb }, tPhoto: { value: photo }, uEdge: { value: new THREE.Vector4(world.west, world.south, world.wide, world.deep) }, uAsphalt: { value: evenly('asphalt') }, uPaving: { value: evenly('paving') },
         });
         s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;')
             .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position;');
         s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
             varying vec3 vW;
             uniform sampler2D tMask, tAsphalt, tPaving, tSoil, tKerb, tPhoto;
-            uniform float uHalf;
+            uniform vec4 uEdge;
             uniform vec3 uAsphalt, uPaving;`)
             .replace('#include <map_fragment>', `
-            vec3 m = texture2D(tMask, vec2(vW.x + uHalf, uHalf - vW.z) / (2.0 * uHalf)).rgb * 8.0 - 4.0;
+            vec3 m = texture2D(tMask, (vec2(vW.x, -vW.z) - uEdge.xy) / uEdge.zw).rgb * 8.0 - 4.0;
             vec3 asphalt = texture2D(tAsphalt, vW.xz / 4.5).rgb * uAsphalt;
             // the streets are laid out about 17 degrees off north, and so is the paving
             vec2 q = vec2(vW.x * 0.954 - vW.z * 0.301, vW.x * 0.301 + vW.z * 0.954);
             vec3 paving = texture2D(tPaving, q / 4.0).rgb * uPaving;
             float w = clamp(fwidth(m.r) * 0.7, 0.05, 2.0);
             // everything takes its colour from the aerial photo; yards and fields get the grain of the soil texture
-            vec2 at = vec2(vW.x + uHalf, uHalf - vW.z) / (2.0 * uHalf);
+            vec2 at = (vec2(vW.x, -vW.z) - uEdge.xy) / uEdge.zw;
             vec3 soil = texture2D(tSoil, vW.xz / 3.7).rgb, photo = texture2D(tPhoto, at).rgb;
             // pale grey or pink ground is a paved patio or terrace: smoother than earth and grass
             float patio = smoothstep(0.24, 0.36, photo.g) * smoothstep(0.55, 0.75, photo.b / max(photo.r, 0.01)) * smoothstep(0.02, -0.03, photo.g - photo.r);
@@ -62,7 +63,7 @@ export function buildGround(world, tex, photo, shade) {
             float house = m.b;
             for (int i = 0; i < 6; i++) {
                 float t = float(i) * 1.0472;
-                house = max(house, texture2D(tMask, at + vec2(cos(t), sin(t)) * 9.0 / (2.0 * uHalf)).b * 8.0 - 4.0);
+                house = max(house, texture2D(tMask, at + vec2(cos(t), sin(t)) * 9.0 / uEdge.zw).b * 8.0 - 4.0);
             }
             patio *= smoothstep(-3.9, -1.0, house);
             patio *= smoothstep(-4.0, 4.0, distance(vW.xz, vec2(-150.0, -398.0)) - 76.0);      // bare earth around the station
@@ -164,6 +165,20 @@ function halves(poly, f) {
     return [low.length > 2 ? low : null, high.length > 2 ? high : null];
 }
 
+// The ground outside the model has points further apart: a strip below the edge closes the gaps between the two
+function skirt(g, world, n, rows, h) {
+    const pos = [...g.attributes.position.array], nor = [...g.attributes.normal.array], index = [...g.index.array], rim = [];
+    for (let i = 0; i < n - 1; i++) rim.push(i);
+    for (let j = 0; j < rows - 1; j++) rim.push(j * n + n - 1);
+    for (let i = n - 1; i > 0; i--) rim.push((rows - 1) * n + i);
+    for (let j = rows - 1; j > 0; j--) rim.push(j * n);
+    const first = pos.length / 3, m = rim.length;
+    for (const k of rim) for (const y of [h[k], h[k] - 2.5]) { pos.push(world.west + k % n * world.cell, y, -world.south - Math.floor(k / n) * world.cell); nor.push(0, 1, 0); }
+    for (let i = 0; i < m; i++) { const a = first + i * 2, b = first + (i + 1) % m * 2; index.push(a, b, a + 1, b, b + 1, a + 1, a, a + 1, b, b, a + 1, b + 1); }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setIndex(index);
+}
+
 // Cuts a triangle along the edges of the terrain triangles, so that it can follow the ground exactly; on the bed of the old
 // railway along the rows there.
 export function drape(world, tri, draw) {
@@ -188,9 +203,9 @@ export function drape(world, tri, draw) {
 }
 
 function follow(world, tri, draw) {
-    const c = world.cell, h = world.half;
+    const c = world.cell, w = world.west, h = -world.south;
     let parts = [tri];
-    for (const f of [p => (p[0] + h) / c, p => (h - p[1]) / c, p => (p[0] + h) / c + (h - p[1]) / c]) {
+    for (const f of [p => (p[0] - w) / c, p => (h - p[1]) / c, p => (p[0] - w) / c + (h - p[1]) / c]) {
         const next = [];
         for (let poly of parts) {
             const v = poly.map(f), last = Math.ceil(Math.max(...v) - 1e-6);
@@ -366,7 +381,7 @@ export class Sky {
 
 // Plan of the village, used for the small map.
 // `view`: { cx, cz, half } for a part of it
-export function drawMap(world, size, { cx = 0, cz = 0, half = world.half } = {}) {
+export function drawMap(world, size, { cx, cz, half } = world.plan) {
     const c = document.createElement('canvas');
     c.width = c.height = size;
     const g = c.getContext('2d');

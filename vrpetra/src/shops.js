@@ -72,8 +72,8 @@ export class Shops {
 
     // The part of the map that is shown; null is all of it
     look(cx, cz, half) {
-        const H = this.app.world.half, h = clamp(half, CLOSEST, H);
-        this.view = h > H * 0.97 ? null : { cx: clamp(cx, h - H, H - h), cz: clamp(cz, h - H, H - h), half: h };
+        const P = this.app.world.plan, H = P.half, h = clamp(half, CLOSEST, H), keep = (v, m) => clamp(v, m + h - H, m + H - h);
+        this.view = h > H * 0.97 ? null : { cx: keep(cx, P.cx), cz: keep(cz, P.cz), half: h };
         this.sync();
         this.sharp = null;
         clearTimeout(this.timer);
@@ -83,7 +83,7 @@ export class Shops {
 
     // `u`, `v`: the point that stays where it is, from 0 to 1 across
     zoom(k, u = 0.5, v = 0.5) {
-        const { cx, cz, half } = this.app.mapped(), h = clamp(half / k, CLOSEST, this.app.world.half), d = 2 * (half - h);
+        const { cx, cz, half } = this.app.mapped(), h = clamp(half / k, CLOSEST, this.app.world.plan.half), d = 2 * (half - h);
         this.look(cx + (u - 0.5) * d, cz + (v - 0.5) * d, h);
     }
 
@@ -106,7 +106,7 @@ export class Shops {
             this.moved = true;
             down.set(e.pointerId, p);
             const b = state(), { cx, cz, half } = this.app.mapped();
-            const h = a.d > 0.02 && b.d > 0.02 ? clamp(half * a.d / b.d, CLOSEST, this.app.world.half) : half;
+            const h = a.d > 0.02 && b.d > 0.02 ? clamp(half * a.d / b.d, CLOSEST, this.app.world.plan.half) : half;
             this.look(cx + (2 * a.u - 1) * half - (2 * b.u - 1) * h, cz + (2 * a.v - 1) * half - (2 * b.v - 1) * h, h);
         });
         for (const t of ['pointerup', 'pointercancel']) c.addEventListener(t, e => down.delete(e.pointerId));
@@ -197,7 +197,7 @@ export class Shops {
         const dx = x - s.x, dz = z - s.z, l = Math.hypot(dx, dz) || 1;
         for (let k = 0.5; k <= 5; k += 0.5) {
             const p = x + dx / l * k, q = z + dz / l * k, g = W.ground(p, q);
-            if (g.built > -0.8 || g.street < 0.6 && g.paved < 0.6 || Math.max(Math.abs(p), Math.abs(q)) > W.half - 5) { if (k > 0.5) { x += dx / l * (k - 0.5); z += dz / l * (k - 0.5); } break; }
+            if (g.built > -0.8 || g.street < 0.6 && g.paved < 0.6 || !W.within(p, q, 5)) { if (k > 0.5) { x += dx / l * (k - 0.5); z += dz / l * (k - 0.5); } break; }
             if (k === 5) { x = p; z = q; }
         }
         app.moveTo(x, z, Math.hypot(s.x - x, s.z - z) > 0.5 ? Math.atan2(x - s.x, z - s.z) : app.yaw);

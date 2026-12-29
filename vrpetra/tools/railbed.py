@@ -15,12 +15,13 @@ ZERO, BED = 97.31, 97.28                            # heights above the sea of t
 FROM, TO = 150, 350
 with open(DATA) as f:
     data = json.load(f)
-H, N = data['height'], round(2 * data['half'] / data['cell']) + 1
+(WEST, SOUTH, EAST, _), H = data['limits'], data['height']
+N = round((EAST - WEST) / data['cell']) + 1
 
 
 def coarse(s, d):
     x, y = P0[0] + U[0] * s - U[1] * d, P0[1] + U[1] * s + U[0] * d
-    fx, fy = (x + data['half']) / data['cell'], (data['half'] + y) / data['cell']
+    fx, fy = (x - WEST) / data['cell'], (y - SOUTH) / data['cell']
     i, j = int(fx), int(fy); u, v = fx - i, fy - j
     a, b, c, e = H[j * N + i], H[j * N + i + 1], H[(j + 1) * N + i], H[(j + 1) * N + i + 1]
     return (a + (b - a) * u + (c - a) * v if u + v <= 1 else e + (c - e) * (1 - u) + (b - e) * (1 - v)) / 100

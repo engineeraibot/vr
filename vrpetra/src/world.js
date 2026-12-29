@@ -47,10 +47,11 @@ const on = (list, x, z) => list.some(([a, b, c, d, w]) => {
 
 function pixels(img) {
     const c = document.createElement('canvas');
-    c.width = c.height = 1024;
+    c.width = img.width >> 1;
+    c.height = img.height >> 1;
     const g = c.getContext('2d', { willReadFrequently: true });
-    g.drawImage(img, 0, 0, 1024, 1024);
-    return g.getImageData(0, 0, 1024, 1024).data;
+    g.drawImage(img, 0, 0, c.width, c.height);
+    return g.getImageData(0, 0, c.width, c.height).data;
 }
 
 // Middle and radius of an outline that is a circle, such as the towers of the windmills
@@ -90,22 +91,27 @@ export class World {
         this.fronts = fronts;
         this.data = data;
         this.overrides = overrides;
-        this.half = data.half;
+        // the edges of the village: metres east and north of the monument, and its size
+        [this.west, this.south, this.east, this.north] = data.limits;
+        this.wide = this.east - this.west;
+        this.deep = this.north - this.south;
+        this.plan = { cx: (this.west + this.east) / 2, cz: -(this.south + this.north) / 2, half: Math.max(this.wide, this.deep) / 2 };          // the square of the map
         this.cell = data.cell;
-        this.n = Math.round(2 * data.half / data.cell) + 1;
+        this.columns = Math.round(this.wide / data.cell) + 1;
+        this.rows = Math.round(this.deep / data.cell) + 1;
         this.h = Float32Array.from(data.height, v => v / 100);
         // the bed of the old railway with its ramps and walls has rows of its own: metres along it, places across it, heights
         this.bed = (data.bed || []).map(([s, ...v]) => ({ s: s / 100, d: v.slice(0, v.length / 2).map(q => q / 100), y: v.slice(v.length / 2).map(q => q / 100) }));
         this.groundImage = img;
 
         this.mask = pixels(img);
+        this.dots = [img.width >> 1, img.height >> 1];
 
         this.setts = paveSetts(data.setts || []);
         this.settLines = (data.settLines || []).map(([kind, turn, x, n, ...p]) => ({ kind, turn: turn / 1000, from: [x / 100, -n / 100], p: toPoints(p) }));
         this.streets = data.streets.map(s => ({ pts: toPoints(s.p), name: s.n || '', kind: s.k }));
         this.grid = new Map();
         this.decks = [];               // heights feet can stand on: (x, z) => y, or -Infinity where there is nothing
-        this.beyond = [];              // places past the edge of the village where one can walk: { nearest(x, z) => the closest point in it, height(x, z) }
         this.zones = [];               // places with a name of their own: { name, inside(x, z) }
         this.rooms = [];               // floors inside buildings: (x, z) => y, or -Infinity outside them
         this.cuts = [];                // four corners of every place where the terrain is left out, under such a floor
@@ -134,12 +140,11 @@ export class World {
     // Terrain height; the same triangles as the ground mesh, so feet and walls meet it exactly.
     height(x, z) {
         if (this.site?.covers(x, z)) return this.site.height(x, z);
-        if (x > this.half) for (const b of this.beyond) { const [u, v] = b.nearest(x, z); if (Math.hypot(u - x, v - z) < 1) return b.height(x, z); }
         const y = this.bedHeight(x, z);
         if (y !== null) return y;
-        const n = this.n;
-        const fx = Math.min(Math.max((x + this.half) / this.cell, 0), n - 1.001);
-        const fy = Math.min(Math.max((this.half - z) / this.cell, 0), n - 1.001);
+        const n = this.columns;
+        const fx = Math.min(Math.max((x - this.west) / this.cell, 0), n - 1.001);
+        const fy = Math.min(Math.max((-z - this.south) / this.cell, 0), this.rows - 1.001);
         const i = Math.floor(fx), j = Math.floor(fy);
         const u = fx - i, v = fy - j;
         const a = this.h[j * n + i], b = this.h[j * n + i + 1], c = this.h[(j + 1) * n + i], d = this.h[(j + 1) * n + i + 1];
@@ -177,16 +182,25 @@ export class World {
     pavement(x, z) {
         const g = this.ground(x, z);
         if (g.street < -0.3 || g.paved > 0 || setts(x, z)) return this.height(x, z);
-        const i = Math.floor((x + this.half) / (2 * this.half) * 1024), j = Math.floor((z + this.half) / (2 * this.half) * 1024);
-        const d = (this.kerb[(j * 1024 + i) * 4] ?? 0) / 255 * 8 - 4;
+        const [i, j, w] = this.dot(x, z);
+        const d = (this.kerb[(j * w + i) * 4] ?? 0) / 255 * 8 - 4;
         return this.height(x, z) + KERB * Math.min(1, Math.max(0, d * 2 + 0.5));
     }
 
+    // Column and row of a place in the pictures of the ground, and their size
+    dot(x, z) {
+        const [w, h] = this.dots;
+        return [Math.floor((x - this.west) / this.wide * w), Math.floor((z + this.north) / this.deep * h), w, h];
+    }
+
+    // Inside the edges of the village, `edge` metres away from them
+    within(x, z, edge = 0) { return x > this.west + edge && x < this.east - edge && z > edge - this.north && z < -this.south - edge; }
+
     // Signed distances (metres, positive inside, clamped to +-4) to street, paving and houses.
     ground(x, z) {
-        const i = Math.floor((x + this.half) / (2 * this.half) * 1024), j = Math.floor((z + this.half) / (2 * this.half) * 1024);
-        if (i < 0 || j < 0 || i > 1023 || j > 1023) return { street: -4, paved: -4, built: -4 };
-        const k = (j * 1024 + i) * 4, m = this.mask;
+        const [i, j, w, h] = this.dot(x, z);
+        if (i < 0 || j < 0 || i >= w || j >= h) return { street: -4, paved: -4, built: -4 };
+        const k = (j * w + i) * 4, m = this.mask;
         return { street: m[k] / 255 * 8 - 4, paved: m[k + 1] / 255 * 8 - 4, built: m[k + 2] / 255 * 8 - 4 };
     }
 
@@ -257,11 +271,10 @@ export class World {
 
     // Keeps a point on the ground that one can reach: the village, or the hill of Bonany
     keep(p, edge = 0) {
-        const s = this.site, near = Math.hypot(p.x - s.x, p.z - s.z) < 1200, [x, z, H] = near ? [s.x, s.z, s.near - 5] : [0, 0, this.half - edge];
-        let to = [Math.min(x + H, Math.max(x - H, p.x)), Math.min(z + H, Math.max(z - H, p.z))];
-        const off = q => Math.hypot(q[0] - p.x, q[1] - p.z);
-        if (!near && off(to) > 0) for (const b of this.beyond) { const q = b.nearest(p.x, p.z); if (off(q) < off(to)) to = q; }
-        [p.x, p.z] = to;
+        const s = this.site, near = Math.hypot(p.x - s.x, p.z - s.z) < 1200, H = s.near - 5;
+        const [a, b, c, d] = near ? [s.x - H, s.x + H, s.z - H, s.z + H] : [this.west + edge, this.east - edge, edge - this.north, -this.south - edge];
+        p.x = Math.min(b, Math.max(a, p.x));
+        p.z = Math.min(d, Math.max(c, p.z));
     }
 
     // Nearest free spot on a street or square, used after jumping to a place on the map.

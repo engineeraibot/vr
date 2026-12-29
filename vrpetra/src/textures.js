@@ -172,14 +172,14 @@ function weather(g, w, h, r) {
 // Adds the stains to a material: two small picture reads per pixel, so a phone can afford it.
 // House walls also carry `wear` (height above the street, and how worn the house is): damp climbs from the
 // ground with a ragged edge, dirt gathers there, and on plaster (`peel`) pieces have come off.
-// Roofs take their colour, stains, patches and solar panels from the aerial photo.
-export function fromAbove(material, photo, half) {
+// Roofs take their colour, stains, patches and solar panels from the aerial photo. The last argument says what it shows, in metres.
+export function fromAbove(material, photo, { west, south, wide, deep }) {
     const first = material.onBeforeCompile;
     material.onBeforeCompile = s => {
         first(s);
         s.uniforms.tAbove = { value: photo };
         s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vAbove;')
-            .replace('#include <begin_vertex>', `#include <begin_vertex>\nvAbove = vec2(position.x + ${half.toFixed(1)}, ${half.toFixed(1)} - position.z) / ${(2 * half).toFixed(1)};`);
+            .replace('#include <begin_vertex>', `#include <begin_vertex>\nvAbove = vec2(position.x - ${west.toFixed(1)}, ${(-south).toFixed(1)} - position.z) / vec2(${wide.toFixed(1)}, ${deep.toFixed(1)});`);
         s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vAbove;\nuniform sampler2D tAbove;')
             .replace('#include <map_fragment>', `vec3 above = texture2D(tAbove, vAbove).rgb;\n#include <map_fragment>
                 diffuseColor.rgb = mix(vec3(${AVERAGE}), diffuseColor.rgb, 0.7) * above;`);

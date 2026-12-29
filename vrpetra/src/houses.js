@@ -34,6 +34,8 @@ const BASES = {
     grey: { mat: 'plaster', color: '#b7b3a9' }, dark: { mat: 'plaster', color: '#7c7b79' },
     tan: { mat: 'plaster', color: '#a98a68' }, cream: { mat: 'plaster', color: '#eadcbb' }, white: { mat: 'plaster', color: '#efece2' },
 };
+// Large halls without rows of windows; their colour is a guess
+const PLAIN_HALLS = ['b547baac-dbfb', 'v910057'];
 export const FLOOR_H = 3.15;
 const CHUNK = 120;
 const FAR_CHUNK = 320;
@@ -120,7 +122,7 @@ export class Houses {
     }
 
     // What the house looks like before anybody changes it in the editor.
-    defaults(b) { return { ...defaults(b), ...this.plans.style(b.id) }; }
+    defaults(b) { return { ...defaults(b), ...this.plans.style(b.id), ...(PLAIN_HALLS.includes(b.id) && { wall: 'White plaster', base: null }) }; }
 
     style(b) {
         return { ...this.defaults(b), ...(this.world.overrides[b.id] || {}) };
@@ -208,7 +210,7 @@ export class Houses {
         // Old houses are more worn than new or whitewashed ones; see weathered() in textures.js
         const worn = Math.max(0.02, (b.y >= 1975 ? 0.25 : b.y >= 1945 ? 0.55 : 0.8) * (0.35 + 0.8 * rng(b.id + 'worn')()) * (own.wall ? 0.6 : 1) * (wall === WALLS['White plaster'] ? 0.35 : 1));
         for (const k of ['stone', 'rubble', 'plaster']) out[k].worn = worn;
-        const open = i => v.e[i] === 's' || v.e[i] === 'b';
+        const open = i => !PLAIN_HALLS.includes(b.id) && (v.e[i] === 's' || v.e[i] === 'b');
 
         // The front is the longest wall on a street; the roof ridge runs along it.
         let front = 0, best = -1;
