@@ -1,12 +1,15 @@
 // The Dimoni of Petra in front of the old town hall, where his runs begin at Santa Praxedis: red overalls with black patches,
 // the black hood and the horned mask with a second face at the back, and the long stick. Made by hand after press photos of
-// the festival. When a visitor comes close he dances.
+// the festival, and his ways after the films of Televisió de Petra (2022 and 2025). He stands as if carved until a visitor comes
+// close. Then he wakes up, jumps at them, hops around them with the stick in the air or pointed at them, kneels and beats it
+// on the ground, springs up for a blow at the shins that stops short, and goes back to his place. He never makes a sound.
 import * as THREE from 'three';
 import { rgb } from './build.js';
 import { Body, piece } from './mayor.js';
 
 const RED = rgb('#c92a26'), FOLD = rgb('#a81f1d'), BLACK = rgb('#1b1b1d'), PATCH = rgb('#26282b'), MASK = rgb('#a3171a'), BLUSH = rgb('#c93a30'), WIG = rgb('#0d0d0f'), HORN = rgb('#33363d'), TIP = rgb('#7d2320'), TONGUE = rgb('#dd5a55'), WHITE = [0.86, 0.84, 0.78], IRIS = rgb('#8d9aa5'), STICK = rgb('#6b2f1f'), WOOD = rgb('#c9ab7c'), GLOVE = rgb('#b01c20');
-const NECK = 1.47, NEAR = 9;
+const NECK = 1.47, NEAR = 6.5, HIP = 0.915, THIGH = 0.43, SHIN = 0.48, STICK_LONG = 1.15;
+const REST = 14, LEASH = 13;                          // seconds he stands still between two scares, and how far he goes from his place
 
 const curve = (points, n) => new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p))).getPoints(n).map(p => p.toArray());
 // A smooth skin over rings of points; the rings go counter-clockwise when their row is seen from its far end
@@ -40,13 +43,18 @@ function cloth(b, rings, col, x = 0, folds = 0.018) {
     skin(b, line.map(([w, y, d], k) => Array.from({ length: n }, (_, i) => { const a = i / n * 2 * Math.PI, f = 1 + (Math.sin(a * 5 + y * 13) + Math.sin(a * 3 - y * 21)) * folds; return [x + Math.sin(a) * w * f, y, z[k][0] + Math.cos(a) * d * f]; })), col);
 }
 
-// One leg around the hip: a wide trouser with a black cuff over a black shoe
-function leg(b, s) {
+// One leg: the thigh around the hip, and around the knee the shin in a wide trouser with a black cuff over a black shoe
+function thigh(b, s) {
     const x = s * 0.02;
-    cloth(b, [[-0.79, 0.1, 0.105, 0.0], [-0.72, 0.108, 0.112, 0.0], [-0.45, 0.11, 0.115, 0.015], [-0.2, 0.118, 0.125, 0.005]], RED, x, 0.022);
+    cloth(b, [[-0.5, 0.1, 0.106, 0.004], [-0.45, 0.11, 0.115, 0.015], [-0.2, 0.118, 0.125, 0.005]], RED, x, 0.022);
     cloth(b, [[-0.205, 0.121, 0.128, 0.005], [-0.08, 0.12, 0.13, 0], [0.04, 0.09, 0.1, 0]], PATCH, x);
-    cloth(b, [[-0.86, 0.07, 0.075, 0.0], [-0.8, 0.088, 0.092, 0.0], [-0.75, 0.09, 0.09, 0]], BLACK, x);
-    oval(b, s * 0.035, -0.862, 0.05, 0.054, 0.048, 0.14, BLACK, [0, s * 0.15, 0]);
+    oval(b, x, -THIGH - 0.01, 0.012, 0.106, 0.105, 0.11, RED);
+}
+function shin(b, s) {
+    const x = s * 0.02, k = THIGH;
+    cloth(b, [[-0.79 + k, 0.1, 0.105, 0.0], [-0.72 + k, 0.108, 0.112, 0.0], [-0.45 + k, 0.11, 0.115, 0.012], [0.02, 0.106, 0.11, 0.012]], RED, x, 0.022);
+    cloth(b, [[-0.86 + k, 0.07, 0.075, 0.0], [-0.8 + k, 0.088, 0.092, 0.0], [-0.75 + k, 0.09, 0.09, 0]], BLACK, x);
+    oval(b, s * 0.035, -0.862 + k, 0.05, 0.054, 0.048, 0.14, BLACK, [0, s * 0.15, 0]);
 }
 
 function trunk(b) {
@@ -106,14 +114,16 @@ function head(b) {
     for (const s of [-1, 1]) { const w = [0.041, 0.038, 0.033, 0.026, 0.006], path = [[s * 0.055, 0.31, 0.03], [s * 0.085, 0.4, 0.035], [s * 0.15, 0.462, 0.03], [s * 0.235, 0.476, 0.02], [s * 0.31, 0.53, 0.012]]; rope(b, path, w, HORN, 18, 12, 0, 0.88); rope(b, path, w, TIP, 4, 12, 0.88, 1); }
 }
 
-// An arm around the shoulder down to the glove; the right one holds the stick
+// An arm around the shoulder down to the glove
+const HAND = [[-0.1, -0.2, 0.31], [0.13, -0.38, 0.19]];
 function arm(b, s) {
-    const elbow = s < 0 ? [-0.11, -0.24, 0.06] : [0.17, -0.2, 0.0], hand = s < 0 ? [-0.1, -0.2, 0.31] : [0.13, -0.38, 0.19];
+    const elbow = s < 0 ? [-0.11, -0.24, 0.06] : [0.17, -0.2, 0.0], hand = HAND[s < 0 ? 0 : 1];
     const wrist = elbow.map((v, i) => v + (hand[i] - v) * 0.78), cuff = elbow.map((v, i) => v + (hand[i] - v) * 0.62);
     rope(b, [[0, 0, 0], elbow.map(v => v * 0.55), elbow, cuff], [0.092, 0.088, 0.084, 0.076], RED, 14, 16); rope(b, [cuff, wrist], [0.081, 0.074], BLACK, 2, 16);
     oval(b, ...hand, 0.045, 0.047, 0.05, s < 0 ? BLACK : GLOVE);
-    if (s < 0) { b.limb([hand[0], -1.35, hand[2] + 0.08], [hand[0], 0.5, hand[2] - 0.05], 0.021, 0.017, STICK, 10); b.ball(hand[0], 0.505, hand[2] - 0.05, 0.02, 0.014, 0.02, WOOD); }
 }
+// The stick around the hand that holds it, its long end down
+function rod(b) { b.limb([0, -STICK_LONG, 0.08], [0, 0.7, -0.05], 0.021, 0.017, STICK, 10); b.ball(0, 0.705, -0.05, 0.02, 0.014, 0.02, WOOD); }
 
 // Dark ground close round the feet, where the shadow map is too coarse
 function contact() {
@@ -125,46 +135,164 @@ function contact() {
     return m;
 }
 
+// What a pose is made of: how each leg bends at the hip and at the knee, how far he leans, twists and turns his head, how his arms
+// are raised (forward and out), where the stick points (0 down, -PI / 2 straight ahead, -PI up), and how high he is off the ground
+const STILL = { h0: 0, k0: 0, h1: 0, k1: 0, lean: 0, twist: 0, nod: 0, look: 0, tilt: 0, ax: 0, az: 0, fx: 0, fz: 0, aim: 0, hop: 0 };
+const { sin, cos, max, min, PI, hypot, atan2, abs, exp } = Math;
+const smooth = t => { t = min(1, max(0, t)); return t * t * (3 - 2 * t); }, wrap = a => atan2(sin(a), cos(a));
+
+// Hopping from one foot to the other, as he does all along the street
+function hopping(beat, high = 1) {
+    const s = sin(beat), l = max(0, s), r = max(0, -s);
+    return { h0: -l * 0.95 * high + r * 0.12, k0: l * 1.25 * high + 0.12, h1: -r * 0.95 * high + l * 0.12, k1: r * 1.25 * high + 0.12, hop: abs(s) ** 0.8 * 0.13 * high, tilt: s * 0.1, twist: s * 0.12 };
+}
+const running = beat => { const s = sin(beat), c = cos(beat); return { h0: -s * 0.85, k0: 0.35 + max(0, c) * 1.1, h1: s * 0.85, k1: 0.35 + max(0, -c) * 1.1, hop: abs(c) * 0.07, lean: 0.28, twist: s * 0.16 }; };
+
 export class Dimoni {
     constructor() {
         this.group = new THREE.Group();
-        const part = (make, x, y, z) => { const m = piece(make); m.position.set(x, y, z); this.group.add(m); return m; };
-        this.body = part(trunk, 0, 0, 0);
-        this.head = part(head, 0, NECK, -0.01);
-        this.legs = [-1, 1].map(s => part(b => leg(b, s), s * 0.1, 0.915, 0));
-        this.arms = [-1, 1].map(s => part(b => arm(b, s), s * 0.215, 1.37, -0.015));
+        const part = (make, x, y, z, to) => { const m = piece(make); m.position.set(x, y, z); to.add(m); return m; };
+        this.hips = new THREE.Group(); this.hips.position.y = HIP; this.group.add(this.hips);
+        this.top = new THREE.Group(); this.hips.add(this.top);              // all above the hips
+        const whole = piece(trunk); whole.position.y = -HIP; this.top.add(whole);
+        this.head = part(head, 0, NECK - HIP, -0.01, this.top);
+        this.legs = [-1, 1].map(s => part(b => thigh(b, s), s * 0.1, 0, 0, this.hips));
+        this.knees = [-1, 1].map((s, i) => part(b => shin(b, s), 0, -THIGH, 0, this.legs[i]));
+        this.arms = [-1, 1].map(s => part(b => arm(b, s), s * 0.215, 1.37 - HIP, -0.015, this.top));
+        this.stick = part(rod, ...HAND[0], this.arms[0]);
         this.ground = contact();
         this.group.add(this.ground);
-        this.time = this.joy = 0;
+        this.pose = { ...STILL };
+        this.act = 'still'; this.time = 0; this.rest = 0; this.beat = 0;
     }
 
-    stand(x, y, z, to) {
+    stand(x, y, z, to, world) {
         this.at = [x, y, z];
+        this.world = world;
         this.group.position.set(x, y, z);
-        this.group.rotation.y = this.facing = Math.atan2(to[0] - x, to[1] - z);
+        this.group.rotation.y = this.facing = atan2(to[0] - x, to[1] - z);
         this.group.updateMatrixWorld();
     }
 
-    // Follows the visitor with the mask; close by he dances from one foot to the other and swings the stick
-    update(dt, eye) {
-        const [x, y, z] = this.at, far = Math.hypot(eye.x - x, eye.z - z);
-        this.group.visible = far < 110;
-        if (far > 40) return;
+    start(act) { this.act = act; this.time = 0; const p = this.group.position; this.from = [p.x, p.z]; }
+
+    // Moves him to a place as far as walls and furniture allow, not nearer than an arm's length to the visitor
+    go(x, z, eye) {
+        const p = this.group.position, d = hypot(x - eye.x, z - eye.z);
+        if (d < 1.25) { x = eye.x + (x - eye.x) * 1.25 / (d || 1); z = eye.z + (z - eye.z) * 1.25 / (d || 1); }
+        const q = { x, z }, y = this.at[1];
+        this.world?.collide(q, 0.4, y + 0.3);
+        const g = this.world ? this.world.floor(q.x, q.z, y) : y;
+        if (abs(g - y) > 1) return;
+        p.x = q.x; p.z = q.z; this.floor = g;
+    }
+
+    turn(to, k) { this.group.rotation.y += wrap(to - this.group.rotation.y) * k; }
+
+    // `calm`: he leaves the visitor alone, during a tour or while a page is open
+    update(dt, eye, calm = false) {
+        const [x0, y0, z0] = this.at, { group, pose } = this, p = group.position, far = hypot(eye.x - x0, eye.z - z0);
+        group.visible = hypot(eye.x - p.x, eye.z - p.z) < 110;
+        if (far > 60 && this.act === 'still') return;
+        dt = min(dt, 0.1);
         this.time += dt;
-        const { group, head: h, arms: [stick, free], legs } = this, k = 1 - Math.exp(-dt * 3), beat = this.time * 5.2;
-        this.joy += ((far < NEAR ? 1 : 0) - this.joy) * k;
-        const j = this.joy, step = Math.sin(beat), hop = Math.abs(Math.cos(beat));
-        let a = Math.atan2(eye.x - x, eye.z - z) - group.rotation.y;
-        a = Math.atan2(Math.sin(a), Math.cos(a));
-        h.rotation.y += (Math.max(-0.9, Math.min(0.9, far < 25 && Math.abs(a) < 2.2 ? a : 0)) - h.rotation.y) * k;
-        h.rotation.z = Math.sin(this.time * 1.1) * 0.03 + j * step * 0.1;
-        h.rotation.x = j * hop * 0.08;
-        group.position.y = y + j * hop * 0.05;
-        this.ground.position.y = 0.02 - j * hop * 0.05;
-        group.rotation.y = this.facing + j * Math.sin(beat / 4) * 0.35;
-        group.rotation.z = j * step * 0.045;
-        legs[0].rotation.x = -j * Math.max(0, step) * 0.55; legs[1].rotation.x = -j * Math.max(0, -step) * 0.55;
-        stick.rotation.set(-j * (0.35 + step * 0.12), 0, -j * 0.12);
-        free.rotation.set(-j * (0.5 + step * 0.3), 0, j * (0.55 + hop * 0.2));
+        const t = this.time, away = hypot(eye.x - p.x, eye.z - p.z), to = atan2(eye.x - p.x, eye.z - p.z), want = { ...STILL }, set = o => Object.assign(want, o);
+        const gone = calm || far > LEASH || abs(eye.y - y0 - 1.4) > 2.2;                  // the visitor walked off, or flies
+        let quick = 9;
+        if (this.floor === undefined) this.floor = y0;
+        if (gone && !['still', 'home', 'settle'].includes(this.act)) this.start('home');
+        const { act } = this;
+        if (act === 'still') {
+            // he moves no finger; someone who stays with him sees it all again after a while
+            this.rest -= dt;
+            quick = 5;
+            if (far < NEAR && !gone && this.rest <= 0) this.start('wake');
+            else if (far > LEASH) this.rest = 0;
+        } else if (act === 'wake') {
+            quick = 3.2;
+            const a = wrap(to - group.rotation.y);
+            set({ look: max(-1.25, min(1.25, a)) * smooth(t / 0.9), nod: 0.12, lean: 0.1 * smooth(t - 1), tilt: t > 1.3 ? sin((t - 1.3) * 7) * 0.12 : 0 });
+            if (t > 1.2) this.turn(to, 1 - exp(-dt * 3.5));
+            if (t > 2.3) { this.start('leap'); this.side = sin(this.beat + eye.x) > 0 ? 1 : -1; }
+        } else if (act === 'leap') {
+            quick = 17;
+            this.turn(to, 1 - exp(-dt * 12));
+            if (t < 0.28) set({ h0: -0.95, k0: 1.6, h1: -0.95, k1: 1.6, lean: 0.55, ax: 0.35, fx: 0.8, aim: -0.3 });
+            else {
+                const f = min(1, (t - 0.28) / 0.45), dx = this.from[0] - eye.x, dz = this.from[1] - eye.z, l = hypot(dx, dz) || 1, near = 1.55, e = smooth(f);
+                if (l > near) this.go(this.from[0] + (eye.x + dx / l * near - this.from[0]) * e, this.from[1] + (eye.z + dz / l * near - this.from[1]) * e, eye);
+                if (f < 1) { set({ h0: -1.0, k0: 1.0, h1: 0.35, k1: 1.1, lean: -0.05, ax: -2.2, fx: -2.7, fz: 0.5, az: -0.4, aim: -2.5, hop: sin(f * PI) * 0.5 }); quick = 22; }
+                else set({ h0: -0.95, k0: 1.05, h1: 0.45, k1: 0.35, lean: 0.4 + sin(t * 24) * 0.02 * max(0, 1.6 - t), nod: -0.3, ax: -2.0, az: -0.35, fx: -2.3 + sin(t * 26) * 0.05, fz: 0.75, aim: -2.35 });
+            }
+            if (t > 1.75) { this.start('round'); this.angle = atan2(p.x - eye.x, p.z - eye.z); this.beat = 0; }
+        } else if (act === 'round') {
+            // once around the visitor: first with the stick pointed at them, then with it over his head, then with one arm in the air
+            this.beat += dt * 7.6;
+            this.angle += this.side * dt * 0.86 * smooth(t);
+            const r = 2.25 + sin(t * 0.9) * 0.25, k = 1 - exp(-dt * 5), gx = eye.x + sin(this.angle) * r, gz = eye.z + cos(this.angle) * r;
+            this.go(p.x + (gx - p.x) * k, p.z + (gz - p.z) * k, eye);
+            if (hypot(gx - p.x, gz - p.z) > 1.1 && this.world) { this.side = -this.side; this.angle = atan2(p.x - eye.x, p.z - eye.z); }       // a wall in the way
+            this.turn(to, 1 - exp(-dt * 8));
+            const b = sin(this.beat * 2);
+            quick = 16;
+            set({ ...hopping(this.beat), lean: 0.12, look: sin(t * 2.1) * 0.25 });
+            if (t < 2.9) set({ ax: -1.25 + b * 0.05, az: -0.1, aim: -1.62 + b * 0.05, fx: -0.7, fz: 0.75 + b * 0.1 });
+            else if (t < 5.2) set({ ax: -2.35 + b * 0.08, az: -0.3, aim: -2.55 + b * 0.16, fx: -0.5, fz: 0.9 });
+            else set({ ax: -0.5, az: -0.35, aim: -0.7, fx: -2.75 + b * 0.12, fz: 0.35 + sin(this.beat) * 0.2 });
+            if (t > 7.4) this.start('kneel');
+        } else if (act === 'kneel') {
+            // on one knee: beats the stick on the ground, and his free hand tells you to get down
+            this.turn(to, 1 - exp(-dt * 8));
+            quick = 13;
+            const beat = (t - 0.7) / 0.42, up = beat > 0 && beat < 4 ? abs(sin(beat * PI)) : 0;
+            set({ h0: 0.12, k0: 1.5, h1: -1.45, k1: 1.42, lean: 0.38, nod: -0.32, ax: 0.05, aim: this.down(0.05, 0.38) - up * 0.42, fx: -1.25 + (t > 2.4 ? sin((t - 2.4) * 8) * 0.28 : 0), fz: 0.3 });
+            if (t > 4.1) this.start('blow');
+        } else if (act === 'blow') {
+            // springs up, the stick high, and strikes low; it stops a hand short of the shins
+            this.turn(to, 1 - exp(-dt * 14));
+            const dx = p.x - eye.x, dz = p.z - eye.z, l = hypot(dx, dz) || 1;
+            if (t < 0.4) { quick = 20; if (l > 1.75) this.go(p.x - dx / l * dt * 5, p.z - dz / l * dt * 5, eye); set({ h0: -0.9, k0: 1.0, h1: 0.3, k1: 0.9, lean: -0.05, ax: -2.4, az: -0.2, aim: -2.9, fx: -1.2, fz: 0.9, hop: 0.24 * sin(t / 0.4 * PI) }); }
+            else { quick = 24; const shake = max(0, 1 - (t - 0.55) * 2.5) * sin(t * 46) * 0.03; set({ h0: 0.55, k0: 0.45, h1: -1.0, k1: 1.0, lean: 0.55, nod: -0.42, twist: 0.25, ax: -0.35, aim: this.down(-0.35, 0.55) - 0.16 + shake, fx: 0.5, fz: 0.9 }); }
+            if (t > 1.7) this.start('home');
+        } else if (act === 'home') {
+            const dx = x0 - p.x, dz = z0 - p.z, l = hypot(dx, dz);
+            this.beat += dt * 9;
+            quick = 14;
+            this.turn(atan2(dx, dz), 1 - exp(-dt * 7));
+            const s = min(l, dt * 2.9), ex = (eye.x - p.x) / (away || 1), ez = (eye.z - p.z) / (away || 1);
+            let u = dx / (l || 1), v = dz / (l || 1);
+            if (away < 2 && l > 1 && u * ex + v * ez > 0) { const w = u * -ez + v * ex < 0 ? -1.6 : 1.6; u += -ez * w; v += ex * w; const n = hypot(u, v); u /= n; v /= n; }          // round the visitor, not through them
+            if (l > 0.02) { const [a, b] = [p.x, p.z]; this.go(p.x + u * s, p.z + v * s, eye); if (hypot(p.x - a, p.z - b) < s * 0.25) this.stuck = (this.stuck || 0) + dt; }
+            set({ ...running(this.beat), ax: -0.35, aim: -0.75, fx: sin(this.beat) * 0.6, fz: 0.2 });
+            if (l < 0.03 || this.stuck > 0.8 || t > 9) { p.x = x0; p.z = z0; this.floor = y0; this.stuck = 0; this.start('settle'); }
+        } else {
+            this.turn(this.facing, 1 - exp(-dt * 6));
+            quick = 7;
+            if (t > 1.6) { group.rotation.y = this.facing; this.rest = REST; this.start('still'); }
+        }
+        const k = 1 - exp(-dt * quick);
+        for (const n in pose) pose[n] += (want[n] - pose[n]) * k;
+        this.bend();
+    }
+
+    // Where the stick must point for its end to touch the ground, with the arm at `ax` and the body leaning
+    down(ax, lean) {
+        const [, y, z] = HAND[0], a = ax, hand = this.hips.position.y + (1.37 - HIP) * cos(lean) + (y * cos(a + lean) - z * sin(a + lean));
+        return -Math.acos(min(1, max(0.1, (hand - 0.03) / STICK_LONG)));
+    }
+
+    // Puts the pose on the figure; the lowest foot or knee stands on the ground
+    bend() {
+        const { group, pose: q, hips, top, head: h, legs, knees, arms: [a, f], stick } = this;
+        legs[0].rotation.x = q.h0; knees[0].rotation.x = q.k0; legs[1].rotation.x = q.h1; knees[1].rotation.x = q.k1;
+        const low = (h, k) => max(THIGH * cos(h) + SHIN * cos(h + k), THIGH * cos(h) + 0.1), foot = max(low(q.h0, q.k0), low(q.h1, q.k1));
+        hips.position.y = min(HIP, foot + (HIP - THIGH - SHIN)) + q.hop;
+        hips.rotation.z = q.tilt * 0.4;
+        top.rotation.set(q.lean, q.twist, 0);
+        h.rotation.set(q.nod - q.lean * 0.5, q.look - q.twist * 0.5, q.tilt);
+        a.rotation.set(q.ax, 0, q.az); f.rotation.set(q.fx, 0, q.fz);
+        stick.rotation.x = q.aim - q.ax - q.lean;
+        group.position.y = this.floor;
+        this.ground.material.opacity = max(0.25, 1 - q.hop * 2);
     }
 }
