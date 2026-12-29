@@ -3,7 +3,7 @@
 #   style   k wooden boards   p wooden panels   s smooth modern door   t boards with a metal plate at the foot
 #           h shutters with a panel below   l shutters down to the ground   v glazed   g glazed behind iron work
 #           i iron bars   m sheet of metal   c ribbed metal   r roller blind   x garage door of wide panels   o open
-#   colour  b brown  k nearly black  y natural wood  q weathered grey  r red  g green  l turquoise  u blue
+#   colour  b brown  k nearly black  y natural wood  q weathered grey  r red  v bright red  g green  l turquoise  u blue
 #           c cream  w white  i zinc  e grey  d dark grey
 #   size    - narrow   + wide.   ~ stands for a door that the photo does not show well.
 0049101ED0894N ce
@@ -1183,7 +1183,7 @@
 9954304ED0895S kb kb+ ~
 9954401ED0895S mk+
 9954402ED0895S kk+ me-
-9954801ED0895S lg
+9954801ED0895S lv
 9954802ED0895S kg hg
 9954803ED0895S lk
 9954804ED0895S lk

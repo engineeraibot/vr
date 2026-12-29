@@ -15,7 +15,7 @@ const LANE = [[340.8, 74.5], [343.4, 74.5], [344, 79.5], [347.5, 81.5], [336, 10
 const GREY = [[331.8, 60.6], [342.6, 65.2], [352, 65], [362, 58.5], [368, 50.5], [363, 47.5], [345, 38.5], [341.5, 38.5]];
 
 // Paving a little above the terrain, with its own colour
-function lay(world, M, points, col, size = 1.6, turn = 0.31, lift = 0.025) {
+export function lay(world, M, points, col, size = 1.6, turn = 0.31, lift = 0.025) {
     const c = Math.cos(turn), s = Math.sin(turn), up = p => [p[0], world.height(p[0], p[1]) + lift, p[1]], uv = p => [(p[0] * c - p[1] * s) / size, (p[0] * s + p[1] * c) / size];
     for (const t of THREE.ShapeUtils.triangulateShape(points.map(p => new THREE.Vector2(...p)), [])) {
         const [a, b, d] = t.map(i => points[i]), flip = (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]) > 0;
