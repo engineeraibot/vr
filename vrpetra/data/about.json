@@ -1,0 +1,275 @@
+{
+ "words": {
+  "open": {
+   "en": "About Petra",
+   "de": "Über Petra",
+   "es": "Sobre Petra",
+   "ca": "Sobre Petra"
+  },
+  "close": {
+   "en": "Close",
+   "de": "Schließen",
+   "es": "Cerrar",
+   "ca": "Tanca"
+  },
+  "go": {
+   "en": "See it",
+   "de": "Ansehen",
+   "es": "Verlo",
+   "ca": "Veure-ho"
+  },
+  "routes": {
+   "en": "Routes from Petra",
+   "de": "Ausflüge ab Petra",
+   "es": "Rutas desde Petra",
+   "ca": "Rutes des de Petra"
+  },
+  "caption": {
+   "en": "Petra as it is built in this model",
+   "de": "Petra, wie es in diesem Modell steht",
+   "es": "Petra tal como está en esta maqueta",
+   "ca": "Petra tal com és en aquesta maqueta"
+  },
+  "more": {
+   "en": "More about Petra:",
+   "de": "Mehr über Petra:",
+   "es": "Más sobre Petra:",
+   "ca": "Més sobre Petra:"
+  }
+ },
+ "intro": {
+  "en": "A village of stone in the middle of Mallorca, with streets as straight as a chessboard, and the birthplace of the man who founded the first missions of California.",
+  "de": "Ein Dorf aus Stein in der Mitte Mallorcas, mit Straßen so gerade wie auf einem Schachbrett, und der Geburtsort des Mannes, der die ersten Missionen Kaliforniens gründete.",
+  "es": "Un pueblo de piedra en el centro de Mallorca, con calles rectas como un tablero de ajedrez, y la cuna del hombre que fundó las primeras misiones de California.",
+  "ca": "Un poble de pedra al mig de Mallorca, amb carrers drets com un tauler d'escacs, i el bressol de l'home que va fundar les primeres missions de Califòrnia."
+ },
+ "facts": [
+  {
+   "value": {
+    "en": "3,231",
+    "de": "3.231",
+    "es": "3.231",
+    "ca": "3.231"
+   },
+   "name": {
+    "en": "people (2025)",
+    "de": "Einwohner (2025)",
+    "es": "habitantes (2025)",
+    "ca": "habitants (2025)"
+   }
+  },
+  {
+   "value": {
+    "en": "70 km²",
+    "de": "70 km²",
+    "es": "70 km²",
+    "ca": "70 km²"
+   },
+   "name": {
+    "en": "of land",
+    "de": "Fläche",
+    "es": "de término",
+    "ca": "de terme"
+   }
+  },
+  {
+   "value": {
+    "en": "317 m",
+    "de": "317 m",
+    "es": "317 m",
+    "ca": "317 m"
+   },
+   "name": {
+    "en": "hill of Bonany",
+    "de": "Berg Bonany",
+    "es": "Puig de Bonany",
+    "ca": "Puig de Bonany"
+   }
+  },
+  {
+   "value": {
+    "en": "1300",
+    "de": "1300",
+    "es": "1300",
+    "ca": "1300"
+   },
+   "name": {
+    "en": "the town is laid out",
+    "de": "Gründung der Stadt",
+    "es": "fundación de la villa",
+    "ca": "fundació de la vila"
+   }
+  }
+ ],
+ "items": [
+  {
+   "name": {
+    "en": "Where it is",
+    "de": "Wo es liegt",
+    "es": "Dónde está",
+    "ca": "On és"
+   },
+   "text": {
+    "en": "Petra lies in the Pla, the farming plain in the centre of the island, between the hills of Bonany and the valley of the Torrent de na Borges. Palma is 44 km away. The train between Palma and Manacor stops here.",
+    "de": "Petra liegt im Pla, der bäuerlichen Ebene in der Mitte der Insel, zwischen den Hügeln von Bonany und dem Tal des Torrent de na Borges. Palma ist 44 km entfernt. Der Zug zwischen Palma und Manacor hält hier.",
+    "es": "Petra está en el Pla, la llanura agrícola del centro de la isla, entre los montes de Bonany y el valle del Torrent de na Borges. Palma queda a 44 km. El tren de Palma a Manacor para aquí.",
+    "ca": "Petra és al Pla, la plana pagesa del centre de l'illa, entre els puigs de Bonany i la vall del Torrent de na Borges. Palma és a 44 km. El tren de Palma a Manacor hi atura."
+   },
+   "source": [
+    "https://www.enciclopedia.cat/gran-enciclopedia-catalana/petra",
+    "https://www.mallorca.com/en/guide/places/petra"
+   ],
+   "go": "Ermita de Bonany"
+  },
+  {
+   "name": {
+    "en": "A name of stone",
+    "de": "Ein Name aus Stein",
+    "es": "Un nombre de piedra",
+    "ca": "Un nom de pedra"
+   },
+   "text": {
+    "en": "Petra is the Latin word for rock. The town hall tells that Roman settlers marked the place with a stone almost twenty centuries ago. Remains of prehistoric and Roman sites lie all over the district.",
+    "de": "Petra ist das lateinische Wort für Fels. Das Rathaus erzählt, dass römische Siedler den Ort vor fast zwanzig Jahrhunderten mit einem Stein markierten. Vorgeschichtliche und römische Fundstätten liegen im ganzen Gemeindegebiet.",
+    "es": "Petra es la palabra latina para roca. El Ayuntamiento cuenta que colonos romanos marcaron el lugar con una piedra hace casi veinte siglos. Hay yacimientos prehistóricos y romanos por todo el término.",
+    "ca": "Petra és el mot llatí per a roca. L'Ajuntament conta que colons romans varen marcar el lloc amb una pedra fa gairebé vint segles. Hi ha jaciments prehistòrics i romans per tot el terme."
+   },
+   "source": [
+    "https://en.wikipedia.org/wiki/Petra,_Spain",
+    "https://ajpetra.net/en/node/2728",
+    "https://ca.visitpetramallorca.com/historia"
+   ]
+  },
+  {
+   "name": {
+    "en": "Before the conquest",
+    "de": "Vor der Eroberung",
+    "es": "Antes de la conquista",
+    "ca": "Abans de la conquesta"
+   },
+   "text": {
+    "en": "Under Muslim rule, from the early 10th century, Petra was the centre of one of the twelve districts of the island, called Yitnau-Bitra. It reached as far as today's Sineu, Sant Joan, Lloret and Vilafranca.",
+    "de": "Unter muslimischer Herrschaft, ab dem frühen 10. Jahrhundert, war Petra der Hauptort eines der zwölf Bezirke der Insel, Yitnau-Bitra genannt. Er reichte bis zum heutigen Sineu, Sant Joan, Lloret und Vilafranca.",
+    "es": "En época musulmana, desde principios del siglo X, Petra era el centro de uno de los doce distritos de la isla, llamado Yitnau-Bitra. Llegaba hasta los actuales Sineu, Sant Joan, Lloret y Vilafranca.",
+    "ca": "En temps dels musulmans, des de principis del segle X, Petra era el centre d'un dels dotze districtes de l'illa, anomenat Yitnau-Bitra. Arribava fins als actuals Sineu, Sant Joan, Lloret i Vilafranca."
+   },
+   "source": [
+    "https://www.enciclopedia.cat/gran-enciclopedia-catalana/petra",
+    "https://ca.visitpetramallorca.com/historia",
+    "https://ajpetra.net/en/node/2728"
+   ]
+  },
+  {
+   "name": {
+    "en": "A town drawn with a ruler",
+    "de": "Eine Stadt vom Reißbrett",
+    "es": "Una villa trazada con regla",
+    "ca": "Una vila feta amb regle"
+   },
+   "text": {
+    "en": "After the Catalan conquest of 1230 the district went to the king. A church of Saint Peter is mentioned in 1248. In 1300 King Jaume II founded the town as a grid for about a hundred settlers. Each one was given a plot for a house, five quarterades of farmland and ten of shared scrubland. The straight streets you walk here are still his.",
+    "de": "Nach der katalanischen Eroberung von 1230 fiel der Bezirk an den König. Eine Kirche des heiligen Petrus wird 1248 erwähnt. Im Jahr 1300 gründete König Jaume II. die Stadt als Raster für rund hundert Siedler. Jeder bekam einen Bauplatz, fünf Quarterades Ackerland und zehn gemeinsames Buschland. Die geraden Straßen, durch die du hier gehst, stammen noch von ihm.",
+    "es": "Tras la conquista catalana de 1230 el distrito pasó al rey. En 1248 ya se menciona una iglesia de San Pedro. En 1300 el rey Jaime II fundó la villa en cuadrícula para un centenar de pobladores. Cada uno recibió un solar para la casa, cinco cuarteradas de cultivo y diez de monte comunal. Las calles rectas por las que caminas aquí siguen siendo las suyas.",
+    "ca": "Després de la conquesta catalana de 1230 el districte va passar al rei. El 1248 ja s'esmenta una església de Sant Pere. El 1300 el rei Jaume II va fundar la vila en quadrícula per a un centenar de pobladors. Cada un va rebre un solar per a la casa, cinc quarterades de conreu i deu de garriga comunal. Els carrers drets per on camines aquí encara són els seus."
+   },
+   "source": [
+    "https://ca.visitpetramallorca.com/historia",
+    "https://www.enciclopedia.cat/gran-enciclopedia-catalana/petra",
+    "https://www.elcami.cat/camipedia/historia-de-petra"
+   ]
+  },
+  {
+   "name": {
+    "en": "The rich centuries",
+    "de": "Die reichen Jahrhunderte",
+    "es": "Los siglos ricos",
+    "ca": "Els segles rics"
+   },
+   "text": {
+    "en": "In the 16th and 17th centuries Petra was one of the most populous towns of Mallorca, rich in cereals. The present church of Sant Pere was begun in 1582, and the Franciscans came in 1607 and finished their convent church in 1677. Epidemics and droughts followed and the town stopped growing.",
+    "de": "Im 16. und 17. Jahrhundert war Petra eine der bevölkerungsreichsten Städte Mallorcas, reich an Getreide. Die heutige Kirche Sant Pere wurde 1582 begonnen, 1607 kamen die Franziskaner und vollendeten 1677 ihre Klosterkirche. Dann folgten Seuchen und Dürren, und die Stadt wuchs nicht mehr.",
+    "es": "En los siglos XVI y XVII Petra fue una de las villas más pobladas de Mallorca, rica en cereales. La iglesia actual de Sant Pere se empezó en 1582, y los franciscanos llegaron en 1607 y acabaron la iglesia de su convento en 1677. Luego vinieron epidemias y sequías y la villa dejó de crecer.",
+    "ca": "Als segles XVI i XVII Petra va ser una de les viles més poblades de Mallorca, rica en cereals. L'església actual de Sant Pere es va començar el 1582, i els franciscans varen arribar el 1607 i varen acabar l'església del convent el 1677. Després vengueren epidèmies i secades i la vila va deixar de créixer."
+   },
+   "source": [
+    "https://ajpetra.net/en/node/2728",
+    "https://www.enciclopedia.cat/gran-enciclopedia-catalana/petra",
+    "https://www.elcami.cat/camipedia/historia-de-petra"
+   ],
+   "go": "Església de Sant Pere"
+  },
+  {
+   "name": {
+    "en": "Petra and California",
+    "de": "Petra und Kalifornien",
+    "es": "Petra y California",
+    "ca": "Petra i Califòrnia"
+   },
+   "text": {
+    "en": "Juníper Serra was born in Petra on 24 November 1713. He left for America in 1749 and founded the first nine of the 21 Spanish missions in California. His family's house and the museum beside it can be visited, and Carrer de Califòrnia is just round the corner.",
+    "de": "Juníper Serra wurde am 24. November 1713 in Petra geboren. 1749 ging er nach Amerika und gründete die ersten neun der 21 spanischen Missionen in Kalifornien. Das Haus seiner Familie und das Museum daneben kann man besuchen, und die Carrer de Califòrnia liegt gleich um die Ecke.",
+    "es": "Juníper Serra nació en Petra el 24 de noviembre de 1713. En 1749 partió hacia América y fundó las nueve primeras de las 21 misiones españolas de California. Se pueden visitar la casa de su familia y el museo de al lado, y la calle de California está a la vuelta de la esquina.",
+    "ca": "Juníper Serra va néixer a Petra el 24 de novembre de 1713. El 1749 va partir cap a Amèrica i va fundar les nou primeres de les 21 missions espanyoles de Califòrnia. Es poden visitar la casa de la seva família i el museu del costat, i el carrer de Califòrnia és just devora."
+   },
+   "source": [
+    "https://en.wikipedia.org/wiki/Petra,_Spain",
+    "https://en.wikipedia.org/wiki/Jun%C3%ADpero_Serra"
+   ],
+   "go": "Museu Juníper Serra"
+  },
+  {
+   "name": {
+    "en": "Two villages that left",
+    "de": "Zwei Dörfer, die gingen",
+    "es": "Dos pueblos que se fueron",
+    "ca": "Dos pobles que se n'anaren"
+   },
+   "text": {
+    "en": "Petra used to be larger. Vilafranca, founded in the 17th century on the estate of Sant Martí, became a municipality of its own in the 19th century, and Ariany followed in 1982.",
+    "de": "Petra war einmal größer. Vilafranca, im 17. Jahrhundert auf dem Gut Sant Martí gegründet, wurde im 19. Jahrhundert eine eigene Gemeinde, und 1982 folgte Ariany.",
+    "es": "Petra era más grande. Vilafranca, fundada en el siglo XVII en las tierras de Sant Martí, se hizo municipio en el siglo XIX, y Ariany la siguió en 1982.",
+    "ca": "Petra era més gran. Vilafranca, fundada al segle XVII a les terres de Sant Martí, es va fer municipi al segle XIX, i Ariany la va seguir el 1982."
+   },
+   "source": [
+    "https://ca.visitpetramallorca.com/historia",
+    "https://ajpetra.net/en/node/2728"
+   ]
+  },
+  {
+   "name": {
+    "en": "The train",
+    "de": "Der Zug",
+    "es": "El tren",
+    "ca": "El tren"
+   },
+   "text": {
+    "en": "The railway arrived on 19 April 1879, stopped on 20 June 1977 and came back on 11 May 2003. The old station is now an art centre, and the old line is a promenade.",
+    "de": "Die Eisenbahn kam am 19. April 1879, wurde am 20. Juni 1977 eingestellt und kehrte am 11. Mai 2003 zurück. Der alte Bahnhof ist heute ein Kunstzentrum, die alte Strecke eine Promenade.",
+    "es": "El ferrocarril llegó el 19 de abril de 1879, cerró el 20 de junio de 1977 y volvió el 11 de mayo de 2003. La antigua estación es hoy un centro de arte, y la antigua vía, un paseo.",
+    "ca": "El ferrocarril va arribar el 19 d'abril de 1879, va tancar el 20 de juny de 1977 i va tornar l'11 de maig de 2003. L'antiga estació és avui un centre d'art, i l'antiga via, un passeig."
+   },
+   "source": [
+    "https://es.wikipedia.org/wiki/Estaci%C3%B3n_de_Petra"
+   ]
+  },
+  {
+   "name": {
+    "en": "Fields, wine and market",
+    "de": "Felder, Wein und Markt",
+    "es": "Campo, vino y mercado",
+    "ca": "Camp, vi i mercat"
+   },
+   "text": {
+    "en": "Cereals, almonds, figs, carobs and vines grow around the village. The Miquel Oliver winery has kept a half-buried cellar from 1868. The market fills the square on Wednesday mornings.",
+    "de": "Rund um das Dorf wachsen Getreide, Mandeln, Feigen, Johannisbrot und Wein. Die Kellerei Miquel Oliver hat noch einen halb unterirdischen Keller von 1868. Am Mittwochvormittag füllt der Markt den Platz.",
+    "es": "Alrededor del pueblo crecen cereales, almendros, higueras, algarrobos y viñas. La bodega Miquel Oliver conserva una bodega semienterrada de 1868. El mercado llena la plaza los miércoles por la mañana.",
+    "ca": "Al voltant del poble hi ha cereals, ametlers, figueres, garrovers i vinyes. El celler Miquel Oliver conserva un celler mig soterrat de 1868. El mercat omple la plaça els dimecres dematí."
+   },
+   "source": [
+    "https://www.mallorca.com/en/guide/places/petra",
+    "https://www.illesbalears.travel/en/mallorca/winery-miquel-oliver",
+    "https://ca.visitpetramallorca.com/historia"
+   ]
+  }
+ ]
+}

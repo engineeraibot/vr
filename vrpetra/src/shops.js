@@ -24,7 +24,7 @@ export class Shops {
         fetch(base + 'shops.json').then(r => r.json()).then(l => { this.list = l.map(s => ({ ...s, z: -s.n })); this.sync(); app.mapDirty = true; }).catch(e => console.warn('no shops', e));
         this.words();
         onLanguage(() => { this.words(); this.sync(); });
-        $('m-kinds').onclick = e => { const b = e.target.closest('button'); if (b) this.choose(b.dataset.k || null); };
+        $('m-kinds').onclick = e => { const b = e.target.closest('button'); if (b?.dataset.k === 'routes') this.app.routes.show(true); else if (b) this.choose(b.dataset.k || null); };
         $('m-in').onclick = () => this.zoom(1.8);
         $('m-out').onclick = () => this.zoom(1 / 1.8);
         $('m-go').onclick = () => { this.visit(this.chosen); app.toggleMap(false); app.lock(); };
@@ -32,11 +32,11 @@ export class Shops {
     }
 
     words() {
-        $('m-kinds').innerHTML = `<button data-k="">${t('All')}</button>` + Object.entries(KINDS).map(([k, [name, col, d]]) => `<button data-k="${k}" style="--c:${col}"><i>${svg(d)}</i>${t(name)}</button>`).join('');
+        $('m-kinds').innerHTML = `<button data-k="">${t('All')}</button>` + Object.entries(KINDS).map(([k, [name, col, d]]) => `<button data-k="${k}" style="--c:${col}"><i>${svg(d)}</i>${t(name)}</button>`).join('') + (this.app.routes?.list.length ? `<button data-k="routes" style="--c:#2c6b48"><i>${svg('M6 20a2 2 0 1 0 .1 0M18 8a2 2 0 1 0 .1 0M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7')}</i>${t('Routes')}</button>` : '');
     }
 
     // Only the map of the village has them, not the wide one or that of the hill
-    get on() { return this.app.bigMap && !this.app.wide && !this.app.crossing.away; }
+    get on() { return this.app.bigMap && !this.app.wide && !this.app.routes?.on && !this.app.crossing.away; }
 
     open() { this.kind = this.chosen = this.view = null; this.sync(); }
 
@@ -45,7 +45,7 @@ export class Shops {
         document.body.classList.toggle('map', !!this.app.bigMap);
         $('m-kinds').hidden = $('m-zoom').hidden = !on;
         $('m-card').hidden = !s;
-        $('m-wide').hidden = !this.app.bigMap || on && !!(s || this.view);
+        $('m-wide').hidden = !this.app.bigMap || this.app.routes?.on || on && !!(s || this.view);
         for (const b of $('m-kinds').children) { const mine = (b.dataset.k || null) === this.kind; b.classList.toggle('on', mine); b.setAttribute('aria-pressed', mine); }
         $('m-out').disabled = !this.view;
         if (s) {

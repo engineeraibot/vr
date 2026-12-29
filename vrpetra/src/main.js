@@ -21,6 +21,8 @@ import { Crossing } from './crossing.js';
 import { Shops } from './shops.js';
 import { buildBonanyInside } from './bonany_inside.js';
 import { buildLandmarks } from './landmarks.js';
+import { About } from './about.js';
+import { Routes } from './routes.js';
 import { buildCasino } from './casino.js';
 import { buildCorners, openCorners } from './corners.js';
 import { buildRailway } from './railway.js';
@@ -139,9 +141,11 @@ class App {
         this.survey = new Survey(this);
         this.crossing = new Crossing(this, PLACES.findIndex(p => world.site.covers(p.x, p.z)), 0);
         this.shops = new Shops(this, './data/');
+        this.routes = new Routes(this, './data/');
         this.cinema = new Cinema(this, this.rooms.find(g => g.userData.screen).userData.screen, './data/');
         this.tours = new Tours(this, './data/');
         this.festivals = new Festivals(this, './data/');
+        this.about = new About(this, './data/');
         this.setupUI();
         if (!this.fromHash()) this.goTo(0);
         this.onResize();
@@ -198,6 +202,7 @@ class App {
         small.onclick = e => {
             if (!this.bigMap) { this.toggleMap(true); return; }
             const b = small.getBoundingClientRect(), u = (e.clientX - b.left) / b.width, v = (e.clientY - b.top) / b.height;
+            if (this.routes.on) { this.routes.tap(u, v); return; }
             if (this.wide) { this.crossing.choose(u, v); return; }
             const away = p => Math.hypot(p.u - u, p.v - v), pin = this.pins().filter(p => away(p) < 0.035).sort((a, c) => away(a) - away(c))[0];
             if (this.shops.tap(u, v, pin ? away(pin) * b.width : Infinity)) return;
@@ -253,9 +258,11 @@ class App {
     }
 
     key(code) {
+        if (this.about.key(code)) return;
         if (this.started && (this.festivals.key(code) || this.tours.key(code))) return;
         if (code === 'Escape') {
-            if (this.bigMap) this.toggleMap(false);
+            if (this.bigMap && this.routes.on) this.routes.show(false);
+            else if (this.bigMap) this.toggleMap(false);
             else if (this.editor.active) this.editor.toggle(false);
             else if (this.survey.active) this.survey.close();
             return;
@@ -285,7 +292,7 @@ class App {
     }
 
     lock() {
-        if (this.isTouch || this.editor.active || this.survey.active || this.tours.open || this.festivals.open || this.inVR) return;
+        if (this.isTouch || this.editor.active || this.survey.active || this.tours.open || this.festivals.open || this.about.open || this.inVR) return;
         const p = this.renderer.domElement.requestPointerLock?.();
         if (p?.catch) p.catch(() => {});
     }
@@ -302,7 +309,7 @@ class App {
         $('minimap').classList.toggle('big', on);
         $('m-wide').hidden = $('m-close').hidden = !on;
         if (on) { this.wide = this.crossing.away; this.crossing.words(); }
-        this.shops.open();
+        this.routes.show(false);
         if (on) document.exitPointerLock?.();
         this.mapDirty = true;
     }
@@ -618,7 +625,7 @@ class App {
     }
 
     drawMinimap() {
-        const c = $('minimap'), g = c.getContext('2d'), M = this.map, H = this.world.half, wide = this.bigMap && this.wide, on = wide ? this.crossing.area : this.mapped();
+        const c = $('minimap'), g = c.getContext('2d'), M = this.map, H = this.world.half, far = this.bigMap && this.routes.on && this.routes, wide = far || this.bigMap && this.wide && this.crossing, on = wide ? wide.area : this.mapped();
         const size = Math.round(c.clientWidth * Math.min(devicePixelRatio, 2));
         if (!size) return;
         if (c.width !== size) c.width = c.height = size;
@@ -629,7 +636,7 @@ class App {
         g.fillRect(0, 0, size, size);
         const S = size / view;
         if (on.site) on.site.plan(g, x => (x - cx) * S + size / 2, z => (z - cz) * S + size / 2, S);
-        else if (wide) this.crossing.draw(g, size);
+        else if (wide) wide.draw(g, size);
         else if (this.shops.sharp && this.bigMap && this.shops.view) g.drawImage(this.shops.sharp, 0, 0, size, size);
         else g.drawImage(M, (cx - view / 2 + H) * k, (cz - view / 2 + H) * k, view * k, view * k, 0, 0, size, size);
         if (this.survey.mapTint && !on.site && !wide) g.drawImage(this.survey.mapTint, (cx - view / 2 + H) * k, (cz - view / 2 + H) * k, view * k, view * k, 0, 0, size, size);
