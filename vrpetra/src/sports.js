@@ -409,7 +409,7 @@ export function buildSports(world, materials, tex, shade) {
             for (const h of [0.12, 0.68]) beam(M, [...u, ground(...u) + h], [...v, ground(...v) + h], 0.02, STEEL);
             line(...u, ...v);
         };
-        boards([a, c], [-4.7, c]); boards([-3.4, c], [b, c]); boards([-4.7, c], [-4.7, c + 1.2]);      // with its gate open
+        boards([a, c], [-4.1, c]); boards([-3, c], [b, c]); boards([-4.1, c], [-4.1, c + 1.05]); box(M, -4.1, c + 0.98, y + 0.5, 0.09, 0.16, 0.12, DARK);      // the small gate, open
         boards([b, c], [b, d]); boards([b, d], [a, d]); boards([a, d], [a, c]);
         // the tower with its roof, the pole to slide down, the ship and the ramp
         const post = (s, t, h) => box(M, s, t, y - 0.2, 0.1, h + 0.2, 0.1, wood), [s0, s1, t0, t1] = [-4.6, -3.6, 37.1, 38];
