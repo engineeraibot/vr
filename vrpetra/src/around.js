@@ -4,6 +4,7 @@
 // It loads after the village and does not hold it up.
 import * as THREE from 'three';
 import { Mesher, rgb } from './build.js';
+import { TALL } from './sports.js';
 import { evenly, fromAbove } from './textures.js';
 
 export async function buildAround(world, tex, base, light) {
@@ -158,7 +159,8 @@ function crown() {
 
 function walls({ walls }, height, material) {
     const parts = each(() => new Mesher()), color = rgb('#c8b395'), H = 1.1, W = 0.25;
-    for (const w of walls) for (let i = 0; i + 3 < w.length; i += 2) {
+    // the high walls of the sports ground are in sports.js
+    for (const w of walls) for (let i = 0; i + 3 < w.length && !TALL.some(([[x, y]]) => [w, w.slice(-2)].some(q => Math.hypot(q[0] / 10 - x, q[1] / 10 - y) < 0.5)); i += 2) {
         const a = [w[i] / 10, w[i + 1] / 10], b = [w[i + 2] / 10, w[i + 3] / 10], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
         if (l < 0.5) continue;
         const M = parts[sector(...a)];

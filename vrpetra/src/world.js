@@ -105,6 +105,7 @@ export class World {
         this.streets = data.streets.map(s => ({ pts: toPoints(s.p), name: s.n || '', kind: s.k }));
         this.grid = new Map();
         this.decks = [];               // heights feet can stand on: (x, z) => y, or -Infinity where there is nothing
+        this.beyond = [];              // places past the edge of the village where one can walk: { nearest(x, z) => the closest point in it, height(x, z) }
         this.rooms = [];               // floors inside buildings: (x, z) => y, or -Infinity outside them
         this.cuts = [];                // four corners of every place where the terrain is left out, under such a floor
         this.cutouts = new Map();      // 'house/part/wall' of the walls with an open door in them: (facade, low) => its openings
@@ -132,6 +133,7 @@ export class World {
     // Terrain height; the same triangles as the ground mesh, so feet and walls meet it exactly.
     height(x, z) {
         if (this.site?.covers(x, z)) return this.site.height(x, z);
+        if (x > this.half) for (const b of this.beyond) { const [u, v] = b.nearest(x, z); if (Math.hypot(u - x, v - z) < 1) return b.height(x, z); }
         const y = this.bedHeight(x, z);
         if (y !== null) return y;
         const n = this.n;
@@ -255,8 +257,10 @@ export class World {
     // Keeps a point on the ground that one can reach: the village, or the hill of Bonany
     keep(p, edge = 0) {
         const s = this.site, near = Math.hypot(p.x - s.x, p.z - s.z) < 1200, [x, z, H] = near ? [s.x, s.z, s.near - 5] : [0, 0, this.half - edge];
-        p.x = Math.min(x + H, Math.max(x - H, p.x));
-        p.z = Math.min(z + H, Math.max(z - H, p.z));
+        let to = [Math.min(x + H, Math.max(x - H, p.x)), Math.min(z + H, Math.max(z - H, p.z))];
+        const off = q => Math.hypot(q[0] - p.x, q[1] - p.z);
+        if (!near && off(to) > 0) for (const b of this.beyond) { const q = b.nearest(p.x, p.z); if (off(q) < off(to)) to = q; }
+        [p.x, p.z] = to;
     }
 
     // Nearest free spot on a street or square, used after jumping to a place on the map.
