@@ -21,7 +21,7 @@ const DECK = [27.4, 48.2, 7.4, 50.3], POOL = [32.7, 44.9, 19.7, 44.5], KIDS = [3
 const FLOOR = 3.42, SIDE = 2.82, BREAK = -19.7;               // heights of the floor of the hall and of the paving round the pool
 const within = ([a, b, c, d], s, t, e = 0) => s > a - e && s < b + e && t > c - e && t < d + e;
 // Where no tree of the survey can stand
-export const onCourt = (x, z) => { if (x < 480 || z > 0 || z < -190) return false; const [s, t] = back(x, z); return [PITCH, SMALL, TENNIS, [2.4, 33, -47, 5.4], [-12, 5, 27, 58], [5, 12.6, 43, 52], [55, 97, 31, 45], DECK, BAR, [5, 27.4, -66, -44], [5.5, 25, 28, 45]].some(r => within(r, s, t)); };
+export const onCourt = (x, z) => { if (x < 480 || z > 0 || z < -190) return false; const [s, t] = back(x, z); return [PITCH, SMALL, TENNIS, [2.4, 33, -47, 5.4], [-12, 5, 27, 58], [5, 12.6, 43, 52], [55, 97, 31, 45], DECK, BAR, [5, 27.4, -66, -44], [5.5, 25, 28, 45], [47.5, 54.5, -4, 47]].some(r => within(r, s, t)); };
 
 // The high wall goes on past the edge of the village, round the yard and the back of the pavilion to the car park, and on both
 // sides of the mini field: [east, north, height of its top] at its corners, from the laser survey
@@ -34,7 +34,9 @@ export const TALL = [
 // The tall trees in a row between the small pitch and the hall: [x, z, radius, height]
 export const COURT_TREES = [[1, -3, 10.4], [0.9, -8.5, 8.7], [1, -13.4, 8.6], [1.3, -19, 8.1], [1.2, -25.4, 9.3], [0.8, -32, 9.3], [1, -37.6, 10], [0.9, -43, 9.6],
     // and those round the playground
-    [1, 48, 7.8], [0.9, 42.4, 7.8], [0.9, 36, 6.8], [0.6, 29.8, 8], [-8.8, 44.5, 6.4], [-8.9, 35.2, 6.4], [-9.8, 54.8, 8.4], [-5, 55.2, 7], [2.2, 24, 7]].map(([s, t, h]) => [...at(s, t), 3.1, h]);
+    [1, 48, 7.8], [0.9, 42.4, 7.8], [0.9, 36, 6.8], [0.6, 29.8, 8], [-8.8, 44.5, 6.4], [-8.9, 35.2, 6.4], [-9.8, 54.8, 8.4], [-5, 55.2, 7], [2.2, 24, 7],
+    // and the row along the wall of the pool, clear of the paved way to the changing rooms
+    [49.15, 43.5, 7], [49.15, 31.5, 7.9], [49.15, 26, 7.2], [49.15, 20, 7.4], [49.15, 13.8, 8.7], [49.15, 7, 8.4], [49.15, 0, 9]].map(([s, t, h]) => [...at(s, t), 3.1, h]);
 
 const WHITE = rgb('#f3f1ea'), LINE = rgb('#eef2ee'), CREAM = rgb('#e9dfcb'), STEEL = rgb('#aab0b2'), DARK = [0.05, 0.06, 0.07], CONCRETE = rgb('#cfc9bd'), TEAL = rgb('#3a8a92'), GREEN = rgb('#6d9a80'), TURF = rgb('#4a6350');
 
@@ -137,7 +139,7 @@ export function buildSports(world, materials, tex, shade) {
     };
 
     world.zones.push({ name: 'Na Capitana', inside: (x, z) => { if (x < 470 || z > 5) return false; const [s, t] = back(x, z); return within([-94, 98, -69, 54], s, t); } });
-    football(); small(); tennis(); pool(); hall(); bar(); changing(); playground(); mini();
+    lane(); football(); small(); tennis(); pool(); hall(); bar(); changing(); playground(); mini();
 
     // ------------------------------------------------------------ the football pitch, 63 by 100 m
     function football() {
@@ -294,6 +296,12 @@ export function buildSports(world, materials, tex, shade) {
         for (const s of [11.4, 24.1]) for (const t of [-39, -32.4, -26, -13, -4]) box(L, s, t, roofAt(t) - 0.95, 1.2, 0.08, 0.35, [1.6, 1.6, 1.5]);
         world.cuts.push([at(a + 0.1, c + 0.1), at(b - 0.1, c + 0.1), at(b - 0.1, d - 0.1), at(a + 0.1, d - 0.1)]);
         world.decks.push((x, z) => { if (x < 560 || x > 650 || z > -30 || z < -120) return -Infinity; const [s, t] = back(x, z); return within(HALL, s, t, 0.1) ? FLOOR : -Infinity; });
+    }
+
+    // ------------------------------------------------------------ the way of asphalt from the car park along the pool
+    function lane() {
+        const way = [[49.6, 52], [54.8, 52], [54.8, 28.6], [56, 9.5], [56.4, 3], [54.4, -8], [48.6, -8], [48.6, 47.3], [49.6, 47.3]];
+        lay(world, F, way.map(p => at(...p)), rgb('#8a8986'), 4.5, 0, 0.05);
     }
 
     // ------------------------------------------------------------ the pool with five marked lanes and the one for children, in green paving
