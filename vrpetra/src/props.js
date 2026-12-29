@@ -3,12 +3,13 @@ import * as THREE from 'three';
 import { Mesher, rgb } from './build.js';
 import { rng, toPoints } from './world.js';
 import { signAtlas } from './textures.js';
+import { GARDENS } from './finish.js';
 
 const STONE = rgb('#e6d2ab'), PALE = rgb('#efe0bf'), WOOD = rgb('#6b4a2e'), IRON = [0.03, 0.045, 0.04], GREEN = rgb('#2f5247'), CAST = rgb('#26352f');
 
 export function buildProps(world, materials, tex) {
     const group = new THREE.Group();
-    const S = new Mesher(), R = new Mesher(), P = new Mesher(), G = new Mesher();     // stone, rubble, plain colour, foliage
+    const S = new Mesher(), R = new Mesher(), P = new Mesher(), G = new Mesher(), L = new Mesher();     // stone, rubble, plain colour, foliage
     const y = (x, z) => world.height(x, z);
     const r = rng('props');
 
@@ -62,10 +63,12 @@ export function buildProps(world, materials, tex) {
     // ---- garden walls
     world.data.walls.forEach((w, j) => {
         const p = toPoints(w), known = world.data.wallHeights[j] / 10;
+        const own = GARDENS.find(g => p.some(q => Math.hypot(q[0] - g[0], q[1] - g[1]) < 0.5));
         for (let i = 0; i + 1 < p.length; i++) {
             // as measured from the air; elsewhere high around the yards of the village, low dry-stone walls in the fields
             const town = world.ground(...p[i]).built > -3.9 || world.ground(...p[i]).street > -3;
-            gardenWall(world, R, p[i], p[i + 1], known || (town ? 1.9 : 1.1), town ? 0.3 : 0.45, rgb('#c8b395'));
+            if (own) gardenWall(world, own[2] === 'plaster' ? L : R, p[i], p[i + 1], own[4], 0.22, rgb(own[3]));
+            else gardenWall(world, R, p[i], p[i + 1], known || (town ? 1.9 : 1.1), town ? 0.3 : 0.45, rgb('#c8b395'));
         }
     });
     // ---- low wall with pillars around the churchyard, with a gap for the steps to the west door. The pillars of the
@@ -181,7 +184,7 @@ export function buildProps(world, materials, tex) {
     }
     group.add(N.mesh(new THREE.MeshLambertMaterial({ map: atlas.texture, side: THREE.DoubleSide }), false));
 
-    group.add(S.mesh(materials.stone), R.mesh(materials.rubble), P.mesh(materials.plain), G.mesh(materials.leaves));
+    group.add(S.mesh(materials.stone), R.mesh(materials.rubble), P.mesh(materials.plain), G.mesh(materials.leaves), L.mesh(materials.plaster));
     return group;
 }
 

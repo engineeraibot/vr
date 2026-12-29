@@ -204,6 +204,7 @@ python facades.py          (writes facades.json from readings.txt and videos.txt
 - `src/theatre_inside.js` the foyer and the hall of the theatre, after a film of its opening night by Televisió de Petra; the slope and the rows of the seats are estimated
 - `src/bonany.js` the hermitage of Bonany: church, forecourt with the well, avenue, gate and the stone cross; `src/bonany_inside.js` the inside of the church. Shapes after published photos; the backs of the houses are estimated, and so are the heights inside
 - `src/site.js` the ground of that hill, from `data/bonany.json`, which `tools/bonany.py` makes from the terrain model, the aerial photo and the 1:5000 base map
+- `src/finish.js` bands of stone, cement and other colours on the walls, and garden walls that are not of dry stone, from photos taken in the street
 - `src/corners.js` houses that need more than doors and windows: the porch and gallery of Ca na Mulineta, the top floor of the yellow house opposite Es Casino
 - `src/about.js`, `data/about.json` the page about Petra itself, in four languages, with the source of every section
 - `src/routes.js`, `data/routes.json` walks and rides from Petra on the aerial photo, with a GPX file for each; `tools/routes.py` finds the lines on the paths of OpenStreetMap

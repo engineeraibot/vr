@@ -8,6 +8,7 @@ import { rng, toPoints } from './world.js';
 import { AVERAGE, tileRect } from './textures.js';
 import { Facade, PAINT, opening } from './openings.js';
 import { FacadePlans } from './plans.js';
+import { BANDS } from './finish.js';
 
 // Usual colours of each kind of wall in the photos of the village
 export const WALLS = {
@@ -275,6 +276,8 @@ export class Houses {
             const band = detailed && v.e[i] !== 'p';
             F.wall(out[mat], foundation ? out[foundation.mat] : out[mat], low, s, foundation ? size[foundation.mat] : s, col,
                 band ? foundation ? even(rgb(foundation.color, shade)) : col : null, holes);
+            const y = W.height((p[0] + q[0]) / 2, (p[1] + q[1]) / 2);
+            for (const [m, c, from, to, y0, y1, d = 0] of BANDS[`${b.id}/${part}/${i}`] || []) F.band(out[m], from, Math.min(to, l), y + y0, y1 === null ? null : y + y1, d, size[m] || 4, rgb(c), holes);
             for (const h of holes) {
                 if (h.through) continue;          // the module that opened it draws the rest
                 if (h.y0 < g0 + 1.4) out.taken.push({ wall: p, x0: h.a, x1: h.b });

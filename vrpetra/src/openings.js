@@ -199,6 +199,32 @@ export class Facade {
         });
     }
 
+    // A band on the wall from a to b, between two heights, `d` metres thick, with the openings left free
+    band(M, a, b, y0, y1, d, scale, col, holes) {
+        const cuts = [a, b, ...holes.flatMap(h => [h.a, h.b]).filter(s => s > a && s < b)].sort((p, q) => p - q), o = 0.012 + d;
+        const face = (s, t, p, q, r, u) => M.quad(this.at(s, p, o), this.at(t, q, o), this.at(t, r, o), this.at(s, u, o), [s / scale, p / scale], [t / scale, q / scale], [t / scale, r / scale], [s / scale, u / scale], col);
+        const side = (...p) => M.quad(...p.map(k => this.at(...k)), [0, 0], [d / scale, 0], [d / scale, 1], [0, 1], col);
+        for (let i = 0; i + 1 < cuts.length; i++) {
+            const s = cuts[i], t = cuts[i + 1], m = (s + t) / 2;
+            if (t - s < 0.01) continue;
+            let y = y0;
+            const free = holes.filter(h => h.a < m && h.b > m).sort((g, h) => g.y0 - h.y0);
+            for (const h of [...free, null]) {
+                const e = Math.min(h ? h.y0 : Infinity, y1 ?? Infinity), p = e < Infinity ? e : this.top(s), q = e < Infinity ? e : this.top(t);
+                if (p - y > 0.01) {
+                    face(s, t, y, y, q, p);
+                    if (d > 0.015) {
+                        side([s, p, 0], [s, p, o], [t, q, o], [t, q, 0]);
+                        side([t, y, 0], [t, y, o], [s, y, o], [s, y, 0]);
+                        side([s, y, 0], [s, y, o], [s, p, o], [s, p, 0]);
+                        side([t, y, o], [t, y, 0], [t, q, 0], [t, q, o]);
+                    }
+                }
+                if (h) y = Math.max(y, h.y1);
+            }
+        }
+    }
+
     arc(h, draw, grow = 0) {
         const m = (h.a + h.b) / 2, w = (h.b - h.a) / 2 + grow, r = h.rise + grow, y = h.y1 - h.rise;
         for (let i = 0; i < ARC; i++) {
