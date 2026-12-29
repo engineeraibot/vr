@@ -1,11 +1,11 @@
 // Street furniture and plants: monument, palms, cafe tables, garden walls, name plates, lanterns.
 import * as THREE from 'three';
 import { Mesher, rgb } from './build.js';
-import { rails, rng, toPoints } from './world.js';
+import { rails, rng, setts, toPoints } from './world.js';
 import { signAtlas } from './textures.js';
 import { GARDENS } from './finish.js';
 import { COURT_TREES, onCourt } from './sports.js';
-import { STATION_LAMPS, nearStation } from './station_square.js';
+import { PLANES, STATION_LAMPS, nearStation } from './station_square.js';
 
 const STONE = rgb('#e6d2ab'), PALE = rgb('#efe0bf'), WOOD = rgb('#6b4a2e'), IRON = [0.03, 0.045, 0.04], GREEN = rgb('#2f5247'), CAST = rgb('#26352f');
 
@@ -23,6 +23,8 @@ export function buildProps(world, materials, tex) {
     const inSquare = ([x, z]) => Math.hypot(x, z) < 21 || Math.hypot(x - 41, z - 20.6) < 19 || (x < -112 && x > -160 && z < -50 && z > -118) || (x < -78 && x > -113 && z < -60 && z > -80);
     // where the station square has cypresses of its own
     const clear = ([x, z]) => Math.hypot(x - 367.5, z + 53) < 5 || Math.hypot(x - 328.5, z + 108.5) < 8;       // and the lane beside it
+    // the survey sees the crowns of the plane trees, not where their trunks stand
+    const plane = ([x, z, , h]) => h > 14 && x > 324 && x < 360 && z < -82 && z > -128;
     // four broad trees around the monument, trees and tall palms around the fountain, and the churchyard: olives in
     // front, cypresses on the north side, old pines along the south wall. Places and heights are from the laser survey.
     const broad = [[-8.4, -5.2, 5.2, 4.7], [3, -9.8, 5.2, 4.6], [-5.2, 8.2, 5.4, 4.8], [7.8, 6.2, 4.9, 4.7]];
@@ -35,11 +37,12 @@ export function buildProps(world, materials, tex) {
     const palms = [[34.6, 18.7, 11.4], [42.9, 16.3, 11.4], [37, 26.9, 11.2], [44.9, 24.9, 11.3]];
     for (const [x, z] of toPoints(D.palms)) if (!inSquare([x, z])) palms.push([x, z, 4 + r() * 4]);
     for (const [x, z] of [...palms, ...broad, ...olives, ...byChurch, ...COURT_TREES, ...cypress, ...pine]) world.addCircle(x, z, 0.35);
-    group.add(palmTrees(world, palms, materials), crowns(world, broad, '#6f9440', materials), crowns(world, olives, '#93a083', materials), crowns(world, byChurch, '#6f9440', materials), crowns(world, COURT_TREES, '#647f48', materials), pines(world, pine, materials));
+    for (const [x, z] of PLANES) world.addCircle(x, z, 0.6);
+    group.add(palmTrees(world, palms, materials), crowns(world, broad, '#6f9440', materials), crowns(world, olives, '#93a083', materials), crowns(world, byChurch, '#6f9440', materials), crowns(world, COURT_TREES, '#647f48', materials), pines(world, pine, materials), planeTrees(world, PLANES, materials));
     // the rest in blocks of 160 m, so that only the blocks in view are drawn
     const blocks = new Map();
     for (const t of trees) {
-        if (inSquare(t) || clear(t) || onCourt(...t)) continue;
+        if (inSquare(t) || clear(t) || plane(t) || onCourt(...t) || !offStreet(world, t)) continue;
         offRails(t);
         if (t[2] > 1.5) world.addCircle(t[0], t[1], 0.3);
         const key = Math.floor(t[0] / 160) + ',' + Math.floor(t[1] / 160);
@@ -213,6 +216,23 @@ function lantern(P, x, y, z, turn) {
 }
 
 // Trees and lamps stand beside the bed of the old railway, not on it
+// The survey gives the middle of a crown, which can hang over the street: the trunk stands in the green beside it, or on the
+// pavement where there is none. False where there is neither, because that was no tree.
+function offStreet(world, t) {
+    const road = (x, z) => { const g = world.ground(x, z); return g.street > -0.4 && g.paved < 0 || setts(x, z); };
+    if (!road(t[0], t[1])) return true;
+    const free = (x, z) => !road(x, z) && world.ground(x, z).built < -0.7, raised = (x, z) => world.pavement(x, z) - world.height(x, z) > 0.03;
+    for (const green of [true, false]) for (let r = 0.4; r < Math.max(4, t[2] + 1.5); r += 0.4) for (let k = 0; k < 24; k++) {
+        const x = t[0] + Math.cos(k * 0.2618) * r, z = t[1] + Math.sin(k * 0.2618) * r;
+        if (!free(x, z) || green && (raised(x, z) || world.ground(x, z).paved > -0.3)) continue;
+        // a little further, so that the whole trunk is clear of the edge
+        const u = t[0] + Math.cos(k * 0.2618) * (r + 0.5), v = t[1] + Math.sin(k * 0.2618) * (r + 0.5);
+        [t[0], t[1]] = free(u, v) ? [u, v] : [x, z];
+        return true;
+    }
+    return false;
+}
+
 function offRails(t) { while (rails(t[0], t[1])) { t[0] += 0.247; t[1] -= 0.171; } }
 
 // Cast posts with a fluted foot, 3.9 m high.
@@ -524,6 +544,80 @@ export function pines(world, list, materials) {
     const g = new THREE.Group();
     g.add(T.mesh(materials.plain), instances(C.geometry(), materials.leaves, ms, cs), instances(F.geometry(), materials.foliage, ms, cs));
     return g;
+}
+
+// The old plane trees beside the station: a thick pale trunk with flaking bark, forked a few metres up into limbs that climb
+// to the top and hang far out, and an airy crown. list: [x, z, height, radius of the crown, radius of the trunk, height of the fork]
+export function planeTrees(world, list, materials) {
+    const T = new Mesher(), C = new Mesher(), F = new Mesher(), r = rng('plane'), white = [1, 1, 1], up = new THREE.Vector3(0, 1, 0), P = (x, y, z) => new THREE.Vector3(x, y, z);
+    leafBall(C, F, r, 0, 1, 0.72, false, 0.4);
+    const ms = [], cs = [], base = new THREE.Color('#6d8c45');
+    const tuft = (p, s) => {
+        ms.push(new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromAxisAngle(up, r() * 6.28), P(s, s * 0.95, s)));
+        cs.push(base.clone().offsetHSL((r() - 0.5) * 0.04, (r() - 0.5) * 0.06, (r() - 0.5) * 0.08));
+    };
+    // a limb from a to b, with a bend; gives the place at t along it
+    const limb = (a, b, w0, w1, n = 5, wild = 0.16) => {
+        const d = P().subVectors(b, a), bend = P(r() - 0.5, 0.35 * r(), r() - 0.5).multiplyScalar(d.length() * wild * 2), sway = P(r() - 0.5, 0, r() - 0.5).multiplyScalar(d.length() * wild);
+        const p = t => a.clone().addScaledVector(d, t).addScaledVector(bend, Math.sin(t * Math.PI)).addScaledVector(sway, Math.sin(t * 2 * Math.PI)), w = t => w0 + (w1 - w0) * t;
+        const sides = w0 > 0.2 ? 11 : w0 > 0.08 ? 7 : 5, ring = Array.from({ length: n + 1 }, (_, i) => {
+            const m = p(i / n), e = p(Math.min(1, i / n + 0.05)).sub(p(Math.max(0, i / n - 0.05))).normalize(), u = P().crossVectors(e, Math.abs(e.x) < 0.9 ? P(1, 0, 0) : P(0, 0, 1)).normalize(), v = P().crossVectors(e, u);
+            return Array.from({ length: sides + 1 }, (_, k) => { const c = k / sides * 2 * Math.PI, q = u.clone().multiplyScalar(Math.cos(c)).addScaledVector(v, Math.sin(c)); return [m.clone().addScaledVector(q, w(i / n)).toArray(), q.toArray()]; });
+        }), l = d.length(), round = Math.max(1, Math.round(w0 * 5));
+        for (let i = 0; i < n; i++) for (let k = 0; k < sides; k++) {
+            const q = [ring[i][k], ring[i][k + 1], ring[i + 1][k + 1], ring[i + 1][k]], s = T.nor.length, uv = (a, b) => [a / sides * round, b / n * l / 2.2];
+            T.quad(...q.map(o => o[0]), uv(k, i), uv(k + 1, i), uv(k + 1, i + 1), uv(k, i + 1), white);
+            // round, not in facets
+            const order = T.nor.length - s === 12 ? [0, 1, 2, 3] : [0, 1, 2, 0, 2, 3];
+            order.forEach((o, j) => { for (let c = 0; c < 3; c++) T.nor[s + j * 3 + c] = q[o][1][c]; });
+        }
+        return p;
+    };
+    for (const [x, z, h, rad, w, fork] of list) {
+        const y = world.height(x, z), lean = r() * 6.28, split = P(x + Math.cos(lean) * 0.35, y + fork, z + Math.sin(lean) * 0.35);
+        limb(P(x, y - 0.3, z), P(x, y + 0.7, z), w * 1.45, w * 1.02, 2, 0);
+        limb(P(x, y + 0.6, z), split, w * 1.04, w * 0.8, 5, 0.03);
+        limb(split.clone().add(P(0, -0.02, 0)), split.clone().add(P(0, 0.35, 0)), w * 0.8, w * 0.3, 2, 0);
+        // one leader to the top, two or three great limbs beside it
+        const arms = [[0.12, 0.86, 0.7], [0.55, 0.7, 0.58], [0.62, 0.62, 0.52], [0.5, 0.78, 0.46]];
+        arms.forEach(([out, top, thick], i) => {
+            const a = lean + i * 1.75 + r() * 0.4, tip = P(x + Math.cos(a) * rad * out, y + h * top, z + Math.sin(a) * rad * out), at = limb(split.clone().add(P(0, -0.5, 0)), tip, w * thick, 0.09, 8, 0.1);
+            tuft(tip.clone().add(P(0, h * 0.05, 0)), rad * 0.3);
+            for (let k = 0; k < 6; k++) {
+                const t = 0.24 + 0.125 * k, from = at(t), b = a + (k % 2 ? 1 : -1) * (0.7 + r() * 1.1), reach = rad * (0.62 - 0.26 * t) * (0.75 + r() * 0.4);
+                const end = from.clone().add(P(Math.cos(b) * reach, h * (0.02 + 0.09 * r()) - (k < 2 ? 0.8 : 0), Math.sin(b) * reach)), off = Math.hypot(end.x - x, end.z - z) / rad;
+                if (off > 0.86) { end.x = x + (end.x - x) * 0.86 / off; end.z = z + (end.z - z) * 0.86 / off; }
+                const twig = limb(from, end, 0.05 + w * 0.2 * (1 - t), 0.025, 4, 0.2);
+                tuft(end, rad * (0.17 + 0.07 * r()));
+                tuft(twig(0.62).add(P(0, 0.5, 0)), rad * (0.13 + 0.05 * r()));
+            }
+        });
+    }
+    const g = new THREE.Group(), bark = new THREE.MeshLambertMaterial({ map: flakes(), vertexColors: true });
+    g.name = 'planes';
+    g.add(T.mesh(bark), instances(C.geometry(), materials.leaves, ms.map(m => m.clone().multiply(new THREE.Matrix4().makeScale(0.8, 0.8, 0.8))), cs), instances(F.geometry(), materials.foliage, ms, cs));
+    return g;
+}
+
+// Bark of a plane tree: pale grey with plates that have come off
+function flakes() {
+    const c = document.createElement('canvas'), S = c.width = c.height = 256, g = c.getContext('2d'), r = rng('bark');
+    g.fillStyle = '#a49d89';
+    g.fillRect(0, 0, S, S);
+    for (let i = 0; i < 230; i++) {
+        const x = r() * S, y = r() * S, w = 3 + r() * 9, h = w * (1.1 + r() * 1.5), t = r();
+        g.fillStyle = t < 0.45 ? '#cfcab6' : t < 0.65 ? '#bdb59c' : t < 0.88 ? '#857d6a' : '#746d5a';
+        for (const [dx, dy] of [[0, 0], [S, 0], [-S, 0], [0, S], [0, -S]]) {
+            g.beginPath();
+            for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283, q = 0.7 + 0.5 * Math.abs(Math.sin(k * 7.3 + i)); g.lineTo(x + dx + Math.cos(a) * w * q, y + dy + Math.sin(a) * h * q); }
+            g.fill();
+        }
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
 }
 
 // Dark cypresses and junipers that have grown wide: clumps of leaves around a trunk, almost to the ground.
