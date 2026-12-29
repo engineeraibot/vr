@@ -4,14 +4,18 @@ import * as THREE from 'three';
 import { Mesher, rgb } from './build.js';
 import { drape } from './ground.js';
 import { evenly } from './textures.js';
+import { crowns, palmTrees, shrubs } from './props.js';
 import { onBed, rng } from './world.js';
 
 const at = ([x, n]) => [x, -n];
 const along = onBed, TURN = Math.atan2(-0.82278, 0.56835);          // the promenade lies on the bed of the old railway
-const STATUE = at([344.8, 54.2]);
+const STATUE = at([347.4, 59.1]);
 const OCHRE = [[343.6, 65.8], [344, 79.5], [360.5, 82.5], [367.5, 72.5], [377, 59], [373, 52.5], [362, 58.5], [352, 65]];
 const LANE = [[340.8, 74.5], [343.4, 74.5], [344, 79.5], [347.5, 81.5], [336, 109], [329, 125], [322, 126.5], [331.2, 99.7]];
 const GREY = [[331.8, 60.6], [342.6, 65.2], [352, 65], [362, 58.5], [368, 50.5], [363, 47.5], [345, 38.5], [341.5, 38.5]];
+
+const KERB = [[328.6, 60.2], [331.2, 53.2], [333.6, 46.6], [336.1, 40], [338.6, 33.4]];                   // between the square and the street
+const FRONT = [...KERB, [342.4, 33.6], [341.5, 38.6], [332.6, 60.8]], STREET = [...KERB, [331.6, 31.4], [319.2, 57.6]];
 
 // Paving a little above the terrain, with its own colour
 export function lay(world, M, points, col, size = 1.6, turn = 0.31, lift = 0.025, [ox, oz] = [0, 0]) {
@@ -29,7 +33,8 @@ export function buildStationSquare(world, materials, tex, shade) {
     for (const { turn, p } of world.setts) lay(world, Q, p, rgb('#cfc4b2'), 1.6, turn + Math.PI / 2);
     for (const { kind, turn, from, p } of world.settLines) kind ? lay(world, R, p, rgb('#bdb6a8'), 1.6, turn, 0.035) : lay(world, Q2, p, rgb('#cdc4b4'), 1.6, turn, 0.035, from);
     if (world.data.buildings.some(b => b.k === 'station')) {
-        lay(world, B, OCHRE.map(at), ochre); lay(world, B, GREY.map(at), grey);
+        lay(world, B, OCHRE.map(at), ochre); lay(world, B, GREY.map(at), grey); lay(world, B, FRONT.map(at), grey, 1.6, 0.31, 0.06);
+        KERB.slice(1).forEach((q, i) => { const [a, b] = [at(KERB[i]), at(q)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(l), t = Math.atan2(a[1] - b[1], b[0] - a[0]); for (let k = 0; k < n; k++) { const x = a[0] + (b[0] - a[0]) * (k + 0.5) / n, z = a[1] + (b[1] - a[1]) * (k + 0.5) / n; F.box(x, world.height(x, z) - 0.2, z, l / n - 0.01, 0.275, 0.16, 1, rgb(k % 3 ? '#b9b2a4' : '#aca596'), t); } });
         // the promenade: pinkish brick, grey between the two lines of the rails of the old railway
         const turn = TURN, strip = (a, b, d, e, col, lift) => lay(world, col === steel ? R : B, [along(a, d), along(b, d), along(b, e), along(a, e)], col, 1.6, turn, lift);
         strip(3, 124, -1.75, 1.75, pink, 0.035); strip(3, 124, -0.47, 0.47, grey, 0.045);
@@ -46,6 +51,7 @@ export function buildStationSquare(world, materials, tex, shade) {
         for (let s = 14; s < 47; s += 2.2) { const [x, z] = along(s + 1.1, 8.95); S.box(x, world.height(x, z) - 0.4, z, 2.2, 1.25, 0.38, 4, rgb('#e2c9a0'), TURN); }
         { const [a, b] = [along(14, 8.95), along(47.2, 8.95)]; world.addLine(...a, ...b); }
         statue(world, F, D);
+        gardens(world, group, materials, shade, F, E);
         walk(world, group, E, tex, shade);
         pergola(world, F);
         sides(world, F, S);
@@ -55,7 +61,7 @@ export function buildStationSquare(world, materials, tex, shade) {
             G.prism(X, y + 1.2, Z, w * 0.75, w, h * 0.3, 10, 1.5, rgb('#37502d')); G.prism(X, y + 1.2 + h * 0.3, Z, w, w * 0.7, h * 0.35, 10, 1.5, rgb('#3e5a32'), 0.3, false); G.prism(X, y + 1.2 + h * 0.65, Z, w * 0.7, 0.05, h * 0.35 - 1.2, 10, 1.5, rgb('#3e5a32'), 0, false);
             F.prism(X, y - 0.2, Z, 0.26, 0.24, 1.6, 7, 1, rgb('#8b7863')); world.addCircle(X, Z, 0.5);
         }
-        for (const [x, n, r] of [[352.3, 60.8, 1.25], [356.2, 55.4, 1.2], [351.2, 46.7, 1.6], [337.6, 46.8, 1.5], [358.6, 50.4, 1.3]]) {
+        for (const [x, n, r] of [[352.3, 60.8, 1.25], [356.2, 55.4, 1.2], [350.6, 45.6, 1.6], [347.9, 41.6, 1.7]]) {
             const [X, Z] = at([x, n]), y = world.height(X, Z);
             G.add(new THREE.SphereGeometry(r, 16, 10).scale(1, 0.72, 1), new THREE.Matrix4().makeTranslation(X, y + 0.75 + r * 0.6, Z), rgb('#4a6334'), 1.5);
             F.prism(X, y - 0.1, Z, 0.1, 0.1, 1.0, 6, 1, rgb('#6d5a45')); world.addCircle(X, Z, r * 0.8);
@@ -64,6 +70,7 @@ export function buildStationSquare(world, materials, tex, shade) {
     if (!B.empty && world.data.buildings.some(b => b.k === 'station')) {          // the lane between the houses and the plane trees
         const A = new Mesher();
         lay(world, A, LANE.map(at), evenly('asphalt').multiplyScalar(0.3).toArray(), 4.5, 0, 0.035);
+        lay(world, A, STREET.map(at), evenly('asphalt').multiply(new THREE.Color(0.46, 0.45, 0.44)).toArray(), 4.5, 0, 0.03);
         group.add(A.mesh(shade(new THREE.MeshLambertMaterial({ map: tex.asphalt, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), false));
     }
     if (!E.empty) group.add(E.mesh(shade(new THREE.MeshLambertMaterial({ map: tex.soil, vertexColors: true, color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })), false));
@@ -191,6 +198,109 @@ function pergola(world, F) {
     for (const s of [-1, 1]) F.add(new THREE.BoxGeometry(1.95, 0.05, 0.55).rotateX(s * 0.42).translate(0, 0.06, s * 0.24), M, rgb('#6b4a33'));
 }
 
+// The bed between the square and the street: a bank of grey blocks leans against it from the pavement,
+// highest along the street and falling to a low kerb at the square. Heights and outline are from the laser survey of 2024,
+// the blocks, the plants, the benches and the lamps are after photos of December 2026.
+// s runs 20 m along the street from the north end, d towards the square: foot of the bank, its edge, the kerb.
+const BANK = { o: [334, -50.5], u: [0.38625, 0.92239], from: -1.7, to: 18.3, foot: -0.6, edge: 0.22, back: 2, hip: 0.8, high: 0.5, low: 0.12 };
+const onBank = (s, d) => [BANK.o[0] + BANK.u[0] * s + BANK.u[1] * d, BANK.o[1] + BANK.u[1] * s - BANK.u[0] * d];
+const BED = [[345.0, 37.0], [345.6, 41.8], [348.9, 46.4], [353.2, 48.2], [357.3, 46.2], [357.6, 43.2]];      // in front of the house
+const ROUND = [345.5, 54, 1.75];                                         // the small bed beside the sculpture
+export const STATION_LAMPS = [[331.9, 58.9], [342.8, 63.3], [343.9, 54.6], [335.9, 51.7], [345.4, 45.7], [341.9, 38.7]].map(at);
+export const nearStation = ([x, z]) => Math.hypot(x - 343, z + 52) < 15;
+
+function blocks() {
+    const c = document.createElement('canvas'), n = 512, r = rng('blocks');
+    c.width = c.height = n;
+    const g = c.getContext('2d'), h = n / 6, w = n / 2;
+    g.fillStyle = '#4d4c4b'; g.fillRect(0, 0, n, n);
+    for (let j = 0; j < 6; j++) for (let i = -1; i < 3; i++) {
+        const x = i * w + (j % 2) * w / 2, y = j * h, v = 150 + ((i + 2) % 2 * 17 + j * 29) % 23;
+        g.fillStyle = `rgb(${v},${v - 2},${v - 6})`; g.fillRect(x + 3, y + 5, w - 6, h - 8);
+        g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(x + 3, y + 5, w - 6, 7);
+        g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(x + 3, y + h - 14, w - 6, 11);
+    }
+    for (let i = 0; i < 9000; i++) { g.fillStyle = r() < 0.5 ? 'rgba(0,0,0,.10)' : 'rgba(255,255,255,.10)'; g.fillRect(r() * n, r() * n, 2, 2); }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+    return t;
+}
+
+function gardens(world, group, materials, shade, F, E) {
+    const M = new Mesher(), K = new Mesher(), { from, to, foot, edge, back, hip, high, low } = BANK, white = [0.86, 0.86, 0.86], earth = rgb('#8a7a58');
+    const p = (s, d, up) => { const [x, z] = onBank(s, d); return [x, world.height(x, z) + up, z]; };
+    const base = s => world.height(...onBank(s, foot)), crest = s => { const [x, z] = onBank(s, edge); return [x, base(s) + high, z]; };
+    const kerb = s => { const q = p(s, back, 0); return [q[0], Math.min(q[1] + low, base(s) + high), q[2]]; };
+    const T = (s, v) => [s / 0.8, v / 0.96], slope = Math.hypot(edge - foot, high);
+    const a = from + hip, b = to - hip, n = 18;
+    const face = (P, Q, R, S, tp, tq, tr, ts) => M.quad(P, Q, R, S, tp, tq, tr, ts, white);
+    for (let i = 0; i < n; i++) {
+        const s = a + (b - a) * i / n, e = a + (b - a) * (i + 1) / n;
+        face(p(s, foot, -0.05), p(e, foot, -0.05), crest(e), crest(s), T(s, 0), T(e, 0), T(e, slope), T(s, slope));
+        K.quad(crest(s), crest(e), kerb(e), kerb(s), [s / 3, 0], [e / 3, 0], [e / 3, 0.6], [s / 3, 0.6], earth);
+        const [x, z] = onBank((s + e) / 2, back + 0.05);
+        F.box(x, world.height(x, z) - 0.1, z, (b - a) / n + 0.02, low + 0.12, 0.12, 1, rgb('#b9b1a2'), Math.atan2(-BANK.u[1], BANK.u[0]));
+    }
+    // both ends lean in the same way, down to the kerb of the square
+    M.tri(p(from, foot, -0.05), p(a, foot, -0.05), crest(a), T(from, 0), T(a, 0), T(a, slope), white);
+    M.tri(p(b, foot, -0.05), p(to, foot, -0.05), crest(b), T(b, 0), T(to, 0), T(b, slope), white);
+    face(p(from, back, -0.05), p(from, foot, -0.05), crest(a), kerb(a), T(back, 0), T(foot, 0), T(edge, slope), T(back, 0.3));
+    face(p(to, foot, -0.05), p(to, back, -0.05), kerb(b), crest(b), T(foot, 0), T(back, 0), T(back, 0.3), T(edge, slope));
+    const corners = [[from, foot], [to, foot], [to, back], [from, back]].map(q => onBank(...q));
+    corners.forEach((q, i) => world.addLine(...q, ...corners[(i + 1) % 4]));
+    group.add(M.mesh(shade(new THREE.MeshLambertMaterial({ map: blocks(), vertexColors: true, side: THREE.DoubleSide }))));
+    group.add(K.mesh(shade(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }))));
+
+    // the bed in front of the house and the small one beside the sculpture, each with a kerb of stone
+    const [cx, cn, half] = ROUND, small = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [cx + (i * 0.93 - j * 0.36) * half, cn + (i * 0.36 + j * 0.93) * half]);
+    for (const [bed, all] of [[BED, false], [small, true]]) {
+        const pts = bed.map(at);
+        lay(world, E, pts, rgb('#8a9160'), 3.7, 0, 0.06);
+        pts.forEach((q, i) => {
+            if (!all && i === pts.length - 1) return;
+            const r = pts[(i + 1) % pts.length], l = Math.hypot(r[0] - q[0], r[1] - q[1]), k = Math.ceil(l / 1.2);
+            for (let j = 0; j < k; j++) { const t = (j + 0.5) / k, x = q[0] + (r[0] - q[0]) * t, z = q[1] + (r[1] - q[1]) * t; F.box(x, world.height(x, z) - 0.1, z, l / k + 0.02, 0.27, 0.14, 1, rgb(j % 2 ? '#c2b8a4' : '#b8ae9b'), Math.atan2(q[1] - r[1], r[0] - q[0])); }
+            world.addLine(...q, ...r);
+        });
+    }
+
+    // plants: on the bank everything stands on its earth
+    const raised = { height: (x, z) => { const dx = x - BANK.o[0], dz = z - BANK.o[1], d = dx * BANK.u[1] - dz * BANK.u[0]; return world.height(x, z) + 0.42 - 0.17 * Math.max(0, d); } };
+    const bank = l => l.map(([s, d, ...rest]) => [...onBank(s, d), ...rest]);
+    // a cut back tree at the end: a pale trunk that forks into two long limbs with a tuft of leaves on each
+    const [tx, tz] = onBank(-0.1, 0.75), ty = raised.height(tx, tz), bark = rgb('#a2917a'), q = (l, y) => [tx + BANK.u[0] * l, ty + y, tz + BANK.u[1] * l];
+    const limbs = [[[0, -0.2], [0.05, 0.7], [0, 1.35], 0.12, 0.1], [[0, 1.3], [-0.5, 1.75], [-0.75, 2.5], 0.07, 0.045], [[0, 1.3], [0.45, 1.7], [0.7, 2.5], 0.075, 0.05]];
+    for (const [a0, a1, a2, r0, r1] of limbs) F.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([a0, a1, a2].map(v => new THREE.Vector3(...q(...v)))), 8, (r0 + r1) / 2, 7), new THREE.Matrix4(), bark);
+    group.add(shrubs({ height: () => ty + 2.2 }, [[...q(-0.8, 0).filter((v, i) => i !== 1), 0.48]], materials), shrubs({ height: () => ty + 2.1 }, [[...q(0.85, 0).filter((v, i) => i !== 1), 0.8]], materials));
+    group.add(shrubs(raised, bank([[4.6, 0.85, 1.55], [6.2, 0.95, 1.5], [5.4, 1.1, 1.7], [8.0, 0.8, 1.15], [9.5, 0.9, 1.1], [10.7, 0.9, 0.75]]), materials));
+    group.add(shrubs(raised, bank([[0.7, 1, 0.22], [1.3, 0.7, 0.28], [2.0, 1.1, 0.3], [2.6, 0.6, 0.25], [12, 0.8, 0.3], [13.1, 1, 0.35], [14.2, 0.7, 0.28], [16.7, 0.9, 0.3]]), materials));
+    group.add(palmTrees(raised, bank([[15.7, 0.8, 5.0]]), materials), palmTrees(world, [[...at([351.5, 43]), 7.6]], materials));
+    world.addCircle(...at([351.5, 43]), 0.35);
+    const olives = [[332.6, 60.3, 1.7, 4.4], [340.3, 62.9, 1.8, 4.6]].map(([x, n, ...o]) => [...at([x, n]), ...o]);
+    group.add(crowns(world, olives, '#93a083', materials));
+    for (const [x, z] of olives) world.addCircle(x, z, 0.35);
+    // a sago palm among lavender
+    const [X, Z] = at([cx + 0.3, cn - 0.2]), Y = world.height(X, Z) + 0.3, green = rgb('#5f7f3a');
+    for (let i = 0; i < 22; i++) {
+        const t = i * 2.4, up = 0.35 + (i % 4) * 0.2, q = (l, y) => [X + Math.cos(t) * l, Y + y, Z + Math.sin(t) * l], w = [-Math.sin(t) * 0.09, 0, Math.cos(t) * 0.09];
+        const o = (v, k) => [v[0] + w[0] * k, v[1], v[2] + w[2] * k], A = q(0.05, 0), B2 = q(0.5, up), C = q(0.95, up * 0.75);
+        for (const [k, m] of [[1, -1], [-1, 1]]) { F.quad(o(A, k * 0.4), o(A, m * 0.4), o(B2, m), o(B2, k), [0, 0], [0, 0], [0, 0], [0, 0], green); F.quad(o(B2, k), o(B2, m), o(C, m * 0.2), o(C, k * 0.2), [0, 0], [0, 0], [0, 0], [0, 0], green); }
+    }
+    group.add(shrubs(world, [[-1.1, -0.9, 0.42], [-1.2, 0.4, 0.38], [-0.3, 1.1, 0.4], [1.1, 0.9, 0.36], [0.9, -1.1, 0.4], [-0.1, -1.2, 0.34]].map(([i, j, k]) => [...at([cx + i, cn + j]), k]), materials));
+
+    // benches of brown steel with a seat and a back of planks: along the bank and in front of the bed of the house
+    const face2 = Math.atan2(BANK.u[1], -BANK.u[0]), list = [[5, 2.75], [9.2, 2.75], [11.5, 2.75]].map(q => [...onBank(...q), face2]);
+    list.push([...at([347.0, 45.6]), -2.35], [...at([345.0, 42.9]), -1.75]);
+    for (const [x, z, t] of list) {
+        const y = world.height(x, z), c = Math.cos(t), s = Math.sin(t), rust = rgb('#7a3f2b'), wood = rgb('#a5643a');
+        const put = (l, o, up, w, h, d, col) => F.box(x + c * l + s * o, y + up, z - s * l + c * o, w, h, d, 1, col, t);
+        for (const o of [-0.12, 0.05, 0.22]) put(0, o, 0.42, 1.9, 0.045, 0.15, wood);
+        for (const up of [0.58, 0.76]) put(0, -0.27, up, 1.9, 0.14, 0.04, wood);
+        for (const l of [-0.72, 0.72]) { put(l, 0.03, 0, 0.07, 0.42, 0.42, rust); put(l, -0.31, 0.3, 0.07, 0.6, 0.05, rust); }
+        world.addLine(x - c * 0.95, z + s * 0.95, x + c * 0.95, z - s * 0.95);
+    }
+}
+
 // The tall dark woman with a crown of glass, on a base like a rock with a hollow, inside a ring of posts with a chain
 function statue(world, F, D) {
     const [x, z] = STATUE, y = world.height(x, z), bronze = rgb('#3d3b3c'), rock = rgb('#5a585a'), rust = rgb('#4a2a1e'), M = new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(x, y, z);
@@ -217,7 +327,7 @@ function statue(world, F, D) {
     }
     world.addCircle(x, z, 2.0);
     // posts and a chain that hangs between them
-    const ring = [[338.4, 53.4], [340.6, 56.2], [344.0, 57.5], [347.6, 57.0], [349.9, 54.6], [349.3, 51.6], [346.2, 50.2], [342.4, 50.6]].map(at);
+    const ring = [[343.6, 58.9], [344.6, 61.2], [347.0, 62.2], [349.4, 61.7], [350.6, 59.6], [350.0, 57.5], [347.8, 56.5], [345.0, 56.9]].map(at);
     ring.forEach((p, i) => {
         const q = ring[(i + 1) % ring.length], g = world.height(...p), h = world.height(...q);
         F.prism(p[0], g - 0.1, p[1], 0.055, 0.055, 1.0, 10, 1, rust);

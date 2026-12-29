@@ -5,6 +5,7 @@ import { rails, rng, toPoints } from './world.js';
 import { signAtlas } from './textures.js';
 import { GARDENS } from './finish.js';
 import { COURT_TREES, onCourt } from './sports.js';
+import { STATION_LAMPS, nearStation } from './station_square.js';
 
 const STONE = rgb('#e6d2ab'), PALE = rgb('#efe0bf'), WOOD = rgb('#6b4a2e'), IRON = [0.03, 0.045, 0.04], GREEN = rgb('#2f5247'), CAST = rgb('#26352f');
 
@@ -157,7 +158,7 @@ export function buildProps(world, materials, tex) {
     }
 
     // ---- lamp posts, wooden electricity poles and the lanterns on the walls
-    const posts = toPoints(world.data.posts);
+    const posts = toPoints(world.data.posts).filter(p => !nearStation(p)).concat(STATION_LAMPS.map(p => [...p]));      // those of the station square are after photos
     posts.forEach(offRails);
     for (const p of posts) {                         // the four of Es Brollador stand on the grass, in its corners
         const c = LAWN.corners(LAWN.half - 0.55).find(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1.5);

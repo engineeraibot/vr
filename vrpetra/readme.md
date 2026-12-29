@@ -211,7 +211,7 @@ python railbed.py          (adds the measured ground of the old railway bed and 
 - `src/corners.js` houses that need more than doors and windows: the porch and gallery of Ca na Mulineta, the top floor of the yellow house opposite Es Casino
 - `src/pots.js` plants in pots along Carrer des Sol and Carrer del Sol
 - `src/sports.js` the sports ground Na Capitana: pitches, tennis and padel courts, pool, mini field, hall, changing rooms, playground and bar, from the survey and the aerial photos; the playground and the front of the bar follow photos, the other doors, windows and the cladding are a guess
-- `src/station_square.js` the square of the old station with its sculpture, the exercise park, the bed of the old railway to the end of the village with its retaining walls and the four ramps up to the street (heights from the PNOA-LiDAR survey of 2024), and the setts of the paved streets
+- `src/station_square.js` the square of the old station with its sculpture, the bank of blocks and the beds, the exercise park, the bed of the old railway to the end of the village with its retaining walls and the four ramps up to the street (heights from the PNOA-LiDAR survey of 2024), and the setts of the paved streets
 - `src/villa.js` the house with the tower opposite the theatre
 - `src/about.js`, `data/about.json` the page about Petra itself, the first tab of the traditions, in four languages, with the source of every section
 - `src/routes.js`, `data/routes.json` walks and rides from Petra on the aerial photo, with a GPX file for each; `tools/routes.py` finds the lines on the paths of OpenStreetMap
