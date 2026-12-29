@@ -92,6 +92,7 @@ export class World {
         this.mask = pixels(img);
 
         this.setts = paveSetts(data.setts || []);
+        this.settLines = (data.settLines || []).map(([kind, turn, x, n, ...p]) => ({ kind, turn: turn / 1000, from: [x / 100, -n / 100], p: toPoints(p) }));
         this.streets = data.streets.map(s => ({ pts: toPoints(s.p), name: s.n || '', kind: s.k }));
         this.grid = new Map();
         this.decks = [];               // heights feet can stand on: (x, z) => y, or -Infinity where there is nothing
