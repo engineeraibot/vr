@@ -188,12 +188,10 @@ class App {
         $('sens').onchange = e => this.motion.setSensitivity(parseFloat(e.target.value));
         const words = () => {
             $('credits').textContent = t(this.world.data.attribution);
-            $('places').innerHTML = PLACES.map((p, i) => `<button data-i="${i}"><kbd>${i + 1}</kbd> ${t(p.name)}</button>`).join('');
             this.street = null;                                    // the name of a room may change too
         };
         words();
         onLanguage(words);
-        $('places').onclick = e => { const b = e.target.closest('button'); if (b) { this.goTo(+b.dataset.i); this.lock(); } };
         const small = $('minimap');
         small.onclick = e => {
             if (!this.bigMap) { this.toggleMap(true); return; }
@@ -473,7 +471,7 @@ class App {
         }
         this.motion.update(now, dt);
         this.input.holdWalks = vr || !this.isTouch;
-        const inp = this.input.poll(dt, xr ? this.renderer.xr.getSession() : null);
+        const inp = this.input.poll(dt, xr ? this.renderer.xr.getSession() : null, vr);
         if (this.started && !vr) this.survey.update(dt, inp);
         if (this.started) this.step(inp, dt, vr);
         this.placeCamera(dt, vr, phone);

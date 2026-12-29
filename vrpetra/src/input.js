@@ -126,7 +126,8 @@ export class Input {
         this.select.down = false;
     }
 
-    poll(dt, session) {
+    // On the screen the joysticks walk, so real steps only count with the headset on
+    poll(dt, session, stepping) {
         const now = performance.now() / 1000, k = c => (this.keys.has(c) ? 1 : 0);
         const s = {
             f: Math.max(k('KeyW'), k('ArrowUp')) - Math.max(k('KeyS'), k('ArrowDown')),
@@ -178,7 +179,7 @@ export class Input {
         this.prev.next = next;
         if (this.taps === 2) this.taps = 0;
 
-        const amount = this.motion.amount;
+        const amount = stepping ? this.motion.amount : 0;
         if (amount > 0) {
             s.f = Math.max(s.f, Math.min(1, amount));
             s.run = Math.max(s.run, Math.min(1, Math.max(0, (amount - 1) / 0.6)));
