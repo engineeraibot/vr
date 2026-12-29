@@ -28,6 +28,7 @@ import { buildVilla, openVilla } from './villa.js';
 import { buildStationSquare } from './station_square.js';
 import { buildRailway } from './railway.js';
 import { buildSchool } from './school.js';
+import { buildSports } from './sports.js';
 import { buildSerra } from './serra.js';
 import { buildFronts } from './fronts.js';
 import { buildProps } from './props.js';
@@ -104,8 +105,9 @@ class App {
         church.add(this.rooms[0]);
         convent.add(this.rooms[1]);
         this.scene.add(...this.rooms.slice(2).flatMap(g => [g, g.userData.far]));
+        const sports = buildSports(world, this.materials, tex, m => shaded(m, open, world));        // before the ground, which stays out of its hall
         this.scene.add(buildGround(world, tex, aerial, m => shaded(m, open, world)), this.houses.group, church, convent, buildOffices(world, this.materials), buildTownhall(world, this.materials), buildHotel(world, this.materials), buildBarStop(world, this.materials), buildLandmarks(world, this.materials), buildCasino(world, this.materials), buildCorners(world, this.materials), buildVilla(world, this.materials), buildStationSquare(world, this.materials, tex, m => shaded(m, open, world)), buildSerra(world, this.materials), buildRailway(world, this.materials),
-            buildSchool(world, this.materials), buildSchoolyards(world, this.materials), buildEnclosures(world, this.materials), buildFronts(world, this.houses, this.materials), buildProps(world, this.materials, tex), buildPots(world, this.materials));
+            sports, buildSchool(world, this.materials), buildSchoolyards(world, this.materials), buildEnclosures(world, this.materials), buildFronts(world, this.houses, this.materials), buildProps(world, this.materials, tex), buildPots(world, this.materials));
 
         const plain = this.scene.children.slice();
         this.bonany = buildBonany(world, this.materials);
