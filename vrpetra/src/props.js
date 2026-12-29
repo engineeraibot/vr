@@ -1,7 +1,7 @@
 // Street furniture and plants: monument, palms, cafe tables, garden walls, name plates, lanterns.
 import * as THREE from 'three';
 import { Mesher, rgb } from './build.js';
-import { rng, toPoints } from './world.js';
+import { rails, rng, toPoints } from './world.js';
 import { signAtlas } from './textures.js';
 import { GARDENS } from './finish.js';
 
@@ -38,6 +38,7 @@ export function buildProps(world, materials, tex) {
     const blocks = new Map();
     for (const t of trees) {
         if (inSquare(t) || clear(t)) continue;
+        offRails(t);
         if (t[2] > 1.5) world.addCircle(t[0], t[1], 0.3);
         const key = Math.floor(t[0] / 160) + ',' + Math.floor(t[1] / 160);
         if (!blocks.has(key)) blocks.set(key, []);
@@ -156,6 +157,7 @@ export function buildProps(world, materials, tex) {
 
     // ---- lamp posts, wooden electricity poles and the lanterns on the walls
     const posts = toPoints(world.data.posts);
+    posts.forEach(offRails);
     for (const [x, z] of posts) world.addCircle(x, z, 0.12);
     group.add(lampPosts(world, posts, r, materials));
     for (const [x, z] of toPoints(world.data.poles || [])) {
@@ -203,6 +205,9 @@ function lantern(P, x, y, z, turn) {
     P.prism(x, y + 0.47, z, 0.25, 0.07, 0.16, 4, 1, GREEN, turn);
     P.prism(x, y + 0.63, z, 0.07, 0.02, 0.1, 6, 1, GREEN);
 }
+
+// Trees and lamps stand beside the bed of the old railway, not on it
+function offRails(t) { while (rails(t[0], t[1])) { t[0] += 0.247; t[1] -= 0.171; } }
 
 // Cast posts with a fluted foot, 3.9 m high.
 function lampPosts(world, list, r, materials) {
