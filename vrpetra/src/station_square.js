@@ -77,13 +77,15 @@ export function buildStationSquare(world, materials, tex, shade) {
 
 // The bed of the old railway goes on from the station to the last houses of the village: metres along it, its middle and half
 // its width. Its heights, and those of the ramps up to the streets, are in `bed` of petra.json (tools/railbed.py).
-const CURVE = [[123.9, 0, 1.75], [240, 0.1, 1.75], [252, 0.2, 1.65], [262, 0, 1.5], [272, -0.1, 1.35], [285, -0.2, 1.15], [318, -0.1, 1.05], [328, -0.6, 1.15], [338, -1.8, 1.1], [346, -2, 1.1]];
+const CURVE = [[123.9, 0, 1.75], [240, 0.1, 1.75], [252, 0.2, 1.65], [262, 0, 1.5], [272, -0.1, 1.35], [285, -0.2, 1.15], [318, -0.1, 1.05], [326, -0.3, 1.05]];
 // Paving of the ramps and of the places where they start: beside Carrer de la Pagesia, beside Carrer dels Fideus, and the one
-// halfway to Camí de Son Fogó. The fourth is the end of the path itself.
+// halfway to Camí de Son Fogó. Right beside the camí the bricks and rails end at a small paved place, and the last ramp climbs
+// between the retaining wall and a low kerb.
 const RAMPS = [
     [[150, -1.7], [170, -1.7], [166, -4.45], [155, -4.45]], [[155, -5.1], [155, -4.45], [165.1, -4.45], [165.1, -5.1]],
     [[195.5, -1.7], [199, -1.7], [203.2, -3.62], [203.2, -5.05], [200, -5.05]], [[203.2, -5.05], [203.2, -3.62], [224.3, -3.62], [224.3, -5.05]],
     [[254, -1.6], [260.5, -1.45], [260.5, -4.1], [254, -4.25]], [[260.5, -4.1], [260.5, -1.9], [276.1, -1.88], [276.1, -3.88]],
+    [[321, -3.3], [321, 2.7], [327.8, 2.7], [327.8, -3.2]], [[327.8, -3.2], [327.8, -0.8], [342, -0.8], [342, -2.95]],
 ];
 // Walls: places on the bed and the height of the top above it, from the survey of 2024
 const WALLS = [
@@ -92,6 +94,7 @@ const WALLS = [
     [[214, -5.15, 1.6], [221, -5.15, 1.65]],
     [[260, -1.75, 0.3], [262, -1.75, 0.72], [264, -1.75, 1.05], [266, -1.75, 1.3], [268, -1.75, 1.6], [270, -1.75, 1.95], [276.2, -1.75, 1.93], [276.2, -3.99, 1.93], [287, -3.87, 1.83], [290, -3.85, 1.75], [294, -3.8, 1.66], [302, -3.67, 1.59], [306, -3.61, 1.55], [310, -3.55, 1.49], [314, -3.49, 1.4], [322, -3.36, 1.31], [326, -3.28, 1.26], [330, -3.2, 1.2], [334, -3.15, 1.06], [337.5, -3.1, 0.92]],
     [[285, 5.4, 1.45], [333, 5.4, 1.45]],
+    [[268, 2.75, 0.4], [327.8, 2.75, 0.42], [327.8, -0.8, 0.42], [330, -0.8, 0.52], [334, -0.8, 0.8], [338, -0.8, 0.98], [342, -0.8, 0.94]],
 ];
 // A wall 28 cm thick from p to q whose top rises from `y0` to `y1`
 function slab(M, p, q, low, y0, y1) {
@@ -113,11 +116,11 @@ function railbed(world, B, R, E, S, pink, grey, steel) {
         const [a, m, v] = CURVE[i], [b, n, w] = CURVE[i + 1];
         strip(B, a, b, m - v, m + v, pink, 1.6, 0.035, n - w, n + w); strip(B, a, b, m - 0.47, m + 0.47, grey, 1.6, 0.045, n - 0.47, n + 0.47);
         for (const d of [-0.5, 0.5]) strip(R, a, b, m + d - 0.04, m + d + 0.04, steel, 1.6, 0.055, n + d - 0.04, n + d + 0.04);
-        strip(E, a, b, m + v, a < 326 ? 5.2 : 3.5, green, 3.7, 0.02, n + w, b < 328 ? 5.2 : 3.5);
+        strip(E, a, b, m + v, 5.2, green, 3.7, 0.02, n + w, 5.2);
     }
     const south = s => value(s, 1) - value(s, 2);
-    for (const [a, b, d, e] of [[124, 150, -5, -5], [170, 195.5, -5, -5], [224.6, 240, -4.8, -4.4], [240, 254, -4.4, -4.1], [276.4, 285, -3.8, -3.7], [285, 318, -3.7, -3.3], [318, 325, -3.3, -3.1]]) strip(E, a, b, d, south(a), dry, 3.7, 0.02, e, south(b));
-    for (const p of [[[199.4, -1.75], [224.3, -1.75], [224.3, -3.36], [203.5, -3.36]], [[195.5, -5], [199.8, -5], [195.5, -1.85]], [[325, -3.1], [337, -2.95], [337, -2.8], [325, -1.55]]]) lay(world, E, p.map(q => along(...q)), dry, 3.7, TURN, 0.02);
+    for (const [a, b, d, e] of [[124, 150, -5, -5], [170, 195.5, -5, -5], [224.6, 240, -4.8, -4.4], [240, 254, -4.4, -4.1], [276.4, 285, -3.8, -3.7], [285, 318, -3.7, -3.3], [318, 321, -3.3, -3.2]]) strip(E, a, b, d, south(a), dry, 3.7, 0.02, e, south(b));
+    for (const p of [[[199.4, -1.75], [224.3, -1.75], [224.3, -3.36], [203.5, -3.36]], [[195.5, -5], [199.8, -5], [195.5, -1.85]], [[327.8, -0.7], [342, -0.7], [342, 3.5], [327.8, 3.5]]]) lay(world, E, p.map(q => along(...q)), dry, 3.7, TURN, 0.02);
     for (const p of RAMPS) lay(world, B, p.map(q => along(...q)), rgb('#c9c4ba'), 1.6, TURN, 0.03);
     const zero = world.height(...along(240, 0));
     for (const line of WALLS) for (let i = 0; i + 1 < line.length; i++) {
