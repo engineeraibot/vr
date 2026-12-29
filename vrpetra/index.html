@@ -44,9 +44,8 @@
         #street { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); max-width: 46vw; padding: 7px 18px; border-radius: 6px; background: #f6f0de; border: 3px double var(--green); font: 600 18px/1.3 Georgia, serif; text-align: center; }
         #minimap { position: absolute; right: 14px; top: 14px; width: 190px; height: 190px; border-radius: 12px; border: 3px solid var(--paper); box-shadow: 0 4px 18px rgba(40,25,10,0.35); cursor: pointer; }
         #minimap.big { width: min(92vh, 92vw); height: min(92vh, 92vw); left: 50%; top: 50%; right: auto; transform: translate(-50%, -50%); z-index: 5; cursor: crosshair; }
-        #places { position: absolute; left: 14px; top: 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
-        #places button, #tools button { background: rgba(251,243,224,0.88); }
-        #places button:hover, #tools button:hover { background: #fff; }
+        #tools button { background: rgba(251,243,224,0.88); }
+        #tools button:hover { background: #fff; }
         #tools { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 6px; }
         #tools button { white-space: nowrap; }
         #tools button.on { background: var(--green); color: #fff; }
@@ -54,7 +53,7 @@
         #toast { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); padding: 6px 16px; border-radius: 20px; background: rgba(51,38,26,0.85); color: #fff; opacity: 0; transition: opacity 0.25s; pointer-events: none; }
         #toast.on { opacity: 1; }
         body.vr #hud, body.editing #cross, body.editing #tools { display: none; }
-        body.touch #places, body.touch #b-edit, body.touch #tools kbd { display: none; }
+        body.touch #b-edit, body.touch #tools kbd { display: none; }
 
         .stick { position: absolute; bottom: 18px; width: 128px; height: 128px; border-radius: 50%; background: rgba(251,243,224,0.3); border: 2px solid rgba(251,243,224,0.75); box-shadow: 0 0 10px rgba(40,25,10,0.3); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
         .stick span { position: absolute; inset: 32px; display: grid; place-items: center; border-radius: 50%; background: rgba(251,243,224,0.88); font-size: 13px; font-weight: 600; pointer-events: none; }
@@ -212,7 +211,6 @@
 <body>
 
 <div id="hud" hidden>
-    <div id="places"></div>
     <div id="street"></div>
     <canvas id="minimap" title="Click to open the map" data-ta="title"></canvas>
     <button id="m-wide" hidden></button>
