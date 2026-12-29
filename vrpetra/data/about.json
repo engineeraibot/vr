@@ -1,17 +1,5 @@
 {
  "words": {
-  "open": {
-   "en": "About Petra",
-   "de": "Über Petra",
-   "es": "Sobre Petra",
-   "ca": "Sobre Petra"
-  },
-  "close": {
-   "en": "Close",
-   "de": "Schließen",
-   "es": "Cerrar",
-   "ca": "Tanca"
-  },
   "routes": {
    "en": "Routes from Petra",
    "de": "Ausflüge ab Petra",

@@ -21,7 +21,6 @@ import { Crossing } from './crossing.js';
 import { Shops } from './shops.js';
 import { buildBonanyInside } from './bonany_inside.js';
 import { buildLandmarks } from './landmarks.js';
-import { About } from './about.js';
 import { Routes } from './routes.js';
 import { buildCasino } from './casino.js';
 import { buildCorners, openCorners } from './corners.js';
@@ -148,7 +147,6 @@ class App {
         this.cinema = new Cinema(this, this.rooms.find(g => g.userData.screen).userData.screen, './data/');
         this.tours = new Tours(this, './data/');
         this.festivals = new Festivals(this, './data/');
-        this.about = new About(this, './data/');
         this.setupUI();
         if (!this.fromHash()) this.goTo(0);
         this.onResize();
@@ -261,7 +259,6 @@ class App {
     }
 
     key(code) {
-        if (this.about.key(code)) return;
         if (this.started && (this.festivals.key(code) || this.tours.key(code))) return;
         if (code === 'Escape') {
             if (this.bigMap && this.routes.on) this.routes.show(false);
@@ -295,7 +292,7 @@ class App {
     }
 
     lock() {
-        if (this.isTouch || this.editor.active || this.survey.active || this.tours.open || this.festivals.open || this.about.open || this.inVR) return;
+        if (this.isTouch || this.editor.active || this.survey.active || this.tours.open || this.festivals.open || this.inVR) return;
         const p = this.renderer.domElement.requestPointerLock?.();
         if (p?.catch) p.catch(() => {});
     }
