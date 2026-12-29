@@ -4,11 +4,10 @@ import * as THREE from 'three';
 import { Mesher, rgb } from './build.js';
 import { drape } from './ground.js';
 import { evenly } from './textures.js';
-import { rng } from './world.js';
+import { onBed, rng } from './world.js';
 
 const at = ([x, n]) => [x, -n];
-const P0 = [324.78, 137.09], DIR = [0.5833, -0.8123], OUT = [0.8123, 0.5833];             // the promenade: a point, its direction, towards the park
-const along = (s, d) => at([P0[0] + DIR[0] * s + OUT[0] * d, P0[1] + DIR[1] * s + OUT[1] * d]);
+const along = onBed, TURN = Math.atan2(-0.82278, 0.56835);          // the promenade lies on the bed of the old railway
 const STATUE = at([344.8, 54.2]);
 const OCHRE = [[343.6, 65.8], [344, 79.5], [360.5, 82.5], [367.5, 72.5], [377, 59], [373, 52.5], [362, 58.5], [352, 65]];
 const LANE = [[340.8, 74.5], [343.4, 74.5], [344, 79.5], [347.5, 81.5], [336, 109], [329, 125], [322, 126.5], [331.2, 99.7]];
@@ -32,7 +31,7 @@ export function buildStationSquare(world, materials, tex, shade) {
     if (world.data.buildings.some(b => b.k === 'station')) {
         lay(world, B, OCHRE.map(at), ochre); lay(world, B, GREY.map(at), grey);
         // the promenade: pinkish brick, grey between the two lines of the rails of the old railway
-        const turn = Math.atan2(DIR[1], DIR[0]), strip = (a, b, d, e, col, lift) => lay(world, col === steel ? R : B, [along(a, d), along(b, d), along(b, e), along(a, e)], col, 1.6, turn, lift);
+        const turn = TURN, strip = (a, b, d, e, col, lift) => lay(world, col === steel ? R : B, [along(a, d), along(b, d), along(b, e), along(a, e)], col, 1.6, turn, lift);
         strip(3, 124, -1.75, 1.75, pink, 0.035); strip(3, 124, -0.47, 0.47, grey, 0.045);
         for (const d of [-0.5, 0.5]) strip(3, 124, d - 0.04, d + 0.04, steel, 0.055);
         strip(36, 66, -5.3, -2.9, ochre, 0.03);
@@ -44,7 +43,7 @@ export function buildStationSquare(world, materials, tex, shade) {
         for (const [a, b, d, e] of [[20, 57, 3.25, 3.4], [20, 57, 8.1, 8.25], [19.85, 20, 3.25, 8.25], [57, 57.15, 3.25, 8.25]]) strip(a, b, d, e, rgb('#c9c6be'), 0.07);
         gym(world, F);
         // low wall of sandstone behind it
-        for (let s = 14; s < 47; s += 2.2) { const [x, z] = along(s + 1.1, 8.95); S.box(x, world.height(x, z) - 0.4, z, 2.2, 1.25, 0.38, 4, rgb('#e2c9a0'), Math.atan2(DIR[1], DIR[0])); }
+        for (let s = 14; s < 47; s += 2.2) { const [x, z] = along(s + 1.1, 8.95); S.box(x, world.height(x, z) - 0.4, z, 2.2, 1.25, 0.38, 4, rgb('#e2c9a0'), TURN); }
         { const [a, b] = [along(14, 8.95), along(47.2, 8.95)]; world.addLine(...a, ...b); }
         statue(world, F, D);
         walk(world, group, E, tex, shade);
@@ -76,27 +75,58 @@ export function buildStationSquare(world, materials, tex, shade) {
     return group;
 }
 
-// The bed of the old railway goes on from the station to the last houses of the village, in a slight curve read from the
-// aerial photo: metres from the corner beside Bar Stop to the side of a straight line, and half its width
-const CURVE = [[123.9, 2.25, 1.75], [150, 2.2, 1.75], [190, 2.4, 1.75], [212, 2.4, 1.75], [230, 2.0, 1.75], [250, 1.6, 1.6], [270, 1.1, 1.4], [290, 0.7, 1.2], [320, -0.2, 1.05], [337, -0.6, 1.0], [346, -1.1, 1.0]];
+// The bed of the old railway goes on from the station to the last houses of the village: metres along it, its middle and half
+// its width. Its heights, and those of the ramps up to the streets, are in `bed` of petra.json (tools/railbed.py).
+const CURVE = [[123.9, 0, 1.75], [240, 0.1, 1.75], [252, 0.2, 1.65], [262, 0, 1.5], [272, -0.1, 1.35], [285, -0.2, 1.15], [318, -0.1, 1.05], [328, -0.6, 1.15], [338, -1.8, 1.1], [346, -2, 1.1]];
+// Paving of the ramps and of the places where they start: beside Carrer de la Pagesia, beside Carrer dels Fideus, and the one
+// halfway to Camí de Son Fogó. The fourth is the end of the path itself.
+const RAMPS = [
+    [[150, -1.7], [170, -1.7], [166, -4.45], [155, -4.45]], [[155, -5.1], [155, -4.45], [165.1, -4.45], [165.1, -5.1]],
+    [[195.5, -1.7], [199, -1.7], [203.2, -3.62], [203.2, -5.05], [200, -5.05]], [[203.2, -5.05], [203.2, -3.62], [224.3, -3.62], [224.3, -5.05]],
+    [[254, -1.6], [260.5, -1.45], [260.5, -4.1], [254, -4.25]], [[260.5, -4.1], [260.5, -1.9], [276.1, -1.88], [276.1, -3.88]],
+];
+// Walls: places on the bed and the height of the top above it, from the survey of 2024
+const WALLS = [
+    [[202, -3.5, 0.12], [206, -3.5, 0.5], [210, -3.5, 0.82], [214, -3.5, 1.05], [218, -3.5, 1.38], [222, -3.5, 1.66], [224.4, -3.5, 1.66], [224.4, -4.95, 1.66], [233, -4.75, 1.52], [236, -4.7, 1.62], [240, -4.6, 2.0], [246, -4.47, 2.15], [256, -4.3, 2.06], [264, -4.17, 2.03], [268, -4.12, 1.9], [271, -4.07, 1.76]],
+    [[160.2, -4.5, 0.35], [162, -4.5, 0.55], [164, -4.5, 0.7], [165.2, -4.5, 0.7], [165.2, -5.2, 0.7]],
+    [[214, -5.15, 1.6], [221, -5.15, 1.65]],
+    [[260, -1.75, 0.3], [262, -1.75, 0.72], [264, -1.75, 1.05], [266, -1.75, 1.3], [268, -1.75, 1.6], [270, -1.75, 1.95], [276.2, -1.75, 1.93], [276.2, -3.99, 1.93], [287, -3.87, 1.83], [290, -3.85, 1.75], [294, -3.8, 1.66], [302, -3.67, 1.59], [306, -3.61, 1.55], [310, -3.55, 1.49], [314, -3.49, 1.4], [322, -3.36, 1.31], [326, -3.28, 1.26], [330, -3.2, 1.2], [334, -3.15, 1.06], [337.5, -3.1, 0.92]],
+    [[285, 5.4, 1.45], [333, 5.4, 1.45]],
+];
+// A wall 28 cm thick from p to q whose top rises from `y0` to `y1`
+function slab(M, p, q, low, y0, y1) {
+    const l = Math.hypot(q[0] - p[0], q[1] - p[1]), u = [(q[0] - p[0]) / l, (q[1] - p[1]) / l], w = 0.14, col = rgb('#d8c6a6');
+    const at = (e, s, y) => { const c = e ? q : p, o = e ? 0.02 : -0.02; return [c[0] + u[0] * o - u[1] * w * s, y, c[1] + u[1] * o + u[0] * w * s]; };
+    for (const s of [1, -1]) {
+        const [a, b] = s > 0 ? [0, 1] : [1, 0], top = e => (e ? y1 : y0), t = e => (e ? l / 4 : 0);
+        M.quad(at(a, s, low), at(b, s, low), at(b, s, top(b)), at(a, s, top(a)), [t(a), low / 4], [t(b), low / 4], [t(b), top(b) / 4], [t(a), top(a) / 4], col);
+        M.quad(at(b, s, low), at(b, -s, low), at(b, -s, top(b)), at(b, s, top(b)), [0, low / 4], [0.07, low / 4], [0.07, top(b) / 4], [0, top(b) / 4], col);
+    }
+    M.quad(at(0, 1, y0), at(1, 1, y1), at(1, -1, y1), at(0, -1, y0), [0, 0], [l / 4, 0], [l / 4, 0.07], [0, 0.07], col);
+}
+
 function railbed(world, B, R, E, S, pink, grey, steel) {
-    const u = [0.56835, -0.82278], p = (s, d) => at([P0[0] + u[0] * s - u[1] * d, P0[1] + u[1] * s + u[0] * d]), turn = Math.atan2(u[1], u[0]);
     const value = (s, k) => { const i = Math.max(0, CURVE.findIndex(c => c[0] >= s) - 1), [a, b] = [CURVE[i], CURVE[i + 1]]; return a[k] + (b[k] - a[k]) * (s - a[0]) / (b[0] - a[0]); };
-    const side = s => value(s, 1), half = s => value(s, 2);
-    const strip = (M, a, b, d, e, col, size, lift, D = d, E = e) => lay(world, M, [p(a, side(a) + d), p(b, side(b) + D), p(b, side(b) + E), p(a, side(a) + e)], col, size, turn, lift);
+    const strip = (M, a, b, d, e, col, size, lift, D = d, E = e) => lay(world, M, [along(a, d), along(b, D), along(b, E), along(a, e)], col, size, TURN, lift);
+    const green = rgb('#8d8b62'), dry = rgb('#8f9468');
     for (let i = 0; i + 1 < CURVE.length; i++) {
-        const [a, , v] = CURVE[i], [b, , w] = CURVE[i + 1];
-        strip(B, a, b, -v, v, pink, 1.6, 0.035, -w, w); strip(B, a, b, -0.47, 0.47, grey, 1.6, 0.045);
-        for (const d of [-0.5, 0.5]) strip(R, a, b, d - 0.04, d + 0.04, steel, 1.6, 0.055);
-        strip(E, a, b, v, b > 260 ? 4.6 : 6, rgb('#8d8b62'), 3.7, 0.02, w);
+        const [a, m, v] = CURVE[i], [b, n, w] = CURVE[i + 1];
+        strip(B, a, b, m - v, m + v, pink, 1.6, 0.035, n - w, n + w); strip(B, a, b, m - 0.47, m + 0.47, grey, 1.6, 0.045, n - 0.47, n + 0.47);
+        for (const d of [-0.5, 0.5]) strip(R, a, b, m + d - 0.04, m + d + 0.04, steel, 1.6, 0.055, n + d - 0.04, n + d + 0.04);
+        strip(E, a, b, m + v, a < 326 ? 5.2 : 3.5, green, 3.7, 0.02, n + w, b < 328 ? 5.2 : 3.5);
     }
-    for (const [a, b] of [[124, 150], [150, 153], [166, 190], [190, 211], [225, 250], [250, 268]]) strip(E, a, b, -3.6, -half(a), rgb('#8f9468'), 3.7, 0.02, -3.6, -half(b));
-    // the low wall towards the street that runs lower beside it
-    for (const [a, c, b, e] of [[250, -2.9, 267, -2.6], [277, -1.0, 337, -1.8]]) {
-        const n = Math.round((b - a) / 2.2);
-        for (let i = 0; i < n; i++) { const k = (i + 0.5) / n, [x, z] = p(a + (b - a) * k, c + (e - c) * k); S.box(x, world.height(x, z) - 0.5, z, (b - a) / n + 0.02, 1.15, 0.28, 4, rgb('#d8c6a6'), turn); }
-        world.addLine(...p(a, c), ...p(b, e));
+    const south = s => value(s, 1) - value(s, 2);
+    for (const [a, b, d, e] of [[124, 150, -5, -5], [170, 195.5, -5, -5], [224.6, 240, -4.8, -4.4], [240, 254, -4.4, -4.1], [276.4, 285, -3.8, -3.7], [285, 318, -3.7, -3.3], [318, 325, -3.3, -3.1]]) strip(E, a, b, d, south(a), dry, 3.7, 0.02, e, south(b));
+    for (const p of [[[199.4, -1.75], [224.3, -1.75], [224.3, -3.36], [203.5, -3.36]], [[195.5, -5], [199.8, -5], [195.5, -1.85]], [[325, -3.1], [337, -2.95], [337, -2.8], [325, -1.55]]]) lay(world, E, p.map(q => along(...q)), dry, 3.7, TURN, 0.02);
+    for (const p of RAMPS) lay(world, B, p.map(q => along(...q)), rgb('#c9c4ba'), 1.6, TURN, 0.03);
+    const zero = world.height(...along(240, 0));
+    for (const line of WALLS) for (let i = 0; i + 1 < line.length; i++) {
+        const [a, b] = [line[i], line[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), [p, q] = [along(a[0], a[1]), along(b[0], b[1])];
+        if (l > 0.01) slab(S, p, q, zero + (a[1] > 5 ? 0.5 : -0.25), zero + a[2], zero + b[2]);
+        world.addLine(...p, ...q);
     }
+    const [x, z] = along(288.1, -3.75);                    // a pillar in the wall
+    S.box(x, zero - 0.25, z, 0.5, 3.15, 0.42, 4, rgb('#d8c6a6'), TURN); world.addCircle(x, z, 0.3);
 }
 
 // The promenade towards the west: worn asphalt between verges of grass, up to every street that crosses it
@@ -223,7 +253,7 @@ function gym(world, F) {
         for (const s of [-1, 1]) { F.add(new THREE.CylinderGeometry(0.22, 0.22, 0.05, 20).rotateZ(Math.PI / 2).translate(s * 0.5, 1.02, 0), m, white); F.add(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 20).rotateZ(Math.PI / 2).translate(s * 0.52, 1.02, 0), m, blue); tube(m, [s * 0.52, 1.14, 0], [s * 0.7, 1.14, 0], 0.02, white); }
     }
     {   // the board with the rules, on two posts
-        const m = spot(55.8, 4.6, Math.atan2(-OUT[1], OUT[0]) - Math.PI / 2);
+        const m = spot(55.8, 4.6, Math.atan2(-0.56835, 0.82278) - Math.PI / 2);
         for (const s of [-1, 1]) block(m, s * 0.42, 0, 0, 0.07, 1.9, 0.07, rgb('#77808c'));
         block(m, 0, 0.95, 0, 0.86, 1.0, 0.05, rgb('#4a5a86')); for (const z of [-0.03, 0.03]) block(m, 0, 1.1, z, 0.74, 0.46, 0.005, white);
     }

@@ -11,10 +11,17 @@ export const KERB = 0.12;
 // and the pieces near each place
 let SETTS = [], near = new Map();
 const CELL = 8;
-// The bed of the old railway from the station to the end of the village, and half its width
-const RAILS = [[326.5, -134.7, 396.8, -36.8, 2], [396.5, -37.2, 447.2, 36.0, 2.4], [447.2, 36.0, 520.5, 148.2, 2.4]];
+// The bed of the old railway: a point in its middle and its direction. Places on it are metres along it and to its north side.
+const BED = [325.27, -137.43], ALONG = [0.56835, 0.82278];
+export const onBed = (s, d) => [BED[0] + ALONG[0] * s + ALONG[1] * d, BED[1] + ALONG[1] * s - ALONG[0] * d];
+export const fromBed = (x, z) => [(x - BED[0]) * ALONG[0] + (z - BED[1]) * ALONG[1], (x - BED[0]) * ALONG[1] - (z - BED[1]) * ALONG[0]];
+
+// The path on it from the station to the end of the village, and half its width
+const RAILS = [[3, 0, 252, 0.1, 2], [252, 0.1, 318, -0.1, 1.5], [318, -0.1, 346, -2, 1.4]].map(([s, d, t, e, w]) => [...onBed(s, d), ...onBed(t, e), w]);
 // There, and beside the plane trees of the station square, the pavement is level with the ground
-const LEVEL = [[347.2, -66.2, 325.6, -122.6, 5.2], [324.8, -137.1, 348.1, -104.6, 3.8], ...RAILS];
+const LEVEL = [[347.2, -66.2, 325.6, -122.6, 5.2], [...onBed(0, 0), ...onBed(40, 0), 3.8], ...RAILS];
+// Between the walls beside the bed nothing is raised
+const sunk = (x, z) => { const [s, d] = fromBed(x, z); return s > 124 && s < 347 && d < 6 && d > (s < 224.4 ? -5.2 : -4.95 + (s - 224.4) * 0.0165); };
 function paveSetts(list) {
     SETTS = list.map(([turn, ...p]) => ({ turn: turn / 1000, p: toPoints(p) }));
     near = new Map();
@@ -31,7 +38,7 @@ function paveSetts(list) {
     return SETTS;
 }
 const inside = (p, x, z) => p.reduce((odd, [a, b], i) => { const [c, d] = p[(i + 1) % p.length]; return (b > z) !== (d > z) && x < (c - a) * (z - b) / (d - b) + a ? !odd : odd; }, false);
-export const setts = (x, z) => (near.get(Math.floor(x / CELL) * 10007 + Math.floor(z / CELL)) || []).some(p => inside(p, x, z)) || on(LEVEL, x, z);
+export const setts = (x, z) => (near.get(Math.floor(x / CELL) * 10007 + Math.floor(z / CELL)) || []).some(p => inside(p, x, z)) || on(LEVEL, x, z) || sunk(x, z);
 export const rails = (x, z) => on(RAILS, x, z);
 const on = (list, x, z) => list.some(([a, b, c, d, w]) => {
     const l = Math.hypot(c - a, d - b), u = ((x - a) * (c - a) + (z - b) * (d - b)) / l, v = ((x - a) * (d - b) - (z - b) * (c - a)) / l;
@@ -87,6 +94,8 @@ export class World {
         this.cell = data.cell;
         this.n = Math.round(2 * data.half / data.cell) + 1;
         this.h = Float32Array.from(data.height, v => v / 100);
+        // the bed of the old railway with its ramps and walls has rows of its own: metres along it, places across it, heights
+        this.bed = (data.bed || []).map(([s, ...v]) => ({ s: s / 100, d: v.slice(0, v.length / 2).map(q => q / 100), y: v.slice(v.length / 2).map(q => q / 100) }));
         this.groundImage = img;
 
         this.mask = pixels(img);
@@ -121,6 +130,8 @@ export class World {
     // Terrain height; the same triangles as the ground mesh, so feet and walls meet it exactly.
     height(x, z) {
         if (this.site?.covers(x, z)) return this.site.height(x, z);
+        const y = this.bedHeight(x, z);
+        if (y !== null) return y;
         const n = this.n;
         const fx = Math.min(Math.max((x + this.half) / this.cell, 0), n - 1.001);
         const fy = Math.min(Math.max((this.half - z) / this.cell, 0), n - 1.001);
@@ -128,6 +139,27 @@ export class World {
         const u = fx - i, v = fy - j;
         const a = this.h[j * n + i], b = this.h[j * n + i + 1], c = this.h[(j + 1) * n + i], d = this.h[(j + 1) * n + i + 1];
         return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
+    }
+
+    // The rows of the bed around a place: [row, part of the way to the next], or null beside it
+    bedRow(s, d) {
+        const R = this.bed;
+        if (!R.length || !(s >= R[0].s && s <= R[R.length - 1].s)) return null;
+        let a = 0, b = R.length - 1;
+        while (b - a > 1) { const m = (a + b) >> 1; if (R[m].s <= s) a = m; else b = m; }
+        const t = (s - R[a].s) / (R[b].s - R[a].s), n = R[a].d.length - 1, at = k => R[a].d[k] + (R[b].d[k] - R[a].d[k]) * t;
+        return d >= at(0) && d <= at(n) ? [a, t] : null;
+    }
+
+    bedHeight(x, z) {
+        if (x < 395 || x > 540 || z < -30 || z > 170 || !this.bed.length) return null;
+        const [s, d] = fromBed(x, z), row = this.bedRow(s, d);
+        if (!row) return null;
+        const [a, t] = row, A = this.bed[a], B = this.bed[a + 1], mix = (l, m, k) => l[k] + (m[k] - l[k]) * t;
+        let k = 0;
+        while (k < A.d.length - 2 && mix(A.d, B.d, k + 1) < d) k++;
+        const p = mix(A.d, B.d, k), q = mix(A.d, B.d, k + 1), f = q > p ? (d - p) / (q - p) : 0;
+        return mix(A.y, B.y, k) * (1 - f) + mix(A.y, B.y, k + 1) * f;
     }
 
     // Where feet stand: the terrain, a pavement raised above it, or a deck such as a platform of the station.

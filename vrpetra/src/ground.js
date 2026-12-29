@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Mesher, rgb } from './build.js';
 import { evenly } from './textures.js';
-import { KERB, setts, toPoints } from './world.js';
+import { KERB, fromBed, onBed, setts, toPoints } from './world.js';
 
 export function buildGround(world, tex, photo, shade) {
     const { n, cell, half, h } = world;
@@ -19,6 +19,8 @@ export function buildGround(world, tex, photo, shade) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setIndex(index);
     g.computeVertexNormals();
+    const bed = world.bed.length ? railbed(world) : null;
+    if (bed) leaveOut(bed.outline, g);
     if (world.cuts.length) leaveOut(world.cuts, g);
 
     const mask = new THREE.Texture(world.groundImage);
@@ -87,7 +89,31 @@ export function buildGround(world, tex, photo, shade) {
     mesh.receiveShadow = true;
     const group = new THREE.Group();
     group.add(mesh, ...pavements(world, tex, shade));
+    if (bed) { const own = new THREE.Mesh(bed.geometry, mesh.material); own.receiveShadow = own.castShadow = true; group.add(own); }
     return group;
+}
+
+// The bed of the old railway as a piece of ground of its own, and the four-sided places that it leaves out of the terrain
+function railbed(world) {
+    const R = world.bed, n = R[0].d.length, pos = [], M = [], outline = [];
+    const at = (i, k) => { const [x, z] = onBed(R[i].s, R[i].d[k]); return [x, R[i].y[k], z]; };
+    for (let i = 0; i + 1 < R.length; i++) for (let k = 0; k + 1 < n; k++) {
+        const [a, b, c, d] = [at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k + 1)];
+        pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+        if (!k || k === n - 2) {                                              // a skirt under its edges, where it meets the terrain
+            const [p, q] = k ? [c, d] : [a, b], low = v => [v[0], v[1] - 0.6, v[2]];
+            M.push(...p, ...low(p), ...low(q), ...p, ...low(q), ...q);
+        }
+    }
+    const jump = R.map((r, i) => i).filter(i => i && Math.abs(R[i].d[0] - R[i - 1].d[0]) > 1), stops = [...new Set([0, ...jump.flatMap(i => [i - 1, i]), R.length - 1])];
+    for (let i = 0; i + 1 < stops.length; i++) {
+        const [a, b] = [R[stops[i]], R[stops[i + 1]]];
+        outline.push([onBed(a.s, a.d[0]), onBed(b.s, b.d[0]), onBed(b.s, b.d[n - 1]), onBed(a.s, a.d[n - 1])]);
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute([...pos, ...M], 3));
+    geometry.computeVertexNormals();
+    return { geometry, outline };
 }
 
 // Takes the four-sided places in `cuts` out of the terrain: a triangle that reaches into one is cut along its sides.
@@ -126,8 +152,42 @@ function leaveOut(cuts, g) {
     g.setIndex(tris.flat());
 }
 
-// Cuts a triangle along the edges of the terrain triangles, so that it can follow the ground exactly.
+// Cuts a polygon in two where `f` is zero: [the part below, the part above]
+function halves(poly, f) {
+    const low = [], high = [];
+    poly.forEach((p, i) => {
+        const q = poly[(i + 1) % poly.length], a = f(p), b = f(q);
+        if (a <= 0) low.push(p);
+        if (a >= 0) high.push(p);
+        if (a * b < 0) { const t = a / (a - b), m = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; low.push(m); high.push(m); }
+    });
+    return [low.length > 2 ? low : null, high.length > 2 ? high : null];
+}
+
+// Cuts a triangle along the edges of the terrain triangles, so that it can follow the ground exactly; on the bed of the old
+// railway along the rows there.
 export function drape(world, tri, draw) {
+    const R = world.bed, S = R.length ? tri.map(p => fromBed(...p)) : [], n = R[0]?.d.length - 1;
+    if (!S.length || S.every(p => p[0] <= R[0].s) || S.every(p => p[0] >= R[R.length - 1].s) || S.every(p => p[1] < -9.6) || S.every(p => p[1] > 9.2)) return follow(world, tri, draw);
+    const out = poly => { for (let i = 1; i + 1 < poly.length; i++) follow(world, [poly[0], poly[i], poly[i + 1]].map(p => onBed(...p)), draw); };
+    let [before, rest] = halves(S, p => p[0] - R[0].s);
+    if (before) out(before);
+    for (let i = 0; i + 1 < R.length && rest; i++) {
+        const [A, B] = [R[i], R[i + 1]];
+        let strip;
+        [strip, rest] = halves(rest, p => p[0] - B.s);
+        for (let k = 0; k <= n && strip; k++) {
+            let part;
+            [part, strip] = halves(strip, p => p[1] - A.d[k] - (B.d[k] - A.d[k]) * (p[0] - A.s) / (B.s - A.s));
+            if (part && !k) out(part);
+            else if (part) for (let j = 1; j + 1 < part.length; j++) draw(onBed(...part[0]), onBed(...part[j]), onBed(...part[j + 1]));
+        }
+        if (strip) out(strip);
+    }
+    if (rest) out(rest);
+}
+
+function follow(world, tri, draw) {
     const c = world.cell, h = world.half;
     let parts = [tri];
     for (const f of [p => (p[0] + h) / c, p => (h - p[1]) / c, p => (p[0] + h) / c + (h - p[1]) / c]) {
