@@ -285,11 +285,12 @@ function station(world, materials) {
     const far = M(side(w / 2, -l / 2, Math.PI)), near = M(side(-w / 2, l / 2, 0)), west = M(side(-w / 2, -l / 2, -Math.PI / 2)), east = M(side(w / 2, l / 2, Math.PI / 2));
     const end = holes => { const s = new THREE.Shape([V(0, -0.6), V(w, -0.6), V(w, e), V(w / 2, r), V(0, e)]); s.holes.push(...holes); return s; };
     plate(R, far, end([rect(w / 2, 0.05, 0.85, 2.05)]), -0.25, 0.25, rubble, 2.4);
-    plate(R, near, end([]), -0.25, 0.25, rubble, 2.4);
+    plate(R, near, end([rect(w / 2, 0.05, 0.85, 2.05)]), -0.25, 0.25, rubble, 2.4);
     plate(R, west, sheet(0, l, -0.6, e, [rect(l * 0.47, 1.6, 0.42, 0.5)]), -0.25, 0.25, rubble, 2.4);
-    plate(R, east, sheet(0, l, -0.6, e), -0.25, 0.25, rubble, 2.4);
+    plate(R, east, sheet(0, l, -0.6, e, [rect(l * 0.62, 0.05, 0.8, 2.05)]), -0.25, 0.25, rubble, 2.4);
     for (const [m, n] of [[far, w], [near, w], [west, l], [east, l]]) { jamb(m, 0, 1, -0.4, e - 0.1, 0.35, 0.55); jamb(m, n, -1, -0.4, e - 0.1, 0.55, 0.35); }
-    opening(far, w / 2, 0.05, 0.85, 2.05, brown);
+    for (const m of [far, near]) opening(m, w / 2, 0.05, 0.85, 2.05, brown);
+    opening(east, l * 0.62, 0.05, 0.8, 2.05, brown);
     box(D, west, l * 0.47, 1.6, -0.18, 0.42, 0.5, 0.03, black);
     const turn = M(new THREE.Matrix4().makeRotationY(Math.PI / 2));
     saddle(-l / 2, l / 2, -w / 2, w / 2, e, r, 0.35, turn);

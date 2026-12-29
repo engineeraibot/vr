@@ -11,13 +11,19 @@ const at = ([x, n]) => [x, -n];
 const along = onBed, TURN = Math.atan2(-0.82278, 0.56835);          // the promenade lies on the bed of the old railway
 const STATUE = at([347.4, 59.1]);
 const OCHRE = [[343.6, 65.8], [344, 79.5], [360.5, 82.5], [367.5, 72.5], [377, 59], [373, 52.5], [362, 58.5], [352, 65]];
-const LANE = [[340.8, 74.5], [343.4, 74.5], [344, 79.5], [347.5, 81.5], [336, 109], [329, 125], [322, 126.5], [331.2, 99.7]];
+// The asphalt reaches the feet of the plane trees, and black posts keep the cars off the grass
+const EDGE = [[349.5, 90], [345.2, 95], [341.9, 98.9], [338.9, 102.9], [333.8, 111.8], [331, 121]];
+const LANE = [[340.8, 74.5], [343.4, 74.5], [344, 79.5], [349.2, 82.6], [349.1, 86.5], ...EDGE, [329, 125], [322, 126.5], [331.2, 99.7]];
 const GREY = [[331.8, 60.6], [342.6, 65.2], [352, 65], [362, 58.5], [368, 50.5], [363, 47.5], [345, 38.5], [341.5, 38.5]];
 
 const KERB = [[328.6, 60.2], [331.2, 53.2], [333.6, 46.6], [336.1, 40], [338.6, 33.4]];                   // between the square and the street
 const FRONT = [...KERB, [342.4, 33.6], [341.5, 38.6], [332.6, 60.8]], STREET = [...KERB, [331.6, 31.4], [319.2, 57.6]];
 
 // Paving a little above the terrain, with its own colour
+// The five old plane trees, after a photo and the shadows of their trunks on the aerial photos of two winters:
+// [x, z, height, radius of the crown, radius of the trunk, height of the fork]
+export const PLANES = [[350.6, -86, 21.5, 8.6, 0.42, 4.6], [345.6, -96.5, 24, 8.4, 0.36, 7], [342.8, -99.8, 25, 8, 0.42, 4.4], [340.1, -103.4, 24.8, 8.6, 0.45, 5.4], [334.8, -112.5, 25, 9.6, 0.52, 4.6]];
+
 export function lay(world, M, points, col, size = 1.6, turn = 0.31, lift = 0.025, [ox, oz] = [0, 0]) {
     const c = Math.cos(turn), s = Math.sin(turn), up = p => [p[0], world.height(p[0], p[1]) + lift, p[1]], uv = ([x, z]) => [((x - ox) * c - (z - oz) * s) / size, ((x - ox) * s + (z - oz) * c) / size];
     for (const t of THREE.ShapeUtils.triangulateShape(points.map(p => new THREE.Vector2(...p)), [])) {
@@ -70,6 +76,7 @@ export function buildStationSquare(world, materials, tex, shade) {
     if (!B.empty && world.data.buildings.some(b => b.k === 'station')) {          // the lane between the houses and the plane trees
         const A = new Mesher();
         lay(world, A, LANE.map(at), evenly('asphalt').multiplyScalar(0.3).toArray(), 4.5, 0, 0.035);
+        posts(world, group, materials);
         lay(world, A, STREET.map(at), evenly('asphalt').multiply(new THREE.Color(0.46, 0.45, 0.44)).toArray(), 4.5, 0, 0.03);
         group.add(A.mesh(shade(new THREE.MeshLambertMaterial({ map: tex.asphalt, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), false));
     }
@@ -224,6 +231,21 @@ function blocks() {
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
     return t;
+}
+
+function posts(world, group, materials) {
+    const M = new Mesher();
+    let k = 0, d = 0.6;
+    EDGE.slice(1).forEach((q, i) => {
+        const p = EDGE[i], l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = [(q[1] - p[1]) / l, -(q[0] - p[0]) / l];
+        for (; d < l; d += 2.5, k++) {
+            const [x, z] = at([p[0] + (q[0] - p[0]) * d / l + n[0] * 0.25, p[1] + (q[1] - p[1]) * d / l + n[1] * 0.25]), y = world.height(x, z);
+            M.box(x, y - 0.1, z, 0.13, 1.0, 0.13, 1, k === 1 || k === 3 ? rgb('#d9a92a') : [0.03, 0.032, 0.035], TURN);
+            world.addCircle(x, z, 0.1);
+        }
+        d -= l;
+    });
+    group.add(M.mesh(materials.plain));
 }
 
 function gardens(world, group, materials, shade, F, E) {
