@@ -81,26 +81,32 @@
         #m-close:hover { background: #fff; }
         #m-wide:hover { background: #235739; }
         #m-zoom { position: absolute; left: calc(50% - min(46vh, 46vw) + 9px); top: calc(50% - min(46vh, 46vw) + 9px); z-index: 6; display: grid; gap: 6px; }
-        #m-zoom[hidden], #m-kinds[hidden], #m-card[hidden] { display: none; }
+        #m-zoom[hidden], :is(#m-kinds, #m-routes)[hidden], :is(#m-card, #r-card)[hidden] { display: none; }
         #m-zoom button { width: 40px; height: 40px; padding: 0; border-radius: 10px; background: var(--paper); font-size: 24px; line-height: 38px; box-shadow: 0 2px 10px rgba(40,25,10,0.4); }
         #m-zoom button:disabled { opacity: 0.55; cursor: default; }
-        #m-kinds { position: absolute; left: calc(50% + min(46vh, 46vw) + 8px); top: calc(50% - min(46vh, 46vw)); z-index: 6; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-        #m-kinds button { display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 4px 12px 4px 6px; border-radius: 20px; background: var(--paper); font-weight: 600; white-space: nowrap; box-shadow: 0 2px 8px rgba(40,25,10,0.3); }
-        #m-kinds button:first-child { padding-left: 14px; --c: var(--green); }
-        #m-kinds button.on { background: var(--c); color: #fff; }
-        #m-kinds i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--c); color: #fff; }
-        #m-kinds svg { width: 18px; height: 18px; }
-        #m-card { position: absolute; left: 50%; bottom: calc(50% - min(46vh, 46vw) + 10px); transform: translateX(-50%); z-index: 7; display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: min(calc(92vh - 24px), calc(92vw - 24px), 440px); padding: 10px 10px 10px 14px; border-radius: 12px; border-left: 6px solid var(--c); background: var(--paper); box-shadow: 0 4px 18px rgba(40,25,10,0.45); }
-        #m-card div { flex: 1; min-width: 0; }
-        #m-card b { display: block; font: 600 17px/1.25 Georgia, serif; }
-        #m-card span { display: block; font-size: 13px; line-height: 1.35; color: #5f4f3c; }
-        #m-go { flex: none; min-height: 44px; padding: 8px 14px; background: var(--green); color: #fff; font-weight: 600; }
+        :is(#m-kinds, #m-routes) { position: absolute; left: calc(50% + min(46vh, 46vw) + 8px); top: calc(50% - min(46vh, 46vw)); z-index: 6; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+        :is(#m-kinds, #m-routes) button { display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 4px 12px 4px 6px; border-radius: 20px; background: var(--paper); font-weight: 600; white-space: nowrap; box-shadow: 0 2px 8px rgba(40,25,10,0.3); }
+        :is(#m-kinds, #m-routes) button:first-child { padding-left: 14px; --c: var(--green); }
+        :is(#m-kinds, #m-routes) button.on { background: var(--c); color: #fff; }
+        :is(#m-kinds, #m-routes) i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--c); color: #fff; }
+        :is(#m-kinds, #m-routes) svg { width: 18px; height: 18px; }
+        :is(#m-card, #r-card) { position: absolute; left: 50%; bottom: calc(50% - min(46vh, 46vw) + 10px); transform: translateX(-50%); z-index: 7; display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: min(calc(92vh - 24px), calc(92vw - 24px), 440px); padding: 10px 10px 10px 14px; border-radius: 12px; border-left: 6px solid var(--c); background: var(--paper); box-shadow: 0 4px 18px rgba(40,25,10,0.45); }
+        :is(#m-card, #r-card) div { flex: 1; min-width: 0; }
+        :is(#m-card, #r-card) b { display: block; font: 600 17px/1.25 Georgia, serif; }
+        :is(#m-card, #r-card) span { display: block; font-size: 13px; line-height: 1.35; color: #5f4f3c; }
+        body.routes #survey { visibility: hidden; }
+        body.about #title .card { visibility: hidden; }
+        @media (min-aspect-ratio: 3/2) { #r-card { left: 8px; top: 50%; bottom: auto; transform: translateY(-50%); width: min(300px, calc(50% - min(46vh, 46vw) - 16px)); max-height: calc(100% - 16px); overflow-y: auto; flex-direction: column; align-items: stretch; } }
+        @media (orientation: portrait) { #r-card { bottom: calc(50% + 46vw + 8px); width: calc(100% - 16px); max-height: calc(50% - 46vw - 16px); overflow-y: auto; align-items: flex-start; } }
+        #r-card #r-data { margin: 2px 0 4px; font-weight: 600; color: var(--ink); }
+        #r-card #r-warn { margin-top: 4px; font-size: 12px; }
+        #m-go, #r-gpx { flex: none; min-height: 44px; padding: 8px 14px; background: var(--green); color: #fff; font-weight: 600; }
         #minimap.big { touch-action: none; }
         body.map .stick, body.map #cross { display: none; }
         body.map.touch #survey { visibility: hidden; }
-        @media (orientation: portrait) { #m-kinds { left: 8px; right: 8px; top: calc(50% + 46vw + 10px); flex-flow: row wrap; justify-content: center; } }
+        @media (orientation: portrait) { :is(#m-kinds, #m-routes) { left: 8px; right: 8px; top: calc(50% + 46vw + 10px); flex-flow: row wrap; justify-content: center; } }
         body.map.touch #tools { visibility: hidden; }
-        @media (orientation: portrait) and (max-width: 420px) { #m-kinds { gap: 5px; } #m-kinds button { min-height: 36px; padding: 3px 9px 3px 4px; gap: 5px; font-size: 13.5px; } #m-kinds i { width: 24px; height: 24px; } body.touch #street { padding: 6px 8px; font-size: clamp(11.5px, 3.5vw, 15px) !important; } }
+        @media (orientation: portrait) and (max-width: 420px) { :is(#m-kinds, #m-routes) { gap: 5px; } :is(#m-kinds, #m-routes) button { min-height: 36px; padding: 3px 9px 3px 4px; gap: 5px; font-size: 13.5px; } :is(#m-kinds, #m-routes) i { width: 24px; height: 24px; } body.touch #street { padding: 6px 8px; font-size: clamp(11.5px, 3.5vw, 15px) !important; } }
         #legend { padding: 5px 10px; border-radius: 8px; background: rgba(251,243,224,0.88); font-size: 12px; line-height: 1.5; }
         #legend i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 3px; }
         #fixer { position: absolute; right: 14px; bottom: 14px; width: 310px; max-height: calc(100% - 28px); overflow-y: auto; padding: 14px 16px; border-radius: 14px; background: var(--paper); box-shadow: 0 8px 30px rgba(40,25,10,0.35); z-index: 6; }
@@ -142,15 +148,36 @@
         #g-talk, #d-talk { position: absolute; white-space: nowrap; left: 50%; bottom: 74px; transform: translateX(-50%); padding: 11px 20px; background: var(--green); color: #fff; font-weight: 600; box-shadow: 0 4px 18px rgba(40,25,10,0.35); }
         #g-talk:hover, #d-talk:hover { background: #235739; }
         #g-talk kbd, #d-talk kbd, #g-next kbd { color: var(--ink); }
-        #tours, #festivals { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 8; width: min(520px, calc(100vw - 24px)); max-height: calc(100% - 24px); overflow-y: auto; padding: 20px 22px; border-radius: 16px; background: var(--paper); box-shadow: 0 18px 60px rgba(40,25,10,0.4); }
-        #tours h2, #festivals h2 { margin: 0; font: 600 26px/1.2 Georgia, serif; }
+        #tours, #festivals, #about { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 8; width: min(520px, calc(100vw - 24px)); max-height: calc(100% - 24px); overflow-y: auto; padding: 20px 22px; border-radius: 16px; background: var(--paper); box-shadow: 0 18px 60px rgba(40,25,10,0.4); }
+        #tours h2, #festivals h2, #about h2 { margin: 0; font: 600 26px/1.2 Georgia, serif; }
         #tours p { margin: 6px 0 14px; }
         #t-langs, #f-langs { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 12px; }
         #t-langs button, #f-langs button { padding: 6px 12px; }
         #t-langs button.on, #f-langs button.on { background: var(--clay); color: #fff; }
         #festivals { width: min(600px, calc(100vw - 24px)); padding-top: 0; overscroll-behavior: contain; }
         #festivals h2 { padding: 20px 52px 10px 0; }
-        #f-cross { float: right; width: 44px; height: 44px; margin: 14px -8px 0 0; padding: 0; border-radius: 50%; font-size: 18px; }
+        section#about { width: min(600px, calc(100vw - 24px)); padding-top: 0; overscroll-behavior: contain; z-index: 32; }
+        #about h2 { padding: 20px 52px 10px 0; }
+        #about figure { margin: 0; }
+        #about img { display: block; width: 100%; height: auto; border-radius: 10px; background: #f0e3c4; }
+        #about figcaption { margin-top: 3px; font-size: 12px; color: #6d5a44; }
+        #a-intro { margin: 0 0 14px; font: 18px/1.45 Georgia, serif; }
+        #a-facts { display: grid; grid-template-columns: repeat(4, auto); gap: 8px 16px; justify-content: space-between; margin: 14px 0 4px; padding: 12px 0; border: solid #e2d3b2; border-width: 1px 0; }
+        #a-facts div { display: flex; flex-direction: column; }
+        #a-facts dd { margin: 0; font: 600 23px/1.2 Georgia, serif; color: var(--clay); white-space: nowrap; }
+        #a-facts dt { font-size: 13px; color: #6d5a44; }
+        @media (max-width: 480px) { #a-facts { grid-template-columns: repeat(2, 1fr); } }
+        #a-list { margin: 0; padding: 0; list-style: none; }
+        #a-list li { padding: 14px 0 2px; }
+        #a-list h3 { margin: 0; font: 600 21px/1.25 Georgia, serif; }
+        #a-list p { margin: 4px 0 0; }
+        #a-list button { margin-top: 9px; }
+        #about .row { margin-top: 18px; }
+        #a-routes { background: var(--green); color: #fff; font-weight: 600; }
+        #a-more { font-size: 13px; color: #6d5a44; }
+        #a-more a { color: var(--green); }
+        #about-open { margin: 10px 0 12px; background: none; border: 2px solid var(--clay); color: #96401f; font-weight: 600; }
+        #f-cross, #a-cross { float: right; width: 44px; height: 44px; margin: 14px -8px 0 0; padding: 0; border-radius: 50%; font-size: 18px; }
         #f-year { position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; margin: 0 -22px; padding: 6px 22px; background: var(--paper); border-bottom: 1px solid #e2d3b2; }
         #f-year button { min-width: 0; padding: 7px 0; border-radius: 6px; background: var(--green); color: #fff; font-weight: 600; }
         #f-year button:disabled { background: none; color: #6d5a44; font-weight: 400; cursor: default; }
@@ -217,6 +244,8 @@
     <button id="m-close" aria-label="Close the map" title="Close the map (Esc)" data-ta="aria-label title" hidden>✕</button>
     <div id="m-zoom" hidden><button id="m-in" aria-label="Closer" data-ta="aria-label">+</button><button id="m-out" aria-label="Further" data-ta="aria-label">−</button></div>
     <div id="m-kinds" role="group" aria-label="What the map shows" data-ta="aria-label" hidden></div>
+    <div id="m-routes" role="group" aria-label="Routes" data-ta="aria-label" hidden></div>
+    <div id="r-card" role="status" hidden><div><b id="r-name"></b><span id="r-data"></span><span id="r-text"></span><span id="r-warn" data-t>Drawn on the paths of OpenStreetMap, not checked on the ground. Follow the signs.</span></div><button id="r-gpx" aria-label="Save the route as a GPX file" title="Save the route as a GPX file" data-ta="aria-label title">GPX</button></div>
     <div id="m-card" role="status" hidden><div><b id="m-name"></b><span id="m-what"></span></div><button id="m-go" data-t>Go there</button></div>
     <div id="survey">
         <button id="b-cross">Go to Bonany</button>
@@ -326,6 +355,17 @@
 
 <div id="veil"></div>
 
+<section id="about" role="dialog" aria-labelledby="a-title" hidden>
+    <button id="a-cross">✕</button>
+    <h2 id="a-title">Petra</h2>
+    <p id="a-intro"></p>
+    <figure><img src="data/petra.jpg" alt="" width="1200" height="560" loading="lazy"><figcaption id="a-caption"></figcaption></figure>
+    <dl id="a-facts"></dl>
+    <ul id="a-list"></ul>
+    <p id="a-more">&nbsp;<a href="https://ajpetra.net/" target="_blank" rel="noopener">ajpetra.net</a>, <a href="https://ca.visitpetramallorca.com/" target="_blank" rel="noopener">visitpetramallorca.com</a></p>
+    <div class="row"><button id="a-routes"></button><button id="a-close"></button></div>
+</section>
+
 <div id="title">
     <div class="card">
         <h1>Petra</h1>
@@ -338,6 +378,7 @@
             <button id="webxr" data-t hidden>WebXR mode</button>
         </div>
         <p id="status"></p>
+        <button id="about-open" hidden></button>
         <ul class="keys">
             <li data-t><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk, mouse to look</li>
             <li data-t><kbd>Shift</kbd> run, <kbd>Esc</kbd> free the mouse</li>
@@ -346,6 +387,7 @@
             <li data-t><kbd>F</kbd> fly, <kbd>Space</kbd> up, <kbd>C</kbd> down, wheel for speed</li>
             <li data-t><kbd>E</kbd> edit houses, <kbd>G</kbd> real or guessed, <kbd>T</kbd> time of day</li>
             <li data-t><kbd>K</kbd> festivals through the year, the Dimoni and traditional life</li>
+            <li data-t><kbd>I</kbd> about Petra, <kbd>M</kbd> then <b>Routes</b> for walks and rides around it</li>
             <li data-t><kbd>V</kbd> guided tours with the mayor, <kbd>P</kbd> play a film in the theatre</li>
         </ul>
         <div id="phoneBox" hidden>
