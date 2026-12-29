@@ -13,6 +13,8 @@ const STATUE = at([347.4, 59.1]);
 const OCHRE = [[343.6, 65.8], [344, 79.5], [360.5, 82.5], [367.5, 72.5], [377, 59], [373, 52.5], [362, 58.5], [352, 65]];
 // The asphalt reaches the feet of the plane trees, and black posts keep the cars off the grass
 const EDGE = [[349.5, 90], [345.2, 95], [341.9, 98.9], [338.9, 102.9], [333.8, 111.8], [331, 121]];
+// The promenade begins where the grass does. From there to the street its place is asphalt
+const START = 14, YARD = [[331, 121], [331.8, 124.9], [334.84, 127.02], [327.6, 137.5], [323.2, 134.7], [322, 131], [322, 126.5], [329, 125]];
 const LANE = [[340.8, 74.5], [343.4, 74.5], [344, 79.5], [349.2, 82.6], [349.1, 86.5], ...EDGE, [329, 125], [322, 126.5], [331.2, 99.7]];
 const GREY = [[331.8, 60.6], [342.6, 65.2], [352, 65], [362, 58.5], [368, 50.5], [363, 47.5], [345, 38.5], [341.5, 38.5]];
 
@@ -43,8 +45,8 @@ export function buildStationSquare(world, materials, tex, shade) {
         KERB.slice(1).forEach((q, i) => { const [a, b] = [at(KERB[i]), at(q)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(l), t = Math.atan2(a[1] - b[1], b[0] - a[0]); for (let k = 0; k < n; k++) { const x = a[0] + (b[0] - a[0]) * (k + 0.5) / n, z = a[1] + (b[1] - a[1]) * (k + 0.5) / n; F.box(x, world.height(x, z) - 0.2, z, l / n - 0.01, 0.275, 0.16, 1, rgb(k % 3 ? '#b9b2a4' : '#aca596'), t); } });
         // the promenade: pinkish brick, grey between the two lines of the rails of the old railway
         const turn = TURN, strip = (a, b, d, e, col, lift) => lay(world, col === steel ? R : B, [along(a, d), along(b, d), along(b, e), along(a, e)], col, 1.6, turn, lift);
-        strip(3, 124, -1.75, 1.75, pink, 0.035); strip(3, 124, -0.47, 0.47, grey, 0.045);
-        for (const d of [-0.5, 0.5]) strip(3, 124, d - 0.04, d + 0.04, steel, 0.055);
+        strip(START, 124, -1.75, 1.75, pink, 0.035); strip(START, 124, -0.47, 0.47, grey, 0.045);
+        for (const d of [-0.5, 0.5]) strip(START, 124, d - 0.04, d + 0.04, steel, 0.055);
         strip(36, 66, -5.3, -2.9, ochre, 0.03);
         railbed(world, B, R, E, S, pink, grey, steel);
         // grass on both sides of it and under the plane trees
@@ -77,6 +79,7 @@ export function buildStationSquare(world, materials, tex, shade) {
         const A = new Mesher();
         lay(world, A, LANE.map(at), evenly('asphalt').multiplyScalar(0.3).toArray(), 4.5, 0, 0.035);
         posts(world, group, materials);
+        lay(world, A, YARD.map(at), evenly('asphalt').multiply(new THREE.Color(0.53, 0.49, 0.475)).toArray(), 4.5, 0, 0.035);
         lay(world, A, STREET.map(at), evenly('asphalt').multiply(new THREE.Color(0.46, 0.45, 0.44)).toArray(), 4.5, 0, 0.03);
         group.add(A.mesh(shade(new THREE.MeshLambertMaterial({ map: tex.asphalt, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), false));
     }
@@ -189,7 +192,7 @@ function sides(world, F, S) {
     }
 }
 
-// Where the promenade meets the street beside Bar Stop: the steel pergola, and across the street the board for notices
+// Where the promenade meets the street beside Bar Stop: the steel pergola, and beside the street lamp the board for notices
 function pergola(world, F) {
     const steel = rgb('#4f5a57'), a = Math.atan2(-33.28, 28.5), u = [Math.cos(a), -Math.sin(a)], w = [-u[1], u[0]], C = [314.6, -149.0], turn = a;
     const p = (s, d) => [C[0] + u[0] * s + w[0] * d, C[1] + u[1] * s + w[1] * d];
@@ -198,7 +201,7 @@ function pergola(world, F) {
     for (const d of [-1.7, 1.7]) { const [x, z] = p(0, d); F.box(x, y, z, 9.6, 0.12, 0.08, 1, steel, turn); }
     for (let s = -4.7; s <= 4.75; s += 0.31) { const [x, z] = p(s, 0); F.box(x, y + 0.12, z, 0.05, 0.07, 3.9, 1, rgb('#9a8f7c'), turn); }
     // the board: two wooden posts, a brown panel and a small roof of boards
-    const [x, z] = [334.2, -131.6], g = world.height(x, z), wood = rgb('#9a5c30'), b = 0.25, q = d => [x + Math.cos(b) * d, z - Math.sin(b) * d];
+    const [x, z] = [331.75, -135.35], g = world.pavement(x, z), wood = rgb('#9a5c30'), b = 0.13, q = d => [x + Math.cos(b) * d, z - Math.sin(b) * d];
     for (const d of [-0.72, 0.72]) { const [X, Z] = q(d); F.box(X, g - 0.1, Z, 0.13, 2.35, 0.13, 1, wood, b); world.addCircle(X, Z, 0.15); }
     F.box(x, g + 0.95, z, 1.32, 1.15, 0.05, 1, rgb('#5d3822'), b);
     const M = new THREE.Matrix4().makeRotationY(b).setPosition(x, g + 2.28, z);
@@ -236,6 +239,8 @@ function blocks() {
 function posts(world, group, materials) {
     const M = new Mesher();
     let k = 0, d = 0.6;
+    // where the promenade begins there are some on both sides of it
+    for (const o of [-4.6, -2.7, 2.6, 4.8, 7]) { const [x, z] = along(START - 0.35, o); M.box(x, world.height(x, z) - 0.1, z, 0.13, 1.0, 0.13, 1, [0.03, 0.032, 0.035], TURN); world.addCircle(x, z, 0.1); }
     EDGE.slice(1).forEach((q, i) => {
         const p = EDGE[i], l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = [(q[1] - p[1]) / l, -(q[0] - p[0]) / l];
         for (; d < l; d += 2.5, k++) {

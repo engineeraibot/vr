@@ -17,7 +17,7 @@ export const onBed = (s, d) => [BED[0] + ALONG[0] * s + ALONG[1] * d, BED[1] + A
 export const fromBed = (x, z) => [(x - BED[0]) * ALONG[0] + (z - BED[1]) * ALONG[1], (x - BED[0]) * ALONG[1] - (z - BED[1]) * ALONG[0]];
 
 // The path on it from the station to the end of the village, and half its width
-const RAILS = [[3, 0, 252, 0.1, 2], [252, 0.1, 318, -0.1, 1.5], [318, -0.1, 326, -0.3, 1.5], [326, -2, 342, -1.9, 1]].map(([s, d, t, e, w]) => [...onBed(s, d), ...onBed(t, e), w]);
+const RAILS = [[14, 0, 252, 0.1, 2], [252, 0.1, 318, -0.1, 1.5], [318, -0.1, 326, -0.3, 1.5], [326, -2, 342, -1.9, 1]].map(([s, d, t, e, w]) => [...onBed(s, d), ...onBed(t, e), w]);
 // There, and beside the plane trees of the station square, the pavement is level with the ground
 const LEVEL = [[347.2, -66.2, 325.6, -122.6, 5.2], [...onBed(0, 0), ...onBed(40, 0), 3.8], ...RAILS];
 // Between the walls beside the bed nothing is raised

@@ -48,8 +48,7 @@ export class Festivals {
         this.data = data;
         const { world, scene } = this.app, { at, look } = this.story.place;
         this.dimoni = new Dimoni();
-        this.dimoni.stand(at[0], world.floor(at[0], at[1]), at[1], look);
-        world.addCircle(at[0], at[1], 0.45);
+        this.dimoni.stand(at[0], world.floor(at[0], at[1]), at[1], look, world);
         scene.add(this.dimoni.group);
         $('d-talk').onclick = () => this.tale();
         $('d-go').onclick = () => { const { visit } = this.story.place; this.go({ at: visit, look: at, name: this.story.words.tab }); };
@@ -130,7 +129,7 @@ export class Festivals {
 
     // ------------------------------------------------------------ the Dimoni
     get beside() {
-        const { pos, fly, tours, started } = this.app, p = this.dimoni?.group.position;
+        const { pos, fly, tours, started } = this.app, p = this.dimoni && { x: this.dimoni.at[0], z: this.dimoni.at[2] };      // his place, also while he hops about
         return !!p && started && !fly && !tours.touring && !tours.beside && Math.hypot(pos.x - p.x, pos.z - p.z) < BESIDE;
     }
 
@@ -150,7 +149,7 @@ export class Festivals {
     update(dt, vr) {
         if (!this.dimoni) return;
         const { app } = this, { tours } = app;
-        this.dimoni.update(dt, app.camera.getWorldPosition(_p));
+        this.dimoni.update(dt, app.camera.getWorldPosition(_p), tours.touring || this.open || !app.started);
         const near = this.beside;
         $('d-talk').hidden = !near || this.open || vr;
         if (near === this.wasNear) return;
