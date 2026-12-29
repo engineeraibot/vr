@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Mesher, rgb } from './build.js';
 import { drape } from './ground.js';
 import { evenly } from './textures.js';
-import { SETTS, rng } from './world.js';
+import { rng } from './world.js';
 
 const at = ([x, n]) => [x, -n];
 const P0 = [324.78, 137.09], DIR = [0.5833, -0.8123], OUT = [0.8123, 0.5833];             // the promenade: a point, its direction, towards the park
@@ -26,10 +26,7 @@ export function lay(world, M, points, col, size = 1.6, turn = 0.31, lift = 0.025
 export function buildStationSquare(world, materials, tex, shade) {
     const group = new THREE.Group(), B = new Mesher(), F = new Mesher(), S = new Mesher(), D = new Mesher(), G = new Mesher(), E = new Mesher();
     const steel = [0.1, 0.09, 0.09], grey = rgb('#c9c3b8'), ochre = rgb('#cdbdab'), pink = rgb('#cfb0a0');
-    for (const [x0, z0, x1, z1, w] of SETTS) {
-        const l = Math.hypot(x1 - x0, z1 - z0), nx = -(z1 - z0) / l * w, nz = (x1 - x0) / l * w;
-        lay(world, B, [[x0 + nx, z0 + nz], [x1 + nx, z1 + nz], [x1 - nx, z1 - nz], [x0 - nx, z0 - nz]], rgb('#c4bbae'), 1.6, Math.atan2(z1 - z0, x1 - x0) * -1);
-    }
+    for (const { turn, p } of world.setts) lay(world, B, p, rgb('#c4bbae'), 1.6, turn);
     if (world.data.buildings.some(b => b.k === 'station')) {
         lay(world, B, OCHRE.map(at), ochre); lay(world, B, GREY.map(at), grey);
         // the promenade: pinkish brick, grey between the two lines of the rails of the old railway

@@ -7,11 +7,29 @@ import { NO_FENCE } from './finish.js';
 // height of the kerbs above the roadway
 export const KERB = 0.12;
 
-// Streets paved with setts from wall to wall, without a raised pavement: [x, z, x, z, half the width] of each straight piece
-export const SETTS = [[63.5, 32.0, 123.46, 11.28, 4.6], [123.46, 11.28, 170.56, -3.32, 4.6], [170.56, -3.32, 228.5, -22.5, 4.6]];
+// Streets paved with setts from wall to wall, without a raised pavement (tools/setts.py): direction and outline of each piece,
+// and the pieces near each place
+let SETTS = [], near = new Map();
+const CELL = 8;
 // Beside the plane trees of the station square the pavement is level with the lane
 const LEVEL = [[347.2, -66.2, 325.6, -122.6, 5.2]];
-export const setts = (x, z) => [...SETTS, ...LEVEL].some(([a, b, c, d, w]) => {
+function paveSetts(list) {
+    SETTS = list.map(([turn, ...p]) => ({ turn: turn / 1000, p: toPoints(p) }));
+    near = new Map();
+    for (const { p } of SETTS) {
+        const xs = p.map(q => q[0]), zs = p.map(q => q[1]);
+        for (let i = Math.floor(Math.min(...xs) / CELL); i <= Math.floor(Math.max(...xs) / CELL); i++) {
+            for (let j = Math.floor(Math.min(...zs) / CELL); j <= Math.floor(Math.max(...zs) / CELL); j++) {
+                const k = i * 10007 + j;
+                if (!near.has(k)) near.set(k, []);
+                near.get(k).push(p);
+            }
+        }
+    }
+    return SETTS;
+}
+const inside = (p, x, z) => p.reduce((odd, [a, b], i) => { const [c, d] = p[(i + 1) % p.length]; return (b > z) !== (d > z) && x < (c - a) * (z - b) / (d - b) + a ? !odd : odd; }, false);
+export const setts = (x, z) => (near.get(Math.floor(x / CELL) * 10007 + Math.floor(z / CELL)) || []).some(p => inside(p, x, z)) || LEVEL.some(([a, b, c, d, w]) => {
     const l = Math.hypot(c - a, d - b), u = ((x - a) * (c - a) + (z - b) * (d - b)) / l, v = ((x - a) * (d - b) - (z - b) * (c - a)) / l;
     return u > 0 && u < l && Math.abs(v) < w;
 });
@@ -69,6 +87,7 @@ export class World {
 
         this.mask = pixels(img);
 
+        this.setts = paveSetts(data.setts || []);
         this.streets = data.streets.map(s => ({ pts: toPoints(s.p), name: s.n || '', kind: s.k }));
         this.grid = new Map();
         this.decks = [];               // heights feet can stand on: (x, z) => y, or -Infinity where there is nothing

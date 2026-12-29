@@ -178,6 +178,8 @@ python fetch_data.py       (streets and names, to tools/cache)
 python fetch_official.py   (building heights, aerial photo, terrain, walls, trees, building years)
 python build_data.py       (writes petra.json, ground.png, kerb.png and aerial.jpg in data/)
 python facades.py          (writes facades.json from readings.txt and videos.txt)
+python routes.py           (writes routes.json and leaves the streets of the map in tools/cache)
+python setts.py            (adds the streets paved with setts to petra.json)
 ```
 
 **Code**
