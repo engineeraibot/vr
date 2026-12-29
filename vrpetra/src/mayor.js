@@ -90,25 +90,36 @@ function arm(b) {
     b.limb([-0.04, -0.33, 0.335], [-0.045, -0.332, 0.36], 0.036, 0.034, SHIRT); b.ball(-0.05, -0.335, 0.4, 0.036, 0.022, 0.052, SKIN);
 }
 
-function board(words) {
-    const c = document.createElement('canvas'); c.width = 420; c.height = 560;
-    const g = c.getContext('2d');
-    g.fillStyle = '#25382f'; g.fillRect(0, 0, 420, 560); g.strokeStyle = '#7b5230'; g.lineWidth = 26; g.strokeRect(0, 0, 420, 560);
-    g.textAlign = 'center'; g.fillStyle = '#f7efdc';
-    ['ca', 'es', 'en', 'de'].forEach((l, i) => { g.font = `${i ? 400 : 600} ${i ? 37 : 46}px Georgia, serif`; g.fillText(words.tours[l], 210, 110 + i * 78, 360); });
-    g.fillStyle = '#e4b95a'; g.font = '600 74px Georgia, serif'; g.fillText('1 · 2 · 3 · 4 · 5', 210, 470, 316);
+// What the board says: the guided tours and their names, in the language of the visitor
+function write(c, { words, tours }, lang) {
+    const g = c.getContext('2d'), font = (size, bold) => { g.font = `${bold ? 600 : 400} ${size}px Georgia, serif`; };
+    g.fillStyle = '#25382f'; g.fillRect(0, 0, 840, 1120); g.strokeStyle = '#7b5230'; g.lineWidth = 52; g.strokeRect(0, 0, 840, 1120);
+    g.textAlign = 'center'; g.fillStyle = '#e4b95a'; font(92, true); g.fillText(words.tours[lang], 420, 176, 720);
+    g.textAlign = 'left';
+    tours.forEach((tour, i) => {
+        const y = 300 + i * 164, lines = [''];
+        g.fillStyle = '#e4b95a'; font(84, true); g.fillText(i + 1, 74, y + 28);
+        g.fillStyle = '#f7efdc'; font(53);
+        for (const w of tour.title[lang].split(' ')) { const s = `${lines.at(-1)} ${w}`.trim(); if (g.measureText(s).width > 620) lines.push(w); else lines[lines.length - 1] = s; }
+        lines.forEach((l, k) => g.fillText(l, 158, y + 18 + (k - (lines.length - 1) / 2) * 62, 640));
+    });
+}
+
+function board(data) {
+    const c = document.createElement('canvas'); c.width = 840; c.height = 1120;
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
     const sign = new THREE.Group(), face = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.8), new THREE.MeshLambertMaterial({ map: t }));
     face.position.set(0, 0.72, 0.012);
     const b = new Body();
     b.block(0, 0.72, -0.004, 0.62, 0.82, 0.024, WOOD);
     const legs = new Body();
-    for (const s of [-1, 1]) legs.limb([s * 0.27, 0, 0.16], [s * 0.2, 1.2, -0.04], 0.014, 0.012, WOOD, 6);
-    legs.limb([0, 0, -0.42], [0, 1.15, -0.05], 0.014, 0.012, WOOD, 6);
+    for (const s of [-1, 1]) legs.limb([s * 0.27, 0, 0.09], [s * 0.2, 1.2, -0.1], 0.014, 0.012, WOOD, 6);
+    legs.limb([0, 0, -0.46], [0, 1.15, -0.11], 0.014, 0.012, WOOD, 6);
     const tilted = new THREE.Group(); tilted.rotation.x = -0.16; tilted.position.z = 0.13;
     tilted.add(b.mesh(paint), face);
     sign.add(tilted, legs.mesh(paint));
     sign.traverse(o => { o.castShadow = true; });
+    sign.userData.write = lang => { write(c, data, lang); t.needsUpdate = true; };
     return sign;
 }
 
@@ -116,12 +127,12 @@ const paint = new THREE.MeshLambertMaterial({ vertexColors: true });
 export const piece = make => { const b = new Body(); make(b); const m = b.mesh(paint); m.matrixAutoUpdate = true; return m; };
 
 export class Mayor {
-    constructor(words) {
+    constructor(data) {
         this.group = new THREE.Group();
         this.head = piece(head); this.head.position.set(0, 1.165, -0.085);
         this.arm = piece(arm); this.arm.position.set(0.2, 1.04, -0.11);
         this.group.add(piece(b => { chair(b); body(b); }), this.head, this.arm);
-        this.sign = board(words);
+        this.sign = board(data);
         this.time = 0;
         this.lift = 0;
     }

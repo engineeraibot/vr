@@ -1,6 +1,7 @@
 // The festivals and traditions of Petra through the year: a sheet that starts with the one that comes next. The days are
 // worked out from the custom of each festival, so the list never runs out. In the language of the guided tours.
 import * as THREE from 'three';
+import { About } from './about.js';
 import { Life } from './life.js';
 import { Dimoni } from './dimoni.js';
 
@@ -39,8 +40,8 @@ export class Festivals {
     constructor(app, base) {
         this.app = app;
         this.open = false;
-        this.tab = 'feasts';
-        Promise.all(['festivals', 'life', 'dimoni'].map(f => fetch(`${base}${f}.json`).then(r => r.json()))).then(([data, life, dimoni]) => { this.life = new Life(life, base); this.story = dimoni; this.build(data); }).catch(e => console.warn('no festivals', e));
+        this.tab = 'petra';
+        Promise.all(['festivals', 'life', 'dimoni', 'about'].map(f => fetch(`${base}${f}.json`).then(r => r.json()))).then(([data, life, dimoni, about]) => { this.about = new About(about, () => { this.show(false); app.toggleMap(true); app.routes.show(true); }); this.life = new Life(life, base); this.story = dimoni; this.build(data); }).catch(e => console.warn('no festivals', e));
     }
 
     build(data) {
@@ -69,9 +70,10 @@ export class Festivals {
 
     scrollTo(item) { $('festivals').scrollTo({ top: item.offsetTop - $('f-year').offsetHeight - 8, behavior: 'smooth' }); }
 
-    // The festivals, the Dimoni or the traditional life
+    // Petra itself, the festivals, the Dimoni or the traditional life
     turn() {
         for (const b of $('f-tabs').children) { b.classList.toggle('on', b.dataset.tab === this.tab); b.setAttribute('aria-selected', b.dataset.tab === this.tab); }
+        $('f-petra').hidden = this.tab !== 'petra';
         $('f-feasts').hidden = this.tab !== 'feasts';
         $('f-dimoni').hidden = this.tab !== 'dimoni';
         $('f-life').hidden = this.tab !== 'life';
@@ -90,9 +92,12 @@ export class Festivals {
         $('festivals').lang = lang;
         $('b-fest').querySelector('span').textContent = this.word('title');
         $('f-title').textContent = this.word('head');
-        $('f-tabs').children[0].textContent = this.word('feasts');
+        const tab = (k, name) => { $('f-tabs').querySelector(`[data-tab=${k}]`).textContent = name; };
+        this.about.words(lang);
+        tab('petra', 'Petra');
+        tab('feasts', this.word('feasts'));
         this.life.words(lang);
-        $('f-tabs').children[2].textContent = this.life.word('tab');
+        tab('life', this.life.word('tab'));
         $('f-close').textContent = this.word('close');
         $('f-cross').setAttribute('aria-label', this.word('close'));
         $('f-note').firstChild.textContent = `${this.word('note')} `;
@@ -112,7 +117,7 @@ export class Festivals {
             return `<li data-feast="${f.id}" data-month="${weekly ? '' : new Date(t).getUTCMonth()}" class="${i ? '' : 'next'}"><div class="day" aria-hidden="true">${day}</div><div>${i || on ? '' : `<em>${this.word('next')}</em>`}<h3>${f.name[lang]}</h3><p class="when">${when} · ${wait}</p><p>${f.text[lang]}</p>${go}</div></li>`;
         }).join('');
         const { words, intro, items, dates: mine } = this.story, near = mine.map(id => list.find(e => e.f.id === id)).sort((a, b) => a.t - b.t);
-        $('f-tabs').children[1].textContent = words.tab[lang];
+        tab('dimoni', words.tab[lang]);
         $('d-talk').querySelector('span').textContent = words.talk[lang];
         $('d-go').textContent = words.go[lang];
         $('d-intro').textContent = intro[lang];
@@ -181,6 +186,7 @@ export class Festivals {
 
     key(code) {
         if (code === 'Enter' && !this.open && this.beside && !this.app.tours.open) { this.tale(); return true; }
+        if (code === 'KeyI') { const on = !this.open || this.tab !== 'petra'; this.tab = 'petra'; this.turn(); this.show(on); return true; }
         if (code === 'KeyK' || this.open && code === 'Escape') { this.show(); return true; }
         return this.open;
     }

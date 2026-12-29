@@ -104,7 +104,7 @@ export class Tours {
         this.lang = language();
         this.speaker = new Speaker(`${base}voice/`);
 
-        this.mayor = new Mayor(data.words);
+        this.mayor = new Mayor(data);
         const { seat, look, sign } = data.home;
         this.mayor.sign.position.set(sign[0], world.floor(sign[0], sign[1]), sign[1]);
         this.mayor.sign.rotation.y = Math.atan2(look[0] - sign[0], look[1] - sign[1]);
@@ -145,6 +145,7 @@ export class Tours {
         this.lang = lang;
         for (const b of $('t-langs').children) b.classList.toggle('on', b.dataset.lang === lang);
         $('tours').lang = $('guide').lang = lang;
+        this.mayor.sign.userData.write(lang);
         $('t-title').textContent = this.word('tours');
         $('t-hello').textContent = this.word('hello');
         $('t-close').textContent = this.word('close');

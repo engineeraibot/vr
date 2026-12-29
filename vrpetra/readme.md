@@ -212,7 +212,7 @@ python railbed.py          (adds the measured ground of the old railway bed and 
 - `src/pots.js` plants in pots along Carrer des Sol and Carrer del Sol
 - `src/station_square.js` the square of the old station with its sculpture, the exercise park, the bed of the old railway to the end of the village with its retaining walls and the four ramps up to the street (heights from the PNOA-LiDAR survey of 2024), and the setts of the paved streets
 - `src/villa.js` the house with the tower opposite the theatre
-- `src/about.js`, `data/about.json` the page about Petra itself, in four languages, with the source of every section
+- `src/about.js`, `data/about.json` the page about Petra itself, the first tab of the traditions, in four languages, with the source of every section
 - `src/routes.js`, `data/routes.json` walks and rides from Petra on the aerial photo, with a GPX file for each; `tools/routes.py` finds the lines on the paths of OpenStreetMap
 - `src/crossing.js` the way between Petra and Bonany: button, signposts, the map of both, and Petra as simple blocks for the view from the hill
 - `src/lang.js`, `src/words.js` the language of the page (English, German, Spanish, Catalan), chosen on the first screen and shared with the tours and the traditions; the English text is the key, `data-t` marks the elements of `index.html` that follow it
