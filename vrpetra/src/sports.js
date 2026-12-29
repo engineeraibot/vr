@@ -263,10 +263,17 @@ export function buildSports(world, materials, tex, shade) {
                     for (const [i, j, g, h] of [[A, B, h0, h1], [B, A, h1, h0]]) pane(M, i, j, y, y, g, h, tone[k % 2]);
             }
         };
-        // closed all round: there is no opening beside the tennis court, and the real entrance is not known yet
-        const base = 1.6;
-        clad([a, c], [b, c], base); clad([b, d], [a, d], base); clad([a, d], [a, c], base); clad([b, c], [b, d], base);
-        ring(HALL);
+        // one small metal door in the west wall, open, and a wall a metre behind the courts: the other room is not shown
+        const base = 1.6, door = [-25.5, -24.5], [f1, f0] = door.map(t => (d - t) / (d - c)), end = -21.4, lintel = FLOOR + 2.1;
+        clad([a, c], [b, c], base); clad([b, d], [a, d], base); clad([b, c], [b, d], base);
+        clad([a, d], [a, c], base, undefined, 0, f0); clad([a, d], [a, c], lintel, undefined, f0, f1); clad([a, d], [a, c], base, undefined, f1, 1);
+        line(a, c, b, c); line(b, c, b, d); line(b, d, a, d); line(a, d, a, door[1]); line(a, door[0], a, c);
+        const metal = rgb('#8d979b');
+        for (const t of door) box(M, a, t, FLOOR - 0.6, 0.16, 2.75, 0.08, metal);
+        box(M, a, -25, lintel, 0.16, 0.08, 1.08, metal); box(W, a - 0.1, -25, FLOOR - 0.9, 0.5, 0.89, 1.08, CONCRETE);
+        box(M, a - 0.52, door[0] - 0.02, FLOOR + 0.02, 0.96, 2.06, 0.05, metal); box(M, a - 0.88, door[0] + 0.04, FLOOR + 1, 0.14, 0.03, 0.06, DARK); line(a, door[0], a - 1, door[0]);
+        for (const [u, v] of [[a, b], [b, a]]) pane(W, [u, end], [v, end], FLOOR - 0.5, FLOOR - 0.5, roofAt(end), roofAt(end), CREAM, 4);
+        line(a, end, b, end);
         for (let t = c; t < d; t += (d - c) / 8) for (const s of [a + 0.25, b - 0.25]) box(M, s, Math.min(d - 0.2, Math.max(c + 0.2, t)), FLOOR - 0.4, 0.3, roofAt(t) - FLOOR + 0.2, 0.24, STEEL);
         const p = (s, t, y) => { const [x, z] = at(s, t); return [x, y, z]; }, uv = [[0, 0], [1, 0], [1, 1], [0, 1]];
         for (const [t0, t1, y0, y1] of [[c - 0.2, BREAK, 11.6, 15.8], [BREAK, d + 0.2, 11.95, 15.98]]) {
