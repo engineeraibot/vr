@@ -17,6 +17,8 @@ LAT, LON = 39.6143884, 3.1121998
 KX, KY = 111320 * math.cos(math.radians(LAT)) * 1.0025, 111030
 GUTTER, EDGE, LINE, NARROW = 0.2, 0.75, 0.13, 3.4    # half the rows in the middle, wall to pale line, its width, street without them
 WIDEST, USUAL, STEP, ROAD = 5.5, 3.8, 5.0, 3.6      # metres: to each side, where nothing stands beside it, of a piece, half an asphalt road
+# Crossings where both streets go on. The aerial photo of 2024 shows the setts running through at these; at the others the asphalt does
+SETTS_THROUGH = [(-27, -233), (14, -116), (78, -97), (-78, -311), (-52, -473)]
 MINOR = {'unknown', 'footway', 'path', 'service', 'pedestrian', 'steps', 'track'}
 
 with open(DATA) as f:
@@ -50,7 +52,29 @@ def reach(p, d):
     return min((Point(p).distance(h) for h in hits), default=None)
 
 
-asphalt = unary_union([l.buffer(ROAD, cap_style='flat') for l in roads])
+def arms(lines, c):
+    """How many ways lead away from a point along these lines."""
+    out = []
+    for l in lines:
+        if l.distance(c) < 1.5:
+            s = l.project(c)
+            for d in (-8, 8):
+                if (s if d < 0 else l.length - s) > 3:
+                    q = l.interpolate(min(l.length, max(0, s + d)))
+                    a = math.atan2(q.y - c.y, q.x - c.x)
+                    if all(abs(math.remainder(a - b, 2 * math.pi)) > 0.5 for b in out):
+                        out.append(a)
+    return len(out)
+
+
+def runs_on(c):
+    """The setts go on through a junction where the asphalt only comes in from the side."""
+    return arms([l for _, l in paved], c) > 1 and arms(roads, c) < 2 or any(math.dist((c.x, c.y), p) < 4 for p in SETTS_THROUGH)
+
+
+meet = [g.centroid for l in roads for _, p in paved for g in [l.intersection(p.buffer(0.05))] if not g.is_empty]
+through = [c for c in meet if runs_on(c)]
+asphalt = unary_union([l.buffer(ROAD, cap_style='flat') for l in roads]).difference(unary_union([c.buffer(8) for c in through]))
 squares = unary_union([Polygon(pairs(p)).buffer(0) for p in data['plazas'] + [data['churchyard']]])
 taken, pieces, length, lines = unary_union([asphalt, squares]), [], {}, []
 
@@ -75,12 +99,13 @@ for name, line in sorted(paved, key=lambda q: -q[1].length):
         side = []
         for w in ((-u[1], u[0]), (u[1], -u[0])):
             near = sorted(r for q in (-1.5, 0, 1.5) for r in [reach((p.x + u[0] * q, p.y + u[1] * q), w)] if r)
-            r = near[len(near) // 2] + 0.25 if near else USUAL
-            side.append((p.x + w[0] * r, p.y + w[1] * r))
-            walls.append(r - 0.25 if near else USUAL)
+            side.append((w, near[len(near) // 2] + 0.25 if near else None))
+            walls.append(near[len(near) // 2] if near else USUAL)
         ends.append(side)
         frame.append((p, u))
     left_, right_ = smooth(walls[::2]), smooth(walls[1::2])
+    # in the mouth of a side street the setts keep the width that the street has beside it
+    ends = [[(frame[i][0].x + w[0] * (r or k[i] + 0.25), frame[i][0].y + w[1] * (r or k[i] + 0.25)) for (w, r), k in zip(side, (left_, right_))] for i, side in enumerate(ends)]
     across = lambda i, w: (frame[i][0].x - frame[i][1][1] * w, frame[i][0].y + frame[i][1][0] * w)
     for i, ((a, b), (c, d), s0, s1) in enumerate(zip(ends, ends[1:], stops, stops[1:])):
         if s1 - s0 < 0.05:
@@ -105,7 +130,17 @@ for name, line in sorted(paved, key=lambda q: -q[1].length):
             g = shapely.geometry.polygon.orient(Polygon(g.exterior).simplify(0.03))
             pieces.append([round(turn * 1000)] + [round(v * 100) for xy in g.exterior.coords[:-1] for v in xy])
             length[name] = length.get(name, 0) + g.area
+# Where one stretch hands over to the next at a junction their ends leave a crack or a wedge: fill it
+laid = unary_union([Polygon(pairs(p[1:])).buffer(0.02) for p in pieces])
+for c in unary_union([c.buffer(2) for c in through]).geoms:
+    c = c.centroid
+    here = laid.intersection(c.buffer(14))
+    fill = here.buffer(1.5, join_style='mitre').buffer(-1.5, join_style='mitre').intersection(c.buffer(9)).difference(unary_union([here, taken.difference(laid.buffer(0.3)).intersection(squares)]))
+    turn = min(pieces, key=lambda p: Polygon(pairs(p[1:])).distance(c))[0]
+    for g in polygons(fill.buffer(0.03, join_style='mitre')):
+        if g.area > 0.1:
+            pieces.append([turn] + [round(v * 100) for xy in shapely.geometry.polygon.orient(Polygon(g.exterior).simplify(0.03)).exterior.coords[:-1] for v in xy])
 data['setts'], data['settLines'] = pieces, lines
 with open(DATA, 'w') as f:
     json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
-print(len(pieces), 'pieces,', len(lines), 'lines;', ', '.join(f'{k} {v:.0f} m2' for k, v in sorted(length.items())))
+print(len(through), 'junctions with the setts running through;', len(pieces), 'pieces,', len(lines), 'lines;', ', '.join(f'{k} {v:.0f} m2' for k, v in sorted(length.items())))
