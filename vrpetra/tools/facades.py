@@ -505,6 +505,21 @@ def fronts(walls):
     return sorted(groups, key=lambda g: -g['len'])
 
 
+def split(groups, notes):
+    """Parts of a house that stand in one line but do not look alike: a line of neighbours.txt with the length of one of
+    them takes that wall out of the front."""
+    for angle, length, *_ in notes:
+        near = [g for g in groups if abs((g['angle'] - angle + 180) % 360 - 180) < 20]
+        if not near or min(abs(g['span'] - length) for g in near) < 0.5:
+            continue
+        for g in near:
+            one = next((w for w in g['walls'] if abs(math.dist(w[3], w[4]) - length) < 0.1), None)
+            if one:
+                groups = [h for h in groups if h is not g] + fronts([one]) + fronts([w for w in g['walls'] if w is not one])
+                break
+    return groups
+
+
 def match(groups, seen, levels, floors):
     """Pairs the fronts in a photo, from left to right, with those of the plot."""
     known = [k for k, f in enumerate(seen) if f]
@@ -546,7 +561,7 @@ def main():
     colours = load('tools', 'colours.json')              # measured in the photos, see colours.py
     count, doubtful = collections.Counter(), []
     for key, walls in village.street_walls().items():
-        groups, note = fronts(walls), notes.get(key)
+        groups, note = split(fronts(walls), edges.get(key, [])), notes.get(key)
         for g in groups:
             g['tall'], g['side'] = village.wall_height(g['walls']), g is not groups[0]
             for angle, length, letter, colour in paint.get(key, []):

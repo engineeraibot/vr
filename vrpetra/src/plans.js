@@ -245,7 +245,8 @@ export class FacadePlans {
             if (h.balcony && form === 'f') {
                 if (style !== 'n') F.railing(out.sills, out.leaves, h.a - 0.04, h.b + 0.04, h.y0, 0.07, 0, 0.95, style, STONE);
             } else if (h.balcony === 'B') {
-                const w = Math.min(h.b - h.a + 1.1, 2 * s - 0.1, 2 * (F.l - s) - 0.1);
+                const next = holes.filter(o => o !== h && o.balcony === 'B' && o.y0 === h.y0).map(o => Math.abs(o.a + o.b - h.a - h.b) / 2 - 0.05);
+                const w = Math.min(h.b - h.a + 1.1, 2 * s - 0.1, 2 * (F.l - s) - 0.1, ...next);
                 if (w > 1) F.balcony(out.sills, out.leaves, s, h.y0, w, 0.8, style, body);
             } else if (['door', 'persiana', 'glassDoor'].includes(h.kind) && !h.balcony && h.y0 < front.ground + 1.8) {
                 F.block(out.sills, h.a - 0.08, h.b + 0.08, h.y0 - 0.5, h.y0, 0.28, STEP);

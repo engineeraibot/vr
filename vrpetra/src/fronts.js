@@ -18,14 +18,14 @@ export function buildFronts(world, houses, materials) {
         const l = Math.hypot(q[0] - p[0], q[1] - p[1]), ux = (q[0] - p[0]) / l, uz = (q[1] - p[1]) / l, nx = -uz, nz = ux;
         const [v0, v1] = atlas.v(i);
         const awning = f.kind === 'awning';
-        const h = awning ? 0.34 : 0.46, w = Math.min(l - 0.3, awning ? f.width || 10 : h * 1024 / 96);
+        const h = awning ? 0.34 : 0.46, w = Math.min(l - 0.3, f.width || (awning ? 10 : h * 1024 / 96));
         const s = Math.min(Math.max(l * (f.at ?? 0.5), w / 2 + 0.1), l - w / 2 - 0.1);
         const gy = world.height(p[0] + ux * s, p[1] + uz * s);
         const at = (d, y, o) => [p[0] + ux * d + nx * o, gy + y, p[1] + uz * d + nz * o];
         // The lettering keeps its proportions; the rest of a wide board repeats the plain edge colour.
         const text = (y, o) => {
-            const tw = Math.min(w, h * 1024 / 96) / 2, col = rgb(f.color);
-            T.quad(at(s - tw, y, o), at(s + tw, y, o), at(s + tw, y + h, o), at(s - tw, y + h, o), [0, v0], [1, v0], [1, v1], [0, v1], white);
+            const tw = Math.min(w, h * 1024 / 96) / 2, u = tw * 96 / h / 1024, col = rgb(f.color);
+            T.quad(at(s - tw, y, o), at(s + tw, y, o), at(s + tw, y + h, o), at(s - tw, y + h, o), [0.5 - u, v0], [0.5 + u, v0], [0.5 + u, v1], [0.5 - u, v1], white);
             for (const k of [-1, 1]) {
                 const a = k < 0 ? s - w / 2 : s + tw, z = k < 0 ? s - tw : s + w / 2;
                 if (z - a > 0.02) A.quad(at(a, y, o), at(z, y, o), at(z, y + h, o), at(a, y + h, o), [0, 0], [0, 0], [0, 0], [0, 0], col);
