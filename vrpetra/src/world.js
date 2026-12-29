@@ -110,7 +110,9 @@ export class World {
         this.cutouts = new Map();      // 'house/part/wall' of the walls with an open door in them: (facade, low) => its openings
         this.bare = new Set();         // those that get no eaves, cables or pipes of their own
         this.handmade = new Set();     // 'house/part/wall' of the walls that a module of their own finishes, from a photo
-        for (const k of ['fences', 'walls', 'gates']) data[k] = data[k].filter(w => !toPoints(w.slice(0, 2)).some(p => NO_FENCE.some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.3)));
+        const kept = w => !toPoints(w.slice(0, 2)).some(p => NO_FENCE.some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.3));
+        if (data.wallHeights) data.wallHeights = data.wallHeights.filter((_, i) => kept(data.walls[i]));
+        for (const k of ['fences', 'walls', 'gates']) data[k] = data[k].filter(kept);
         for (const w of [...data.walls, ...data.fences, ...data.gates, ...(data.hedges || [])]) {
             const p = toPoints(w);
             for (let i = 0; i + 1 < p.length; i++) this.addLine(p[i][0], p[i][1], p[i + 1][0], p[i + 1][1]);
@@ -118,7 +120,7 @@ export class World {
         for (const b of data.buildings) {
             if (b.k) b.p = b.v[0].p;                // one outline for the buildings that are modelled by hand
             for (const v of b.v) { v.pts = toPoints(v.p); v.round = v.t !== undefined && circle(v.pts); }
-            if (b.k === 'church' || b.k === 'convent' || b.k === 'offices' || b.k === 'station' || b.k === 'museum' || b.k === 'oven' || b.k === 'hotel' || b.k === 'stop') continue;         // these add their own outline
+            if (b.k === 'church' || b.k === 'convent' || b.k === 'offices' || b.k === 'station' || b.k === 'museum' || b.k === 'oven' || b.k === 'hotel' || b.k === 'stop' || b.k === 'club') continue;         // these add their own outline
             for (const { pts: p, e } of b.v) for (let i = 0; i < p.length; i++) {
                 if (e[i] === 'x' || e[i] === 'p') continue;      // against another part of the house or a neighbour
                 const q = p[(i + 1) % p.length];

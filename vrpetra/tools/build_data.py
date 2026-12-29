@@ -294,6 +294,8 @@ def main():
             h['k'], h['n'] = 'hotel', 'Hotel Bytra'
         elif h['id'] == 'be0484c6-34ca':                   # see src/barstop.js
             h['k'], h['n'] = 'stop', 'Bar Stop'
+        elif h['id'] in ('66b31e0d-ddcf', '3d677ecf-318a', 'be9b0ae6-53c1', '3fd8a84e-ce09', 'f0dd68c0-f273'):  # see src/sports.js
+            h['k'], h['n'] = 'club', 'Na Capitana'
         elif h['id'] == 'ee462566-dc14':                   # the map has the name on a house round the corner
             h['n'] = 'Casa natal del Fra Juníper Serra'
         elif h['id'] == '6daea93d-a136':

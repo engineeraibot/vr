@@ -4,6 +4,7 @@ import { Mesher, rgb } from './build.js';
 import { rails, rng, toPoints } from './world.js';
 import { signAtlas } from './textures.js';
 import { GARDENS } from './finish.js';
+import { COURT_TREES, onCourt } from './sports.js';
 
 const STONE = rgb('#e6d2ab'), PALE = rgb('#efe0bf'), WOOD = rgb('#6b4a2e'), IRON = [0.03, 0.045, 0.04], GREEN = rgb('#2f5247'), CAST = rgb('#26352f');
 
@@ -32,12 +33,12 @@ export function buildProps(world, materials, tex) {
     const pine = [[-126.2, -58.2, 3.9, 11.8], [-116.6, -60.4, 3.9, 16], [-112.8, -62.4, 3.4, 15], [-99.6, -65.4, 3.6, 16.2], [-93, -70.6, 3.6, 19], [-89, -69.6, 3.1, 18.2], [-88, -74.6, 2.9, 18.2], [-83, -77.4, 2.8, 17.4]];
     const palms = [[34.6, 18.7, 11.4], [42.9, 16.3, 11.4], [37, 26.9, 11.2], [44.9, 24.9, 11.3]];
     for (const [x, z] of toPoints(D.palms)) if (!inSquare([x, z])) palms.push([x, z, 4 + r() * 4]);
-    for (const [x, z] of [...palms, ...broad, ...olives, ...byChurch, ...cypress, ...pine]) world.addCircle(x, z, 0.35);
-    group.add(palmTrees(world, palms, materials), crowns(world, broad, '#6f9440', materials), crowns(world, olives, '#93a083', materials), crowns(world, byChurch, '#6f9440', materials), pines(world, pine, materials));
+    for (const [x, z] of [...palms, ...broad, ...olives, ...byChurch, ...COURT_TREES, ...cypress, ...pine]) world.addCircle(x, z, 0.35);
+    group.add(palmTrees(world, palms, materials), crowns(world, broad, '#6f9440', materials), crowns(world, olives, '#93a083', materials), crowns(world, byChurch, '#6f9440', materials), crowns(world, COURT_TREES, '#647f48', materials), pines(world, pine, materials));
     // the rest in blocks of 160 m, so that only the blocks in view are drawn
     const blocks = new Map();
     for (const t of trees) {
-        if (inSquare(t) || clear(t)) continue;
+        if (inSquare(t) || clear(t) || onCourt(...t)) continue;
         offRails(t);
         if (t[2] > 1.5) world.addCircle(t[0], t[1], 0.3);
         const key = Math.floor(t[0] / 160) + ',' + Math.floor(t[1] / 160);
@@ -366,7 +367,7 @@ function monument(world, S, P, G) {
     c.forEach((p, i) => { const q = c[(i + 1) % 4]; world.addLine(p[0], p[1], q[0], q[1]); });
 }
 
-function cafeTable(P, x, y, z, turn, parasol) {
+export function cafeTable(P, x, y, z, turn, parasol) {
     const metal = rgb('#8d9296'), seat = rgb('#7a5a3a');
     P.prism(x, y, z, 0.24, 0.2, 0.04, 10, 1, metal);
     P.prism(x, y, z, 0.035, 0.035, 0.72, 6, 1, metal);
