@@ -47,6 +47,9 @@ export function buildStationSquare(world, materials, tex, shade) {
         for (let s = 14; s < 47; s += 2.2) { const [x, z] = along(s + 1.1, 8.95); S.box(x, world.height(x, z) - 0.4, z, 2.2, 1.25, 0.38, 4, rgb('#e2c9a0'), Math.atan2(DIR[1], DIR[0])); }
         { const [a, b] = [along(14, 8.95), along(47.2, 8.95)]; world.addLine(...a, ...b); }
         statue(world, F, D);
+        walk(world, group, E, tex, shade);
+        pergola(world, F);
+        sides(world, F, S);
         // cypresses beside the station and round clipped bushes
         for (const [x, n, h, w] of [[366.2, 56.6, 17, 1.7], [368.8, 54.0, 18, 1.9], [371.3, 52.2, 16, 1.7]]) {
             const [X, Z] = at([x, n]), y = world.height(X, Z);
@@ -71,22 +74,81 @@ export function buildStationSquare(world, materials, tex, shade) {
     return group;
 }
 
+// The promenade towards the west: worn asphalt between verges of grass, up to every street that crosses it
+function walk(world, group, E, tex, shade) {
+    const way = world.streets.find(s => s.name === 'Passeig del tren' && s.pts.length > 9), A = new Mesher(), col = evenly('asphalt').multiply(new THREE.Color(0.33, 0.295, 0.265)).toArray();
+    if (!way) return;
+    const cars = world.streets.filter(s => s.kind !== 'pedestrian' && s.kind !== 'footway' && s.kind !== 'path');
+    const far = (x, z) => cars.every(({ pts }) => pts.slice(1).every((q, i) => {
+        const p = pts[i], dx = q[0] - p[0], dz = q[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz || 1)));
+        return Math.hypot(p[0] + dx * t - x, p[1] + dz * t - z) > 5;
+    }));
+    const line = [];
+    for (let i = 0; i + 1 < way.pts.length; i++) {
+        const [p, q] = [way.pts[i], way.pts[i + 1]], n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 2.5);
+        for (let k = 0; k < n; k++) line.push([p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n]);
+    }
+    const last = line.findIndex(p => p[0] > 314.5);
+    const side = line.map((p, i) => { const a = line[Math.max(0, i - 2)], b = line[Math.min(line.length - 1, i + 2)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; });
+    const at = (i, d) => [line[i][0] + side[i][0] * d, line[i][1] + side[i][1] * d];
+    for (let i = 0; i < last; i++) {
+        if (!far(...line[i]) || !far(...line[i + 1])) continue;
+        const strip = (M, d, e, c, size, lift) => lay(world, M, [at(i, d), at(i + 1, d), at(i + 1, e), at(i, e)], c, size, 0, lift);
+        strip(A, -2.3, 2.3, col, 4.5, 0.035);
+        if (line[i][0] < 306) for (const s of [-1, 1]) strip(E, s * 2.3, s * (line[i][0] > 242 && line[i][0] < 297 ? 4.6 : 3.7), rgb('#7f9468'), 3.7, 0.02);
+    }
+    if (!A.empty) group.add(A.mesh(shade(new THREE.MeshLambertMaterial({ map: tex.asphalt, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), false));
+}
+
+// The gardens on both sides of the promenade between the pergola and the next crossing: low walls with a wire
+// fence on top, higher ones of blocks at the west end. Metres along the promenade and to its south side, height, fence.
+function sides(world, F, S) {
+    const O = [231.47, -226.4], u = [0.7565, 0.654], p = (s, d) => [O[0] + u[0] * s - u[1] * d, O[1] + u[1] * s + u[0] * d], turn = Math.atan2(-u[1], u[0]);
+    for (const [from, to, d, h, wire, M, col] of [[15, 31, 4.6, 1.65, 0, S, '#c9c0b2'], [31, 84, 4.6, 0.65, 1, S, '#dcc6a0'], [40.5, 50, -6.3, 2.2, 0, F, '#bdb8b0'], [50, 84, -5.6, 0.5, 1, F, '#d3c8b8']]) {
+        const n = Math.round((to - from) / 2.4), l = (to - from) / n;
+        for (let i = 0; i < n; i++) {
+            const s = from + (i + 0.5) * l, [x, z] = p(s, d), y = world.height(x, z);
+            M.box(x, y - 0.4, z, l + 0.02, h + 0.4, 0.22, 4, rgb(col), turn);
+            if (!wire) continue;
+            F.box(x, y + h, z, 0.04, 0.95, 0.04, 1, rgb('#8d928c'), turn);
+            for (const up of [0.15, 0.4, 0.65, 0.9]) F.box(x, y + h + up, z, l + 0.02, 0.012, 0.012, 1, rgb('#7f857f'), turn);
+        }
+        world.addLine(...p(from, d), ...p(to, d));
+    }
+}
+
+// Where the promenade meets the street beside Bar Stop: the steel pergola, and across the street the board for notices
+function pergola(world, F) {
+    const steel = rgb('#4f5a57'), a = Math.atan2(-33.28, 28.5), u = [Math.cos(a), -Math.sin(a)], w = [-u[1], u[0]], C = [314.6, -149.0], turn = a;
+    const p = (s, d) => [C[0] + u[0] * s + w[0] * d, C[1] + u[1] * s + w[1] * d];
+    for (let s = -4.5; s <= 4.6; s += 3) for (const d of [-1.7, 1.7]) { const [x, z] = p(s, d), y = world.height(x, z); F.box(x, y - 0.1, z, 0.09, 2.75, 0.09, 1, steel, turn); world.addCircle(x, z, 0.1); }
+    const y = world.height(...C) + 2.62;
+    for (const d of [-1.7, 1.7]) { const [x, z] = p(0, d); F.box(x, y, z, 9.6, 0.12, 0.08, 1, steel, turn); }
+    for (let s = -4.7; s <= 4.75; s += 0.31) { const [x, z] = p(s, 0); F.box(x, y + 0.12, z, 0.05, 0.07, 3.9, 1, rgb('#9a8f7c'), turn); }
+    // the board: two wooden posts, a brown panel and a small roof of boards
+    const [x, z] = [334.2, -131.6], g = world.height(x, z), wood = rgb('#9a5c30'), b = 0.25, q = d => [x + Math.cos(b) * d, z - Math.sin(b) * d];
+    for (const d of [-0.72, 0.72]) { const [X, Z] = q(d); F.box(X, g - 0.1, Z, 0.13, 2.35, 0.13, 1, wood, b); world.addCircle(X, Z, 0.15); }
+    F.box(x, g + 0.95, z, 1.32, 1.15, 0.05, 1, rgb('#5d3822'), b);
+    const M = new THREE.Matrix4().makeRotationY(b).setPosition(x, g + 2.28, z);
+    for (const s of [-1, 1]) F.add(new THREE.BoxGeometry(1.95, 0.05, 0.55).rotateX(s * 0.42).translate(0, 0.06, s * 0.24), M, rgb('#6b4a33'));
+}
+
 // The tall dark woman with a crown of glass, on a base like a rock with a hollow, inside a ring of posts with a chain
 function statue(world, F, D) {
-    const [x, z] = STATUE, y = world.height(x, z), bronze = rgb('#3d3b3c'), rock = rgb('#5a585a'), rust = rgb('#4a2a1e'), M = new THREE.Matrix4().makeRotationY(-0.6).setPosition(x, y, z);
+    const [x, z] = STATUE, y = world.height(x, z), bronze = rgb('#3d3b3c'), rock = rgb('#5a585a'), rust = rgb('#4a2a1e'), M = new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(x, y, z);
     const add = (g, col) => F.add(g, M, col);
-    add(new THREE.SphereGeometry(1, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.75, 1.15, 1.55).translate(0.35, -0.05, 0), rock);
-    add(new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.25, 0.5, 1.1).translate(-1.35, -0.05, 0.1), rock);
-    add(new THREE.CylinderGeometry(0.45, 0.45, 0.05, 20).translate(0.2, 1.1, 0), rgb('#7c675a'));
-    for (const [a, b] of [[-0.2, 0.15], [0.2, 0.15], [0, -0.22]]) add(new THREE.CylinderGeometry(0.045, 0.045, 0.24, 8).translate(0.2 + a, 1.22, b), rust);
+    add(new THREE.SphereGeometry(1, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.55, 1.15, 1.75).translate(0.2, -0.05, 0.3), rock);
+    add(new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.1, 0.5, 1.25).translate(0.1, -0.05, -1.4), rock);
+    add(new THREE.CylinderGeometry(0.62, 0.62, 0.05, 20).translate(0.2, 1.1, 0), rgb('#7c675a'));
+    for (const [a, b] of [[-0.4, 0.15], [0.4, 0.15], [-0.4, -0.2], [0.4, -0.2]]) add(new THREE.CylinderGeometry(0.045, 0.045, 0.24, 8).translate(0.2 + a, 1.22, b), rust);
     // radius of the robe at each height: narrow hem, wide hips, slim shoulders
     const robe = [[0, 0], [0.40, 0], [0.47, 0.12], [0.47, 0.6], [0.52, 1.0], [0.56, 1.2], [0.5, 1.5], [0.41, 1.95], [0.35, 2.4], [0.33, 2.75], [0.28, 3.0], [0.15, 3.16], [0.095, 3.22], [0.09, 3.32]].map(p => new THREE.Vector2(...p));
-    add(new THREE.LatheGeometry(robe, 26).scale(1, 1, 0.8).translate(0.2, 1.3, 0), bronze);
+    add(new THREE.LatheGeometry(robe, 26).scale(1.6, 1, 0.95).translate(0.2, 1.3, 0), bronze);
     add(new THREE.SphereGeometry(0.2, 18, 14).scale(0.92, 1.3, 1.05).translate(0.2, 4.82, 0.01), bronze);
     add(new THREE.SphereGeometry(0.03, 8, 6).translate(0.2, 4.82, 0.23), bronze);
     for (const s of [-1, 1]) {
-        add(new THREE.CapsuleGeometry(0.085, 0.75, 4, 10).rotateZ(s * 0.16).translate(0.2 + s * 0.35, 3.85, 0.02), bronze);
-        add(new THREE.CapsuleGeometry(0.07, 0.42, 4, 10).rotateX(-1.2).rotateY(-s * 0.7).translate(0.2 + s * 0.3, 3.5, 0.24), bronze);
+        add(new THREE.CapsuleGeometry(0.085, 0.75, 4, 10).rotateZ(s * 0.16).translate(0.2 + s * 0.52, 3.8, 0.02), bronze);
+        add(new THREE.CapsuleGeometry(0.07, 0.42, 4, 10).rotateX(-1.2).rotateY(-s * 0.7).translate(0.2 + s * 0.42, 3.42, 0.28), bronze);
     }
     add(new THREE.CylinderGeometry(0.21, 0.19, 0.17, 18).translate(0.2, 5.1, 0), rgb('#9a9a9c'));
     const r = rng('crown');
