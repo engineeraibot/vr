@@ -6,7 +6,6 @@
 import * as THREE from 'three';
 import { Mesher, rgb } from './build.js';
 import { tileUV } from './textures.js';
-import { lay } from './station_square.js';
 
 const V = (x, y) => new THREE.Vector2(x, y);
 const LEN = 28.46, DEEP = 23.6, EAVES = 6.35, RIDGE = 8.15;
@@ -271,6 +270,31 @@ export function buildOffices(world, materials) {
         if (z > 0) { D.box(x, y - 0.1, z / 2 + 0.05, 0.04, 0.04, 0.7, 1, iron); D.box(x, y - 0.5, 0.05, 0.05, 0.7, 0.05, 1, iron); } else D.box(x, y + 0.6, z, 0.02, 0.85, 0.02, 1, iron);
     }
 
+    // --- the back: low walls beside the steps, a bin, a bench, lanterns and the coat of arms over the middle arch
+    for (const e of [-1, 1]) {
+        const x = 14.25 + e * 4.82;
+        box(P, front, x, -1.2, -DEEP - 0.8, 0.3, 1.24, 1.6, ochre); box(P, front, x, 0, -DEEP - 0.8, 0.4, 0.1, 1.66, ochre);
+        box(P, front, x, -1.2, -DEEP - 1.86, 0.44, 1.12, 0.5, ochre); box(P, front, x, -0.08, -DEEP - 1.86, 0.52, 0.1, 0.58, ochre);
+        line([x, -DEEP], [x, -DEEP - 2.1]);
+    }
+    for (const x of [19.55, 20.05]) box(D, front, x, -1, -DEEP - 1.9, 0.07, 1.0, 0.34, [0.12, 0.06, 0.05]);
+    box(D, front, 19.8, 0, -DEEP - 1.9, 0.6, 0.04, 0.4, [0.12, 0.06, 0.05]);
+    C.prism(19.8, -0.75, -DEEP - 1.9, 0.18, 0.21, 0.6, 12, 1, rgb('#2456a8'));
+    world.addCircle(...at(19.8, -DEEP - 1.9), 0.35);
+    for (const o of [0.35, 0.47, 0.59]) box(P, front, 22.9, -0.5, -DEEP - o, 1.7, 0.05, 0.1, rgb('#8b7a66'));
+    for (const h of [-0.28, -0.12]) box(P, front, 22.9, h, -DEEP - 0.27, 1.7, 0.12, 0.04, rgb('#8b7a66'));
+    for (const x of [22.2, 23.6]) box(D, front, x, -1, -DEEP - 0.45, 0.06, 0.5, 0.34, iron);
+    for (const x of [8.5, 20.0]) {
+        const z = -DEEP - 0.62;
+        D.prism(x, 3.65, z, 0.09, 0.18, 0.4, 6, 1, [0.55, 0.52, 0.42]);
+        D.prism(x, 4.05, z, 0.22, 0.05, 0.2, 6, 1, iron);
+        D.box(x, 3.6, -DEEP - 0.32, 0.04, 0.04, 0.6, 1, iron); D.box(x, 3.3, -DEEP - 0.04, 0.05, 0.6, 0.05, 1, iron);
+    }
+    {
+        const w = new THREE.Shape([V(-0.32, 5.86), V(-0.32, 5.4), V(-0.2, 5.18), V(0, 5.06), V(0.2, 5.18), V(0.32, 5.4), V(0.32, 5.86)]);
+        P.add(new THREE.ExtrudeGeometry(w, { depth: 0.1, bevelEnabled: false }).translate(0, 0, 0), side(14.25, -DEEP, Math.PI), rgb('#c79a72'), 4);
+    }
+
     // --- where one cannot walk
     line([0, 0], [9.6, 0]); line([18.9, 0], [LEN, 0]); line([LEN, 0], [LEN, -DEEP]); line([0, 0], [0, -DEEP]);
     line([0, -DEEP], [LEN, -DEEP]); line([12.75, -DEEP + 3.2], [15.75, -DEEP + 3.2]);            // the glazed door is shut, the porch stands high over the playground
@@ -282,9 +306,5 @@ export function buildOffices(world, materials) {
     for (const x of [xb, xc]) for (const z of [za, zb]) world.addCircle(...at(x, z), 0.25);
 
     group.add(P.mesh(materials.plaster), S.mesh(materials.stone), T.mesh(materials.tiles), O.mesh(materials.openings), D.mesh(materials.dark, false), C.mesh(materials.plain), G.mesh(materials.plain));
-    // flat stones of all shapes in front of the steps at the back
-    const L = new Mesher(), all = new THREE.Group();
-    lay(world, L, [at(9.4, -DEEP - 1.9), at(19.1, -DEEP - 1.9), at(19.1, -DEEP - 7.5), at(9.4, -DEEP - 7.5)], rgb('#b3aa9c'), 6, 0.3, 0.05);
-    all.add(group, L.mesh(materials.rubble, false));
-    return all;
+    return group;
 }

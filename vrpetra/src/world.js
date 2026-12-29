@@ -2,7 +2,7 @@
 // World axes: x = east, y = up, z = south, in metres from the Juniper Serra monument.
 
 import { Site } from './site.js';
-import { NO_FENCE } from './finish.js';
+import { NO_FENCE, YARD_FENCES } from './finish.js';
 
 // height of the kerbs above the roadway
 export const KERB = 0.12;
@@ -121,6 +121,7 @@ export class World {
         const kept = w => !toPoints(w.slice(0, 2)).some(p => NO_FENCE.some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.3));
         if (data.wallHeights) data.wallHeights = data.wallHeights.filter((_, i) => kept(data.walls[i]));
         for (const k of ['fences', 'walls', 'gates']) data[k] = data[k].filter(kept);
+        if (data.buildings.some(b => b.k === 'offices') && !data.fences.includes(YARD_FENCES[0])) data.fences.push(...YARD_FENCES);
         for (const w of [...data.walls, ...data.fences, ...data.gates, ...(data.hedges || [])]) {
             const p = toPoints(w);
             for (let i = 0; i + 1 < p.length; i++) this.addLine(p[i][0], p[i][1], p[i + 1][0], p[i + 1][1]);
