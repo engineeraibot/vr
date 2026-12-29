@@ -24,16 +24,17 @@ export function lay(world, M, points, col, size = 1.6, turn = 0.31, lift = 0.025
 }
 
 export function buildStationSquare(world, materials, tex, shade) {
-    const group = new THREE.Group(), B = new Mesher(), F = new Mesher(), S = new Mesher(), D = new Mesher(), G = new Mesher(), E = new Mesher();
+    const group = new THREE.Group(), B = new Mesher(), F = new Mesher(), S = new Mesher(), D = new Mesher(), G = new Mesher(), E = new Mesher(), R = new Mesher();
     const steel = [0.1, 0.09, 0.09], grey = rgb('#c9c3b8'), ochre = rgb('#cdbdab'), pink = rgb('#cfb0a0');
     for (const { turn, p } of world.setts) lay(world, B, p, rgb('#c4bbae'), 1.6, turn);
     if (world.data.buildings.some(b => b.k === 'station')) {
         lay(world, B, OCHRE.map(at), ochre); lay(world, B, GREY.map(at), grey);
         // the promenade: pinkish brick, grey between the two lines of the rails of the old railway
-        const turn = Math.atan2(DIR[1], DIR[0]), strip = (a, b, d, e, col, lift) => lay(world, col === steel ? F : B, [along(a, d), along(b, d), along(b, e), along(a, e)], col, 1.6, turn, lift);
+        const turn = Math.atan2(DIR[1], DIR[0]), strip = (a, b, d, e, col, lift) => lay(world, col === steel ? R : B, [along(a, d), along(b, d), along(b, e), along(a, e)], col, 1.6, turn, lift);
         strip(3, 124, -1.75, 1.75, pink, 0.035); strip(3, 124, -0.47, 0.47, grey, 0.045);
         for (const d of [-0.5, 0.5]) strip(3, 124, d - 0.04, d + 0.04, steel, 0.055);
         strip(36, 66, -5.3, -2.9, ochre, 0.03);
+        railbed(world, B, R, E, S, pink, grey, steel);
         // grass on both sides of it and under the plane trees
         for (const [a, b, d, e] of [[14, 57.2, 1.75, 3.25], [57.2, 124, 1.75, 6], [14, 58, -2.9, -1.75], [14, 36, -9, -2.9], [36, 58, -11, -5.3]]) lay(world, E, [along(a, d), along(b, d), along(b, e), along(a, e)], rgb('#8f9468'), 3.7, turn, 0.02);
         // --- the soft floor of the exercise park
@@ -67,8 +68,32 @@ export function buildStationSquare(world, materials, tex, shade) {
     if (!E.empty) group.add(E.mesh(shade(new THREE.MeshLambertMaterial({ map: tex.soil, vertexColors: true, color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })), false));
     const brick = shade(new THREE.MeshLambertMaterial({ map: tex.setts, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     group.add(B.mesh(brick, false));
+    if (!R.empty) group.add(R.mesh(shade(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })), false));   // the rails lie over the brick, also far away
     for (const [m, mat] of [[F, materials.plain], [S, materials.stone], [D, materials.dark], [G, materials.leaves]]) if (!m.empty) group.add(m.mesh(mat));
     return group;
+}
+
+// The bed of the old railway goes on from the station to the last houses of the village, in a slight curve read from the
+// aerial photo: metres from the corner beside Bar Stop to the side of a straight line, and half its width
+const CURVE = [[123.9, 2.25, 1.75], [150, 2.2, 1.75], [190, 2.4, 1.75], [212, 2.4, 1.75], [230, 2.0, 1.75], [250, 1.6, 1.6], [270, 1.1, 1.4], [290, 0.7, 1.2], [320, -0.2, 1.05], [337, -0.6, 1.0], [346, -1.1, 1.0]];
+function railbed(world, B, R, E, S, pink, grey, steel) {
+    const u = [0.56835, -0.82278], p = (s, d) => at([P0[0] + u[0] * s - u[1] * d, P0[1] + u[1] * s + u[0] * d]), turn = Math.atan2(u[1], u[0]);
+    const value = (s, k) => { const i = Math.max(0, CURVE.findIndex(c => c[0] >= s) - 1), [a, b] = [CURVE[i], CURVE[i + 1]]; return a[k] + (b[k] - a[k]) * (s - a[0]) / (b[0] - a[0]); };
+    const side = s => value(s, 1), half = s => value(s, 2);
+    const strip = (M, a, b, d, e, col, size, lift, D = d, E = e) => lay(world, M, [p(a, side(a) + d), p(b, side(b) + D), p(b, side(b) + E), p(a, side(a) + e)], col, size, turn, lift);
+    for (let i = 0; i + 1 < CURVE.length; i++) {
+        const [a, , v] = CURVE[i], [b, , w] = CURVE[i + 1];
+        strip(B, a, b, -v, v, pink, 1.6, 0.035, -w, w); strip(B, a, b, -0.47, 0.47, grey, 1.6, 0.045);
+        for (const d of [-0.5, 0.5]) strip(R, a, b, d - 0.04, d + 0.04, steel, 1.6, 0.055);
+        strip(E, a, b, v, b > 260 ? 4.6 : 6, rgb('#8d8b62'), 3.7, 0.02, w);
+    }
+    for (const [a, b] of [[124, 150], [150, 153], [166, 190], [190, 211], [225, 250], [250, 268]]) strip(E, a, b, -3.6, -half(a), rgb('#8f9468'), 3.7, 0.02, -3.6, -half(b));
+    // the low wall towards the street that runs lower beside it
+    for (const [a, c, b, e] of [[250, -2.9, 267, -2.6], [277, -1.0, 337, -1.8]]) {
+        const n = Math.round((b - a) / 2.2);
+        for (let i = 0; i < n; i++) { const k = (i + 0.5) / n, [x, z] = p(a + (b - a) * k, c + (e - c) * k); S.box(x, world.height(x, z) - 0.5, z, (b - a) / n + 0.02, 1.15, 0.28, 4, rgb('#d8c6a6'), turn); }
+        world.addLine(...p(a, c), ...p(b, e));
+    }
 }
 
 // The promenade towards the west: worn asphalt between verges of grass, up to every street that crosses it

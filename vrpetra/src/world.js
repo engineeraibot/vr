@@ -11,8 +11,10 @@ export const KERB = 0.12;
 // and the pieces near each place
 let SETTS = [], near = new Map();
 const CELL = 8;
-// Beside the plane trees of the station square the pavement is level with the lane
-const LEVEL = [[347.2, -66.2, 325.6, -122.6, 5.2]];
+// The bed of the old railway from the station to the end of the village, and half its width
+const RAILS = [[326.5, -134.7, 396.8, -36.8, 2], [396.5, -37.2, 447.2, 36.0, 2.4], [447.2, 36.0, 520.5, 148.2, 2.4]];
+// There, and beside the plane trees of the station square, the pavement is level with the ground
+const LEVEL = [[347.2, -66.2, 325.6, -122.6, 5.2], [324.8, -137.1, 348.1, -104.6, 3.8], ...RAILS];
 function paveSetts(list) {
     SETTS = list.map(([turn, ...p]) => ({ turn: turn / 1000, p: toPoints(p) }));
     near = new Map();
@@ -29,7 +31,9 @@ function paveSetts(list) {
     return SETTS;
 }
 const inside = (p, x, z) => p.reduce((odd, [a, b], i) => { const [c, d] = p[(i + 1) % p.length]; return (b > z) !== (d > z) && x < (c - a) * (z - b) / (d - b) + a ? !odd : odd; }, false);
-export const setts = (x, z) => (near.get(Math.floor(x / CELL) * 10007 + Math.floor(z / CELL)) || []).some(p => inside(p, x, z)) || LEVEL.some(([a, b, c, d, w]) => {
+export const setts = (x, z) => (near.get(Math.floor(x / CELL) * 10007 + Math.floor(z / CELL)) || []).some(p => inside(p, x, z)) || on(LEVEL, x, z);
+export const rails = (x, z) => on(RAILS, x, z);
+const on = (list, x, z) => list.some(([a, b, c, d, w]) => {
     const l = Math.hypot(c - a, d - b), u = ((x - a) * (c - a) + (z - b) * (d - b)) / l, v = ((x - a) * (d - b) - (z - b) * (c - a)) / l;
     return u > 0 && u < l && Math.abs(v) < w;
 });
