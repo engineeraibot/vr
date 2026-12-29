@@ -1,0 +1,48 @@
+# Fronts of the houses on the southern and eastern edge of the town, read from the photos of the Catastro (Dirección General del
+# Catastro), with the wall that each photo shows. Same letters as in videos.txt: plot, direction the front faces, wall, shutters,
+# base, floors from the ground up; then d: the doors of the ground floor as in doors.txt, b: the balconies and porches as in
+# balconies.txt, floor by floor from the left.
+9746013ED0894N se p b r M.D.W.D..n..W/W.W..W...W....W d:mi-,kk-,lk
+9746012ED0894N se p b - M.n.R...W/O.OO..W d:mi,lk b:mra,mra
+9746015ED0894N se p d g OOOOO.D....../n.ww..w..../....w..w....
+9746015ED0894N sw p d g OO..../..w../..w.. b:nr
+9746014ED0894N se w b - .G..D/ww..B d:md+,md b:ip
+07041A00400046 sw t b - .w..
+9745015ED0894N e w b - ..G.../W.OOO.W d:md
+9644006ED0894S ne c d s W..G..D/W.LLL.B/W...W...W d:kk+,vk b:gc,ip
+9644007ED0894S ne w b s D....G../LLL.B/n...n.... d:gk,kb+ b:gc,ip
+9644005ED0894S ne c d - .W.D..G. d:py,ky+
+9645007ED0894N sw t b - ..W..D../...W....W. d:pb
+9645006ED0894N sw w d - .D..W./..B..W. d:vk b:sp
+9745012ED0894N sw w b - OOO/L.L.L b:nra,sp
+9645008ED0894N nw t b g M.M..W...W../n...W...W... d:mi,mi
+9645008ED0894N sw t b g .W..D..W/W..W...W d:lk
+9645009ED0894N sw w y s W.W..D...W.O/W.W.n...W.O d:oy b:sr,sr
+9645009ED0894N se w y s O...W...W/O...W...W b:sr,sr
+9644003ED0894S ne s - - n.a..M. d:id,mi+
+9644002ED0894S ne s - - ...M....G. d:mi+,cb
+9644001ED0894S ne s b - ..G... d:cb+
+9745018ED0894N se w d d ..SSS./..www.
+9645005ED0894N nw c r - OO.D.OO./W..LL..W b:sra,sra,sp
+9645011ED0894N sw w b - ........W..D..W........./........OO...OO......... d:pb- b:sr,sr
+9645011ED0894N se w b - .W./.W.
+9645013ED0894N nw s - - .M..... d:mi+
+9645015ED0894N nw t - - ...M.... d:mi+
+9645001ED0894N nw t b - G..P..M....W/LLLLLLL/LLLLLLL d:kb+,sc,mi+ b:ip,ip
+002500800ED08F se s g - D..W..R...W.. d:kq,hg
+9645014ED0894N nw t b - ....G.. d:cb+
+9644009ED0894S ne w d - ..W.D../..W... d:vk+
+9644004ED0894S ne w b g .W..W./LL....W/LL....W b:ip,ip
+9644004ED0894S nw w b g .D..W..G/n......./n....... d:oq,md-,kb+
+9645004ED0894N nw c g - .D..D./..B... d:kb+,pb b:sp
+9745013ED0894N ne w g - ..R... d:lg
+9745011ED0894N w t b - ..W..W.
+07041A00700039 s s y - .G.. d:kb+
+07041A00700039 e s y - ...W...
+07041A01100304 n s - - ........n
+07041A01200075 nw g - - ..n..n..n...
+07041A00700916 e t w - .W..W..W.
+07041A00500551 n s - - ...a. d:ik-
+07041A00500552 nw r - - .....
+07041A01200041 w s - - .....
+07041A00400055 se t - - .....

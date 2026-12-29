@@ -191,17 +191,19 @@ def as_text(real):
 
 
 def watched():
-    """What the videos of TVPetra show: {plot: [(direction the front faces, style, rows)]}, and the plots whose
-    photo a video confirms."""
+    """What the videos of TVPetra and the photos of the houses on the edge of the town show: {plot: [(direction the front
+    faces, style, rows, doors, balconies)]}, and the plots whose photo a video confirms."""
     out, sure = collections.defaultdict(list), set()
-    with open(os.path.join(HERE, 'videos.txt')) as f:
-        for line in f:
-            line = line.split('#')[0].split()
-            if len(line) == 2:
-                sure.add(line[0])
-            elif line:
-                ref, faces, wall, shutters, base, rows = line
-                out[ref].append((FACES[faces], wall + shutters + base, tidy(rows.split('/'))))
+    for name in ('videos.txt', 'edges.txt'):
+        with open(os.path.join(HERE, name)) as f:
+            for line in f:
+                line = line.split('#')[0].split()
+                if len(line) == 2:
+                    sure.add(line[0])
+                elif line:
+                    ref, faces, wall, shutters, base, rows, *more = line
+                    more = {w[0]: w[2:].replace(',', ' ') for w in more}
+                    out[ref].append((FACES[faces], wall + shutters + base, tidy(rows.split('/')) or ['.'], more.get('d'), more.get('b')))
     return out, sure
 
 
@@ -558,6 +560,7 @@ def main():
     village, notes, seen, panes, rails, spots, exact, (videos, sure) = Village(), readings(), doors(), windows(), balconies(), places(), sizes(), watched()
     edges, looked_at, wires, dark = nearby(), checked(), cables(), frames()
     paint = painted()
+    sheds = set(load('tools', 'sheds.json'))              # one floor, industrial or farming in the Catastro
     done, todo, styles, tones = [], [], {}, {}
     colours = load('tools', 'colours.json')              # measured in the photos, see colours.py
     count, doubtful = collections.Counter(), []
@@ -596,13 +599,13 @@ def main():
             kept.append((g, rows))
         pairs = kept
         filmed = []
-        for faces, style, rows in videos.get(key, []):
+        for faces, style, rows, leaf, bars in videos.get(key, []):
             g = min(groups, key=lambda g: (abs((g['angle'] - faces + 180) % 360 - 180) > 50, -g['len']))
             pairs = [p for p in pairs if p[0] is not g]
             filmed.append((g, rows))
             count['front seen in a video'] += 1
             tone = colours.get(key) if note and note['style'][0] == style[0] else None
-            done.append({**g, 'tone': tone, 'year': year, 'pots': False, 'style': style, 'rows': rows, 'floors': village.floors(g['walls'])})
+            done.append({**g, 'doors': leaf, 'rails': bars, 'tone': tone, 'year': year, 'pots': False, 'style': style, 'rows': rows, 'floors': village.floors(g['walls'])})
             if not note:
                 note = {'style': style}
         for angle, length, style, rows, where, known, leaf, bars, marks, tone in edges.pop(key, []):
@@ -658,6 +661,9 @@ def main():
             count['walls left to the rules'] += 1
             continue
         used.append((d, t['mid']))
+        if t['walls'][0][0] in sheds and (len(d['rows']) > 1 or set(d['rows'][0]) & set('WRwBL')):       # no front of a house on a workshop or barn
+            t.update(rows=['.G.' if t['span'] > 3.5 else '.'], style=t['style'] or d['style'], guess=True)
+            continue
         t.update(rows=d['rows'], style=t['style'] or d['style'], doors=d.get('doors'), panes=d.get('panes'), rails=d.get('rails'), spot=d.get('spot'), real=d.get('real'), metres=d.get('metres'), guess=True)
         if t['doors'] and t['style'][1] != d['style'][1]:             # shutters in the colour of this house
             t['doors'] = ' '.join(k[0] + '.' + k[2:] if k[0] in 'hl' else k for k in t['doors'].split())

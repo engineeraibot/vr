@@ -117,6 +117,11 @@ Then run `python tools/facades.py`, which writes `data/facades.json`.
 reference (`n`, `ne`, `e` and so on). They go before the photo of the Catastro. A line with only a reference and `ok`
 keeps a photo of the Catastro that a video confirms, although it does not fit the measured height or the colours.
 
+`tools/edges.txt` holds the houses on the southern and eastern edge of the town, read from the photos of the Catastro, in the
+same way, with their doors and balconies on the same line. `tools/sheds.json` lists workshops and farm buildings of one floor, which
+do not get the front of a house. The parts from number 911000 in `tools/lidar.json` are buildings of the current map of the Catastro
+that the older map lacked; only those with a roof in the laser survey of 2024 were added.
+
 The map of 2004 draws neighbouring houses of the same height as one. `tools/build_data.py` cuts such a wall where one property
 ends and the next begins, so that each house gets its own front. A single house that stands on two plots is listed under
 `one_house` in `tools/streets.json`, as a point on its front, and stays whole.
