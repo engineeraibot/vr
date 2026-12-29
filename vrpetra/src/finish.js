@@ -18,6 +18,8 @@ export const BANDS = {
     // The house at the corner of the station square, with two mouldings on its blind gable, and the vet beside Bar Stop
     'c3f8534d-a276/1/1': [['sills', '#c9a081', 0, 9.85, 3.75, 3.95, 0.07], ['sills', '#c9a081', 0, 9.85, 7.0, 7.2, 0.07], ['plaster', '#7f7568', 0, 9.85, 7.2, null], ['rubble', '#c79f84', 0, 9.85, -0.5, 0.5]],
     '6eff30b5-5482/0/1': [['plaster', '#d0a07a', 4.3, 9.17, -0.5, 1.1], ['sills', '#e8e4da', 1.1, 4.1, 2.5, 2.62, 0.7]],
+    // The windows of the bay of the house opposite the promenade
+    '991c965a-50bf/2/3': [['sills', '#4a5058', 0.2, 1.68, 0.8, 2.6, 0.02], ['sills', '#e8dfca', 0, 1.88, 3.2, 3.4, 0.25]], '991c965a-50bf/2/2': [['sills', '#4a5058', 0.15, 1.1, 0.8, 2.6, 0.02], ['sills', '#e8dfca', 0, 1.27, 3.2, 3.4, 0.25]],
     // South side of the promenade: a dark red foot and a moulding on the yellow house, a pink foot on the long low row
     ...Object.fromEntries([['60319ce3-eb43/2/2', 5.01, 1], ['60319ce3-eb43/0/2', 1.53], ['v582119/0/2', 3.2], ['66af9739-9435/1/3', 3.1]].map(([k, l, tall]) =>
         [k, [['plaster', '#94594a', 0, l, -0.5, 1.05], ...tall ? [['sills', '#8a4a3c', 0, l, 3.95, 4.15, 0.08]] : []]])),
@@ -29,9 +31,15 @@ export const BANDS = {
 export const YARDS = [
     { a: [151.3, -252.7], b: [141.2, -255.6], top: [[0, 5.6], [5.3, 3], [10.51, 3]], colour: '#e6bf74', foot: '#94594a', doors: [[1.9, 0.95, 1.95, '#1f5a45'], [8.9, 0.8, 2, '#1f5a45']] },
     { a: [128.8, -259.1], b: [119.5, -261.8], top: [[0, 3.9], [9.68, 3.6]], colour: '#d8cfcb', foot: '#cf9c93', doors: [[4.0, 0.9, 2.1, '#6d7278']] },
+    // the white wall of the garden and house opposite the promenade, higher towards the west
+    { a: [206.8, -227.75], b: [198.9, -232.0], top: [[0, 1.75], [0.45, 1.75], [0.46, 1.1], [8.97, 1.05]], colour: '#e9e6e6', foot: '#e9e6e6', doors: [] },
+    { a: [198.9, -232.0], b: [190.9, -236.6], top: [[0, 1.05], [2.9, 1.05], [2.91, 1.5], [9.23, 1.5]], colour: '#e9e6e6', foot: '#e9e6e6', doors: [] },
+    { a: [190.95, -236.58], b: [176.9, -243.1], top: [[0, 1.55], [15.48, 1.5]], colour: '#e9e6e6', foot: '#e9e6e6', doors: [] },
+    // the stairs to its terrace, with a door under them
+    { a: [196.4, -232.5], b: [191.7, -235.0], top: [[0, 1.2], [3.9, 3.2], [5.32, 3.2]], colour: '#e0cda9', foot: '#e0cda9', doors: [[4.1, 1.1, 2.05, '#3d2e26']] },
 ];
 // Fences of the map that are such a wall: a point near one of their ends
-export const NO_FENCE = [[141.21, -255.58], [128.77, -259.13]];
+export const NO_FENCE = [[141.21, -255.58], [128.77, -259.13], [206.92, -227.81], [199.01, -231.91], [185.25, -239.03], [186.42, -238.44], [191.59, -236.0]];
 
 // Garden walls: a point of the wall [x, z], material, colour, height
 export const GARDENS = [
