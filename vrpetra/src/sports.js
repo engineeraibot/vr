@@ -23,13 +23,17 @@ const within = ([a, b, c, d], s, t, e = 0) => s > a - e && s < b + e && t > c - 
 // Where no tree of the survey can stand
 export const onCourt = (x, z) => { if (x < 480 || z > 0 || z < -190) return false; const [s, t] = back(x, z); return [PITCH, SMALL, TENNIS, [2.4, 33, -47, 5.4], [-12, 5, 27, 58], [5, 12.6, 43, 52], [55, 97, 31, 45], DECK, BAR, [5, 27.4, -66, -44], [5.5, 25, 28, 45], [47.5, 54.5, -4, 47]].some(r => within(r, s, t)); };
 
-// The high wall round the yard and the back of the pavilion to the car park, and on both
-// sides of the mini field: [east, north, height of its top] at its corners, from the laser survey
+// The high wall round the yard and the back of the pavilion to the car park, on both
+// sides of the mini field and round the big pitch: [east, north, height of its top] at its corners, from the laser survey
 export const TALL = [
     [[656.5, 76.6, 5.73], [650.8, 91.2, 5.6], [690.2, 107, 5], [667.3, 167.1, 3.95]],
     [[640, 142.4, 3.5], [667.2, 152.8, 3.4], [667.6, 151.5, 3.4]],
     [[624.95, 157.44, 2.65], [667.3, 167.1, 2.3]],
     [[667.3, 167.1, 1.9], [661.3, 182.4, 1.3], [668.2, 183.7, 1]],
+    // round the big pitch without a gap: from the car park along the road, down the lane on its west side and back along the south
+    [[553.1, 142.6, 4.6], [552.1, 147.2, 4.5], [547.4, 148, 4.4], [537.6, 146, 4.5], [535.3, 154.8, 4.45], [533.1, 156.6, 4.4], [510, 152, 4.4], [487.8, 147.6, 4.5], [476, 145.1, 4.45], [469.4, 143.7, 4.2],
+        [470.4, 137, 4.3], [471.7, 131, 4.4], [473.6, 122, 4.5], [475.9, 116, 4.45], [476.5, 109.5, 4.55], [477.9, 103.3, 4.55], [480.8, 93.2, 4.7], [483.4, 88.5, 4.8], [492.1, 72, 5], [499.5, 56.6, 5.35], [501.6, 50.2, 5.6],
+        [502.6, 46, 5.6], [505.3, 37.5, 5.65], [509.1, 22.8, 5.6], [513.3, 7.5, 5.45], [545, 15.9, 5.75], [587.1, 27, 6.1], [620, 35.8, 6.2], [640, 41.2, 6.1], [667.4, 48.4, 6.1], [662.6, 58, 5.9], [656.5, 76.6, 5.73]],
 ];
 
 // The tall trees in a row between the small pitch and the hall: [x, z, radius, height]
