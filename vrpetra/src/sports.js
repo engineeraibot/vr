@@ -21,7 +21,15 @@ const DECK = [27.4, 48.2, 7.4, 50.3], POOL = [32.7, 44.9, 19.7, 44.5], KIDS = [3
 const FLOOR = 3.42, SIDE = 2.82, BREAK = -19.7;               // heights of the floor of the hall and of the paving round the pool
 const within = ([a, b, c, d], s, t, e = 0) => s > a - e && s < b + e && t > c - e && t < d + e;
 // Where no tree of the survey can stand
-export const onCourt = (x, z) => { if (x < 480 || z > 0 || z < -190) return false; const [s, t] = back(x, z); return [PITCH, SMALL, TENNIS, [2.4, 33, -47, 5.4], [-12, 5, 27, 58], [5, 12.6, 43, 52], DECK, BAR, [5, 27.4, -66, -44], [5.5, 25, 28, 45]].some(r => within(r, s, t)); };
+export const onCourt = (x, z) => { if (x < 480 || z > 0 || z < -190) return false; const [s, t] = back(x, z); return [PITCH, SMALL, TENNIS, [2.4, 33, -47, 5.4], [-12, 5, 27, 58], [5, 12.6, 43, 52], [55, 97, 31, 45], DECK, BAR, [5, 27.4, -66, -44], [5.5, 25, 28, 45]].some(r => within(r, s, t)); };
+
+// The high wall goes on past the edge of the village, round the yard and the back of the pavilion to the car park, and on both
+// sides of the mini field: [east, north, height of its top] at its corners, from the laser survey
+export const TALL = [
+    [[640, 41.57, 6.05], [667.2, 48.8, 6], [650.8, 91.2, 5.6], [690.2, 107, 5], [667.3, 167.1, 3.95]],
+    [[640, 142.4, 3.5], [667.2, 152.8, 3.4], [667.6, 151.5, 3.4]],
+    [[640, 160.45, 2.6], [667.3, 167.1, 2.3]],
+];
 
 // The tall trees in a row between the small pitch and the hall: [x, z, radius, height]
 export const COURT_TREES = [[1, -3, 10.4], [0.9, -8.5, 8.7], [1, -13.4, 8.6], [1.3, -19, 8.1], [1.2, -25.4, 9.3], [0.8, -32, 9.3], [1, -37.6, 10], [0.9, -43, 9.6],
@@ -34,7 +42,7 @@ export function buildSports(world, materials, tex, shade) {
     const group = new THREE.Group();
     group.name = 'sports';
     if (!world.data.buildings.some(b => b.k === 'club')) return group;
-    const W = new Mesher(), M = new Mesher(), T = new Mesher(), F = new Mesher(), L = new Mesher(), NET = new Mesher(), G = new Mesher(), D = new Mesher();
+    const W = new Mesher(), M = new Mesher(), T = new Mesher(), F = new Mesher(), L = new Mesher(), NET = new Mesher(), G = new Mesher(), D = new Mesher(), P = new Mesher();
     const ground = (s, t) => world.height(...at(s, t));
     // Box with its middle at s, t, from height y; w along s, d along t
     const box = (m, s, t, y, w, h, d, col, turn = 0) => { const [x, z] = at(s, t); m.box(x, y, z, w, h, d, 4, col, TURN + turn); };
@@ -74,6 +82,19 @@ export function buildSports(world, materials, tex, shade) {
         for (const [k, o] of [[0, 1], [n, -1]]) W.quad(p(k, e * o, up[k] - h - 0.6), p(k, -e * o, up[k] - h - 0.6), p(k, -e * o, up[k]), p(k, e * o, up[k]), [0, 0], [0.05, 0], [0.05, h / 4], [0, h / 4], col);
         line(...a, ...b);
     };
+    // A high rendered wall through places [s, t, height of its top], with a coping
+    const tall = way => way.slice(1).forEach((b, i) => {
+        const a = way[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), o = [-(b[1] - a[1]) / l * 0.13, (b[0] - a[0]) / l * 0.13], cream = rgb('#d3c8b2');
+        for (const [p, q, k] of [[a, b, -1], [b, a, 1]]) {
+            const [u, v] = [at(p[0] + o[0] * k, p[1] + o[1] * k), at(q[0] + o[0] * k, q[1] + o[1] * k)];
+            W.quad([u[0], p[2] - 4.4, u[1]], [v[0], q[2] - 4.4, v[1]], [v[0], q[2], v[1]], [u[0], p[2], u[1]], [0, 0], [l / 4, 0], [l / 4, 1.1], [0, 1.1], cream);
+        }
+        const c = (p, k) => { const [x, z] = at(p[0] + o[0] * k * 1.25, p[1] + o[1] * k * 1.25); return [x, p[2] + 0.01, z]; };
+        W.quad(c(a, -1), c(b, -1), c(b, 1), c(a, 1), [0, 0], [l / 4, 0], [l / 4, 0.08], [0, 0.08], CONCRETE);
+        for (const [p, k] of [[a, 1], [b, -1]]) { const [u, v] = [at(p[0] + o[0] * k, p[1] + o[1] * k), at(p[0] - o[0] * k, p[1] - o[1] * k)]; W.quad([u[0], p[2] - 4.4, u[1]], [v[0], p[2] - 4.4, v[1]], [v[0], p[2], v[1]], [u[0], p[2], u[1]], [0, 0], [0.07, 0], [0.07, 1.1], [0, 1.1], cream); }
+        line(a[0], a[1], b[0], b[1]);
+    });
+    for (const way of TALL) tall(way.map(([x, n, h]) => [...back(x, -n), h]));
     // Four walls up to a flat or sloping roof; `top` gives its height at s, t
     const house = ([a, b, c, d], top, col, m = W) => {
         for (const [p, q] of [[[a, c], [b, c]], [[b, c], [b, d]], [[b, d], [a, d]], [[a, d], [a, c]]]) {
@@ -115,7 +136,7 @@ export function buildSports(world, materials, tex, shade) {
         const [q, f] = [p(-w / 2, deep), p(w / 2, deep)]; line(q[0], q[1], f[0], f[1]); line(a[0], a[1], q[0], q[1]); line(b[0], b[1], f[0], f[1]);
     };
 
-    football(); small(); tennis(); pool(); hall(); bar(); changing(); playground();
+    football(); small(); tennis(); pool(); hall(); bar(); changing(); playground(); mini();
 
     // ------------------------------------------------------------ the football pitch, 63 by 100 m
     function football() {
@@ -262,7 +283,7 @@ export function buildSports(world, materials, tex, shade) {
             }
         }
         for (const [i, j] of [[a, b], [b, a]]) pane(M, [i, BREAK], [j, BREAK], 11.9, 11.9, 15.75, 15.75, pale[0]);
-        flat(F, [a, b, c, d], FLOOR, rgb('#a9aeab'));
+        flat(P, [a, b, c, d], FLOOR, rgb('#a9aeab'));
         for (const [q, r] of [[[b, door[0]], [b, door[1]]]]) pane(W, q, r, FLOOR - 0.8, FLOOR - 0.8, FLOOR, FLOOR, CONCRETE);
         for (const s of [6.4, 19.1]) padel(s, -42.4, FLOOR, false);
         for (const s of [11.4, 24.1]) for (const t of [-39, -32.4, -26, -13, -4]) box(L, s, t, roofAt(t) - 0.95, 1.2, 0.08, 0.35, [1.6, 1.6, 1.5]);
@@ -273,11 +294,11 @@ export function buildSports(world, materials, tex, shade) {
     // ------------------------------------------------------------ the pool with five marked lanes and the one for children, in green paving
     function pool() {
         const [a, b, c, d] = DECK, [p, q, k0, k1] = KIDS, [, , m0, m1] = POOL;
-        for (const r of [[a, p, c, d], [q, b, c, d], [p, q, c, k0], [p, q, k1, m0], [p, q, m1, d]]) flat(F, r, SIDE, GREEN);
+        for (const r of [[a, p, c, d], [q, b, c, d], [p, q, c, k0], [p, q, k1, m0], [p, q, m1, d]]) flat(P, r, SIDE, GREEN);
         for (const [u, v] of [[[a, c], [b, c]], [[b, c], [b, d]], [[b, d], [a, d]], [[a, d], [a, c]]]) pane(W, u, v, 0.4, 0.4, SIDE, SIDE, CREAM);
         for (const [r, col] of [[POOL, '#3389c0'], [KIDS, '#5ba6cc']]) {
             const [s0, s1, t0, t1] = r, e = 0.45;
-            flat(L, r, SIDE - 0.1, rgb(col));
+            flat(P, r, SIDE - 0.1, rgb(col));
             for (const u of [[s0 - e, s1 + e, t0 - e, t0], [s0 - e, s1 + e, t1, t1 + e], [s0 - e, s0, t0, t1], [s1, s1 + e, t0, t1]]) slab(u, SIDE - 0.12, 0.16, WHITE);
             ring([s0, s1, t0, t1]);
         }
@@ -292,7 +313,7 @@ export function buildSports(world, materials, tex, shade) {
         slab([45, 49.3, 47.6, 50.4], 1, 2.75, CREAM); slab([44.8, 49.5, 47.4, 50.6], 3.75, 0.16, rgb('#d59a7c')); ring([45, 49.3, 47.6, 50.4]);
         const rail = (u, v) => { mesh(u, v, SIDE - Math.min(ground(...u), ground(...v)) + 1.5, STEEL, 2.6); };
         rail([a, c], [a, 36.4]); rail([a, 38], [a, d]); rail([a, c], [b, c]); rail([b, c], [b, 47]);
-        wall([a, d], [45, d], 1.9 + SIDE - ground(36, 52), CREAM);
+        tall([[a, d + 0.2, 4.7], [45.1, d + 0.2, 4.7]]);
         world.decks.push((x, z) => { if (x < 595 || x > 635 || z > -100 || z < -165) return -Infinity; const [s, t] = back(x, z); return within(DECK, s, t) ? SIDE : -Infinity; });
     }
 
@@ -370,7 +391,7 @@ export function buildSports(world, materials, tex, shade) {
         for (const t of [30, 33.2, 36.4]) opening('e', t, 24.7, y + 0.95, 1.5, 1.15);
         opening('e', 38.9, 24.7, y, 1, 2.1, 'door', rgb('#8b9094')); opening('e', 42.7, 24.7, y + 0.95, 2.2, 1.2);
         opening('n', 14.6, d, 3.7, 1.2, 0.9); opening('n', 18, d, 3.7, 1.2, 0.9); opening('s', 16.4, c, y + 0.9, 2.4, 1.2);
-        wall([5.4, 51.8], [26.9, 51.8], 0.9, rgb('#c4beb2'));
+        wall([5.4, 51.8], [12.7, 51.8], 0.9, rgb('#c4beb2')); tall([[12.7, 51.8, 4.6], [27.3, 51.3, 4.6], [DECK[0], DECK[3] + 0.2, 4.7]]);
     }
 
     // ------------------------------------------------------------ changing rooms behind the stand
@@ -493,8 +514,32 @@ export function buildSports(world, materials, tex, shade) {
         }
     }
 
-    const layer = (map, k) => shade(new THREE.MeshLambertMaterial({ map, color: map ? evenly('asphalt') : 0xffffff, vertexColors: true, polygonOffset: true, polygonOffsetFactor: k, polygonOffsetUnits: k }));
+    // ------------------------------------------------------------ the mini football field east of the pool, with a tennis court drawn on it.
+    // Its larger part lies past the edge of the village, on a slope measured by the laser survey
+    function mini() {
+        const plan = [[54.9, 29.8], [97.8, 33], [97.4, 46.6], [54.9, 47.3]], fit = (v, a, b) => Math.min(b, Math.max(a, v));
+        world.beyond.push({
+            nearest(x, z) { let [s, t] = back(x, z); s = fit(s, 55.2, 97); t = fit(t, 30.3 + (s - 54.9) * 0.075, 46.3); return at(s, t); },
+            height(x, z) { const [s, t] = back(x, z); return 1.62 - 0.0165 * (t - 42) - 0.0045 * (s - 73); },
+        });
+        lay(world, F, plan.map(p => at(...p)), GREEN, 4, TURN, 0.06);
+        const e = 0.042, q = (u, v) => [75 + u * Math.cos(e) - v * Math.sin(e), 39.2 + u * Math.sin(e) + v * Math.cos(e)], draw = (a, b, c, d) => stripe(q(a, b), q(c, d), 0.07, 0.08);
+        for (const v of [-5.485, -4.115, 4.115, 5.485]) draw(-11.885, v, 11.885, v);
+        for (const u of [-11.885, 11.885]) draw(u, -5.52, u, 5.52);
+        for (const u of [-6.4, 6.4]) draw(u, -4.115, u, 4.115);
+        draw(-6.4, 0, 6.4, 0); arc(...q(-11.885, 0), 2, e - Math.PI / 2, e + Math.PI / 2, 0.07);
+        for (const [s, k] of [[58.8, -1], [95, 1]]) {          // goals with a bar and a net above them that stop the ball
+            goal(s, 38.8, 3.3, 2.05, k, 1.1, true);
+            const y = ground(s, 38.8), b = s + 0.5 * k;
+            for (const o of [-1.65, 1.65]) beam(M, [b, 38.8 + o, y + 2.05], [b, 38.8 + o, y + 2.8], 0.04, WHITE);
+            beam(M, [b, 37.15, y + 2.8], [b, 40.45, y + 2.8], 0.04, WHITE); pane(NET, [b, 37.15], [b, 40.45], y + 2.05, y + 2.05, y + 2.8, y + 2.8, WHITE, 0.5);
+        }
+        mesh([54.9, 29.8], [54.9, 41.9], 1.1); mesh([54.9, 43.1], [54.9, 47.3], 1.1);
+        for (const [a, b] of [[0, 1], [1, 2], [2, 3]]) line(...plan[a], ...plan[b]);
+    }
+
+    const layer = (map, k) => shade(new THREE.MeshLambertMaterial({ map, color: map ? evenly('asphalt') : 0xffffff, vertexColors: true, polygonOffset: k < 0, polygonOffsetFactor: k, polygonOffsetUnits: k }));
     const see = o => new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, side: THREE.DoubleSide, depthWrite: false, ...o });
-    group.add(F.mesh(layer(tex.asphalt, -2), false), L.mesh(layer(null, -4), false), W.mesh(materials.plaster), M.mesh(materials.plain), T.mesh(materials.edges), D.mesh(materials.dark, false), NET.mesh(see({ map: wires() }), false), G.mesh(see({ opacity: 0.2 }), false));
+    group.add(F.mesh(layer(tex.asphalt, -2), false), P.mesh(layer(tex.asphalt, 0), false), L.mesh(layer(null, -4), false), W.mesh(materials.plaster), M.mesh(materials.plain), T.mesh(materials.edges), D.mesh(materials.dark, false), NET.mesh(see({ map: wires() }), false), G.mesh(see({ opacity: 0.2 }), false));
     return group;
 }

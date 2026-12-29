@@ -47,5 +47,5 @@ export const GARDENS = [
     [291.9, -38.5, 'plaster', '#c2b490', 0.8],        // under the railing of the house with the tower, see villa.js
     [271.1, -58.8, 'plaster', '#a5a29a', 2.3],
     // round the sports ground, see sports.js
-    [514.39, -8.17, 'plaster', '#d3c8b2', 2.6], [511.37, -18.74, 'plaster', '#d3c8b2', 2.6], [502.3, -50.46, 'plaster', '#d3c8b2', 2.4], [487.7, -148.14, 'plaster', '#d3c8b2', 2.4], [640, -160.45, 'plaster', '#d3c8b2', 1.6],
+    [514.39, -8.17, 'plaster', '#d3c8b2', 2.6], [511.37, -18.74, 'plaster', '#d3c8b2', 2.6], [502.3, -50.46, 'plaster', '#d3c8b2', 2.4], [487.7, -148.14, 'plaster', '#d3c8b2', 2.4], [640, -160.45, 'plaster', '#d3c8b2', 1.1],
 ];
