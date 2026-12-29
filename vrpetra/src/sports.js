@@ -272,7 +272,7 @@ export function buildSports(world, materials, tex, shade) {
         for (const t of door) box(M, a, t, FLOOR - 0.6, 0.16, 2.75, 0.08, metal);
         box(M, a, -25, lintel, 0.16, 0.08, 1.08, metal); box(W, a - 0.1, -25, FLOOR - 0.9, 0.5, 0.89, 1.08, CONCRETE);
         box(M, a - 0.52, door[0] - 0.02, FLOOR + 0.02, 0.96, 2.06, 0.05, metal); box(M, a - 0.88, door[0] + 0.04, FLOOR + 1, 0.14, 0.03, 0.06, DARK); line(a, door[0], a - 1, door[0]);
-        for (const [u, v] of [[a, b], [b, a]]) pane(W, [u, end], [v, end], FLOOR - 0.5, FLOOR - 0.5, roofAt(end), roofAt(end), CREAM, 4);
+        clad([a, end], [b, end], base);
         line(a, end, b, end);
         for (let t = c; t < d; t += (d - c) / 8) for (const s of [a + 0.25, b - 0.25]) box(M, s, Math.min(d - 0.2, Math.max(c + 0.2, t)), FLOOR - 0.4, 0.3, roofAt(t) - FLOOR + 0.2, 0.24, STEEL);
         const p = (s, t, y) => { const [x, z] = at(s, t); return [x, y, z]; }, uv = [[0, 0], [1, 0], [1, 1], [0, 1]];
