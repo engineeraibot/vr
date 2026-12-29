@@ -136,6 +136,7 @@ export function buildSports(world, materials, tex, shade) {
         const [q, f] = [p(-w / 2, deep), p(w / 2, deep)]; line(q[0], q[1], f[0], f[1]); line(a[0], a[1], q[0], q[1]); line(b[0], b[1], f[0], f[1]);
     };
 
+    world.zones.push({ name: 'Na Capitana', inside: (x, z) => { if (x < 470 || z > 5) return false; const [s, t] = back(x, z); return within([-94, 98, -69, 54], s, t); } });
     football(); small(); tennis(); pool(); hall(); bar(); changing(); playground(); mini();
 
     // ------------------------------------------------------------ the football pitch, 63 by 100 m
@@ -262,12 +263,10 @@ export function buildSports(world, materials, tex, shade) {
                     for (const [i, j, g, h] of [[A, B, h0, h1], [B, A, h1, h0]]) pane(M, i, j, y, y, g, h, tone[k % 2]);
             }
         };
-        const base = 1.6, door = [-43.4, -38.4], at0 = (door[0] - c) / (d - c), at1 = (door[1] - c) / (d - c);
-        clad([a, c], [b, c], base); clad([b, d], [a, d], base); clad([a, d], [a, c], base);
-        clad([b, c], [b, d], base, undefined, 0, at0); clad([b, c], [b, d], base, undefined, at1, 1);
-        for (const [i, j] of [[0, 1], [1, 0]]) { const v = [[b, door[0]], [b, door[1]]]; pane(M, v[i], v[j], FLOOR + 4.18, FLOOR + 4.18, roofAt(v[i][1]), roofAt(v[j][1]), grey[0]); }
-        line(a, c, b, c); line(b, d, a, d); line(a, d, a, c); line(b, c, b, door[0]); line(b, door[1], b, d);
-        for (const t of door) box(M, b, t, FLOOR - 0.6, 0.25, 4.8, 0.2, STEEL);
+        // closed all round: there is no opening beside the tennis court, and the real entrance is not known yet
+        const base = 1.6;
+        clad([a, c], [b, c], base); clad([b, d], [a, d], base); clad([a, d], [a, c], base); clad([b, c], [b, d], base);
+        ring(HALL);
         for (let t = c; t < d; t += (d - c) / 8) for (const s of [a + 0.25, b - 0.25]) box(M, s, Math.min(d - 0.2, Math.max(c + 0.2, t)), FLOOR - 0.4, 0.3, roofAt(t) - FLOOR + 0.2, 0.24, STEEL);
         const p = (s, t, y) => { const [x, z] = at(s, t); return [x, y, z]; }, uv = [[0, 0], [1, 0], [1, 1], [0, 1]];
         for (const [t0, t1, y0, y1] of [[c - 0.2, BREAK, 11.6, 15.8], [BREAK, d + 0.2, 11.95, 15.98]]) {
@@ -284,7 +283,6 @@ export function buildSports(world, materials, tex, shade) {
         }
         for (const [i, j] of [[a, b], [b, a]]) pane(M, [i, BREAK], [j, BREAK], 11.9, 11.9, 15.75, 15.75, pale[0]);
         flat(P, [a, b, c, d], FLOOR, rgb('#a9aeab'));
-        for (const [q, r] of [[[b, door[0]], [b, door[1]]]]) pane(W, q, r, FLOOR - 0.8, FLOOR - 0.8, FLOOR, FLOOR, CONCRETE);
         for (const s of [6.4, 19.1]) padel(s, -42.4, FLOOR, false);
         for (const s of [11.4, 24.1]) for (const t of [-39, -32.4, -26, -13, -4]) box(L, s, t, roofAt(t) - 0.95, 1.2, 0.08, 0.35, [1.6, 1.6, 1.5]);
         world.cuts.push([at(a + 0.1, c + 0.1), at(b - 0.1, c + 0.1), at(b - 0.1, d - 0.1), at(a + 0.1, d - 0.1)]);

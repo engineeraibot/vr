@@ -106,6 +106,7 @@ export class World {
         this.grid = new Map();
         this.decks = [];               // heights feet can stand on: (x, z) => y, or -Infinity where there is nothing
         this.beyond = [];              // places past the edge of the village where one can walk: { nearest(x, z) => the closest point in it, height(x, z) }
+        this.zones = [];               // places with a name of their own: { name, inside(x, z) }
         this.rooms = [];               // floors inside buildings: (x, z) => y, or -Infinity outside them
         this.cuts = [];                // four corners of every place where the terrain is left out, under such a floor
         this.cutouts = new Map();      // 'house/part/wall' of the walls with an open door in them: (facade, low) => its openings
@@ -251,7 +252,7 @@ export class World {
             }
         }
         for (const p of PLAZAS) if (Math.hypot(x - p.x, z - p.z) < p.r) name = p.name;
-        return name;
+        return this.zones.find(q => q.inside(x, z))?.name || name;
     }
 
     // Keeps a point on the ground that one can reach: the village, or the hill of Bonany
