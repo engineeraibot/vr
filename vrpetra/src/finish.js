@@ -39,7 +39,7 @@ export const YARDS = [
     { a: [196.4, -232.5], b: [191.7, -235.0], top: [[0, 1.2], [3.9, 3.2], [5.32, 3.2]], colour: '#e0cda9', foot: '#e0cda9', doors: [[4.1, 1.1, 2.05, '#3d2e26']] },
 ];
 // Fences of the map that are such a wall: a point near one of their ends
-export const NO_FENCE = [[141.21, -255.58], [128.77, -259.13], [206.92, -227.81], [199.01, -231.91], [185.25, -239.03], [186.42, -238.44], [191.59, -236.0]];
+export const NO_FENCE = [[141.21, -255.58], [128.77, -259.13], [206.92, -227.81], [199.01, -231.91], [185.25, -239.03], [186.42, -238.44], [191.59, -236.0], [479.0, 91.89]];
 
 // Garden walls: a point of the wall [x, z], material, colour, height
 export const GARDENS = [
