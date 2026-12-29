@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Mesher, rgb } from './build.js';
 import { evenly } from './textures.js';
-import { KERB, toPoints } from './world.js';
+import { KERB, setts, toPoints } from './world.js';
 
 export function buildGround(world, tex, photo, shade) {
     const { n, cell, half, h } = world;
@@ -127,7 +127,7 @@ function leaveOut(cuts, g) {
 }
 
 // Cuts a triangle along the edges of the terrain triangles, so that it can follow the ground exactly.
-function drape(world, tri, draw) {
+export function drape(world, tri, draw) {
     const c = world.cell, h = world.half;
     let parts = [tri];
     for (const f of [p => (p[0] + h) / c, p => (h - p[1]) / c, p => (p[0] + h) / c + (h - p[1]) / c]) {
@@ -181,7 +181,9 @@ function pavements(world, tex, shade) {
             const [a, b, c] = t.map(i => all[i]);
             const flip = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0;
             const [M] = at(a[0], a[1]);
-            drape(world, flip ? [a, c, b] : [a, b, c], (p, q, r) => M.tri(up(p), up(q), up(r), uv(p), uv(q), uv(r), color));
+            drape(world, flip ? [a, c, b] : [a, b, c], (p, q, r) => {
+                if (!setts((p[0] + q[0] + r[0]) / 3, (p[1] + q[1] + r[1]) / 3)) M.tri(up(p), up(q), up(r), uv(p), uv(q), uv(r), color);
+            });
         }
     });
     for (const line of world.data.kerbs) {
@@ -192,6 +194,7 @@ function pavements(world, tex, shade) {
             const nx = -(p[i + 1][1] - p[i][1]) / l, nz = (p[i + 1][0] - p[i][0]) / l;      // towards the roadway
             for (let k = 0; k < n; k++) {
                 const P = t => [p[i][0] + (p[i + 1][0] - p[i][0]) * t, p[i][1] + (p[i + 1][1] - p[i][1]) * t];
+                if (setts(...P((k + 0.5) / n))) continue;
                 const a = P(k / n), b = P((k + 1) / n), [, K] = at(a[0], a[1]);
                 const out = (q, h, o) => [q[0] + nx * o, world.height(q[0], q[1]) + h, q[1] + nz * o];
                 const w = l / n, u = (q, d) => [q === a ? 0 : w / 3, d];

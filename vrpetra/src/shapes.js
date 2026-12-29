@@ -42,3 +42,6 @@ export function roof(M, ...p) {
     const up = Math.abs(n.x) > Math.abs(n.z), t = p.map(q => (up ? [q[2] / 1.8, q[0] / 1.8] : [q[0] / 1.8, q[2] / 1.8]));
     for (let i = 1; i + 1 < p.length; i++) M.tri(p[0], p[i], p[i + 1], t[0], t[i], t[i + 1], [1, 0.96, 0.93]);
 }
+
+// The wall from p to q, [x, z] from its left to its right end as seen from outside, with its foot at height y
+export const between = (p, q, y) => ({ m: side(p[0], p[1], Math.atan2(p[1] - q[1], q[0] - p[0])).setPosition(p[0], y, p[1]), l: Math.hypot(q[0] - p[0], q[1] - p[1]) });

@@ -15,9 +15,26 @@ export const BANDS = {
     'e695da53-3f69/0/5': [['plaster', '#d3b48c', 1.85, 3.3, 0.75, 2.75], ['rubble', '#b9a88f', 2.1, 3.05, 0.95, 2.5], ['plaster', '#d3b48c', 7.75, 8.75, 0.9, 2.35], ['rubble', '#b9a88f', 7.98, 8.52, 1.1, 2.15],
         ['rubble', '#cda980', 4.3, 9.76, -0.5, 0.95]],
     'e695da53-3f69/2/0': [['rubble', '#b8b1a4', 0, 10.09, -0.5, 2.75], ['plaster', '#a9a59c', 0, 10.09, 2.75, 3.15], ...[0.3, 1.7, 3.2, 4.6, 5.8].map(x => ['plaster', '#aaa69c', x, x + 0.16, -0.5, 2.75, 0.01])],
+    // The house at the corner of the station square, with two mouldings on its blind gable, and the vet beside Bar Stop
+    'c3f8534d-a276/1/1': [['sills', '#c9a081', 0, 9.85, 3.75, 3.95, 0.07], ['sills', '#c9a081', 0, 9.85, 7.0, 7.2, 0.07], ['plaster', '#7f7568', 0, 9.85, 7.2, null], ['rubble', '#c79f84', 0, 9.85, -0.5, 0.5]],
+    '6eff30b5-5482/0/1': [['plaster', '#d0a07a', 4.3, 9.17, -0.5, 1.1], ['sills', '#e8e4da', 1.1, 4.1, 2.5, 2.62, 0.7]],
+    // South side of the promenade: a dark red foot and a moulding on the yellow house, a pink foot on the long low row
+    ...Object.fromEntries([['60319ce3-eb43/2/2', 5.01, 1], ['60319ce3-eb43/0/2', 1.53], ['v582119/0/2', 3.2], ['66af9739-9435/1/3', 3.1]].map(([k, l, tall]) =>
+        [k, [['plaster', '#94594a', 0, l, -0.5, 1.05], ...tall ? [['sills', '#8a4a3c', 0, l, 3.95, 4.15, 0.08]] : []]])),
+    ...Object.fromEntries([['d9c10fb5-776e/1/1', 2.95], ['d9c10fb5-776e/0/1', 2.46], ['b978c5a8-cd6f/4/2', 4.81], ['b978c5a8-cd6f/0/3', 2.78]].map(([k, l]) => [k, [['plaster', '#cf9c93', 0, l, -0.5, 1.1]]])),
 };
+
+// High walls between houses along a street: ends [x, z] from left to right, heights of the top [metres along it, height], colour,
+// colour of the foot, and doors [middle, width, height, colour]
+export const YARDS = [
+    { a: [151.3, -252.7], b: [141.2, -255.6], top: [[0, 5.6], [5.3, 3], [10.51, 3]], colour: '#e6bf74', foot: '#94594a', doors: [[1.9, 0.95, 1.95, '#1f5a45'], [8.9, 0.8, 2, '#1f5a45']] },
+    { a: [128.8, -259.1], b: [119.5, -261.8], top: [[0, 3.9], [9.68, 3.6]], colour: '#d8cfcb', foot: '#cf9c93', doors: [[4.0, 0.9, 2.1, '#6d7278']] },
+];
+// Fences of the map that are such a wall: a point near one of their ends
+export const NO_FENCE = [[141.21, -255.58], [128.77, -259.13]];
 
 // Garden walls: a point of the wall [x, z], material, colour, height
 export const GARDENS = [
+    [291.9, -38.5, 'plaster', '#c2b490', 0.8],        // under the railing of the house with the tower, see villa.js
     [271.1, -58.8, 'plaster', '#a5a29a', 2.3],
 ];

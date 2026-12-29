@@ -222,7 +222,7 @@ function station(world, materials) {
     const U = [0.569, 0.822], W = [-0.822, 0.569], o = [354.73 + W[0] * 0.75, -70.62 + W[1] * 0.75];
     const { g, at } = place(world, o, [o[0] + U[0] * LEN, o[1] + U[1] * LEN], LEN / 2);
     const R = new Mesher(), S = new Mesher(), O = new Mesher(), T = new Mesher(), D = new Mesher();
-    const rubble = rgb('#f3e3c4'), stone = rgb('#ecd3ab'), trim = rgb('#d6bd98'), black = [0.025, 0.024, 0.022], green = [0.1, 0.13, 0.09], pale = [0.62, 0.6, 0.55];
+    const rubble = rgb('#f3e3c4'), stone = rgb('#ecd3ab'), trim = rgb('#d6bd98'), black = [0.025, 0.024, 0.022], brown = [0.3, 0.14, 0.09], pale = [0.62, 0.6, 0.55];
     const front = side(0, 0, 0), right = side(LEN, 0, Math.PI / 2), back = side(LEN, -DEEP, Math.PI), left = side(0, -DEEP, -Math.PI / 2);
     // stones long and short in turn beside an opening or on a corner
     const jamb = (m, x, dir, y0, y1, a, b, z = 0) => { for (let y = y0, i = 0; y < y1 - 0.05; y += 0.36, i++) { const w = i % 2 ? a : b; box(S, m, x + dir * w / 2, y, z, w, Math.min(0.35, y1 - y), 0.05, stone); } };
@@ -244,7 +244,7 @@ function station(world, materials) {
         for (const k of list) opening(m, ...k);
     };
     const X = [2.4, 6.1, 9.8], upper = X.map(x => [x, 5.0, 0.72, 1.3, 'glass']);
-    wall(front, LEN, [...upper, [X[0], 1.3, 0.75, 1.75, green], [X[1], 0.08, 1.4, 2.97, green], [X[2], 1.3, 0.75, 1.75, green]]);
+    wall(front, LEN, [...upper, [X[0], 1.3, 0.75, 1.75, brown], [X[1], 0.08, 1.4, 2.97, brown], [X[2], 1.3, 0.75, 1.75, brown]]);
     wall(back, LEN, [...upper, ...X.map(x => [x, 0.08, 1.15, 2.95, pale])]);
     wall(left, DEEP, [[DEEP / 2 + 0.1, 4.55, 0.62, 1.4, 'glass']], true);
     wall(right, DEEP, [[DEEP / 2 - 0.1, 4.55, 0.62, 1.4, 'glass']], true);
@@ -256,6 +256,11 @@ function station(world, materials) {
         const k = (z0 + z1) / 2, f = (r - e) / (z1 - k), low = e - over * f + 0.05, q = p => (m4 ? new THREE.Vector3(...p).applyMatrix4(m4).toArray() : p);
         roof(T, ...[[x0 - over, low, z1 + over], [x1 + over, low, z1 + over], [x1 + over, r + 0.05, k], [x0 - over, r + 0.05, k]].map(q));
         roof(T, ...[[x0 - over, low, z0 - over], [x1 + over, low, z0 - over], [x1 + over, r + 0.05, k], [x0 - over, r + 0.05, k]].map(q));
+        for (const z of [z1 + over, z0 - over]) {             // the underside, seen from the street
+            const p = [[x0 - over, low, z], [x1 + over, low, z], [x1 + over, r + 0.03, k], [x0 - over, r + 0.03, k]].map(q);
+            if (z > k) p.reverse();
+            S.quad(...p, [0, 0], [3, 0], [3, 1], [0, 1], trim.map(v => v * 0.7));
+        }
         for (const [z, y] of [[z1 + over, low], [z0 - over, low]]) for (const x of [x0 - over, x1 + over]) {        // thickness of the edges
             const l = Math.hypot(k - z, r + 0.05 - y), t = new THREE.Matrix4().makeRotationX(Math.atan2(r + 0.05 - y, z - k)).setPosition(x, (y + r + 0.05) / 2 - 0.05, (z + k) / 2);
             if (m4) t.premultiply(m4);
@@ -284,7 +289,7 @@ function station(world, materials) {
     plate(R, west, sheet(0, l, -0.6, e, [rect(l * 0.47, 1.6, 0.42, 0.5)]), -0.25, 0.25, rubble, 2.4);
     plate(R, east, sheet(0, l, -0.6, e), -0.25, 0.25, rubble, 2.4);
     for (const [m, n] of [[far, w], [near, w], [west, l], [east, l]]) { jamb(m, 0, 1, -0.4, e - 0.1, 0.35, 0.55); jamb(m, n, -1, -0.4, e - 0.1, 0.55, 0.35); }
-    opening(far, w / 2, 0.05, 0.85, 2.05, [0.3, 0.22, 0.15]);
+    opening(far, w / 2, 0.05, 0.85, 2.05, brown);
     box(D, west, l * 0.47, 1.6, -0.18, 0.42, 0.5, 0.03, black);
     const turn = M(new THREE.Matrix4().makeRotationY(Math.PI / 2));
     saddle(-l / 2, l / 2, -w / 2, w / 2, e, r, 0.35, turn);

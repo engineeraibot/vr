@@ -2,9 +2,19 @@
 // World axes: x = east, y = up, z = south, in metres from the Juniper Serra monument.
 
 import { Site } from './site.js';
+import { NO_FENCE } from './finish.js';
 
 // height of the kerbs above the roadway
 export const KERB = 0.12;
+
+// Streets paved with setts from wall to wall, without a raised pavement: [x, z, x, z, half the width] of each straight piece
+export const SETTS = [[63.5, 32.0, 123.46, 11.28, 4.6], [123.46, 11.28, 170.56, -3.32, 4.6], [170.56, -3.32, 228.5, -22.5, 4.6]];
+// Beside the plane trees of the station square the pavement is level with the lane
+const LEVEL = [[347.2, -66.2, 325.6, -122.6, 5.2]];
+export const setts = (x, z) => [...SETTS, ...LEVEL].some(([a, b, c, d, w]) => {
+    const l = Math.hypot(c - a, d - b), u = ((x - a) * (c - a) + (z - b) * (d - b)) / l, v = ((x - a) * (d - b) - (z - b) * (c - a)) / l;
+    return u > 0 && u < l && Math.abs(v) < w;
+});
 
 function pixels(img) {
     const c = document.createElement('canvas');
@@ -67,6 +77,7 @@ export class World {
         this.cutouts = new Map();      // 'house/part/wall' of the walls with an open door in them: (facade, low) => its openings
         this.bare = new Set();         // those that get no eaves, cables or pipes of their own
         this.handmade = new Set();     // 'house/part/wall' of the walls that a module of their own finishes, from a photo
+        data.fences = data.fences.filter(w => !toPoints(w.slice(0, 2)).some(p => NO_FENCE.some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.3)));
         for (const w of [...data.walls, ...data.fences, ...data.gates, ...(data.hedges || [])]) {
             const p = toPoints(w);
             for (let i = 0; i + 1 < p.length; i++) this.addLine(p[i][0], p[i][1], p[i + 1][0], p[i + 1][1]);
@@ -104,7 +115,7 @@ export class World {
 
     pavement(x, z) {
         const g = this.ground(x, z);
-        if (g.street < -0.3 || g.paved > 0) return this.height(x, z);
+        if (g.street < -0.3 || g.paved > 0 || setts(x, z)) return this.height(x, z);
         const i = Math.floor((x + this.half) / (2 * this.half) * 1024), j = Math.floor((z + this.half) / (2 * this.half) * 1024);
         const d = (this.kerb[(j * 1024 + i) * 4] ?? 0) / 255 * 8 - 4;
         return this.height(x, z) + KERB * Math.min(1, Math.max(0, d * 2 + 0.5));
