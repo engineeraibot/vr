@@ -2,7 +2,7 @@
 // courts outdoors and two in the hall beside them, the playground and the bar. Plan, heights, lines and masts are from the laser survey of
 // 2024 and the aerial photos of 2023 and 2024 (PNOA, IDEIB). The playground and the front of the bar follow photos taken
 // at night in December 2026; the other doors and windows, the
-// cladding of the hall and the seats under the roof of the stand are a guess.
+// east and south side of the hall and the seats under the roof of the stand are a guess.
 import * as THREE from 'three';
 import { Mesher, rgb } from './build.js';
 import { cafeTable } from './props.js';
@@ -257,27 +257,35 @@ export function buildSports(world, materials, tex, shade) {
     function hall() {
         floor(F, [2.6, 30.6, -65.9, -44.1], CONCRETE, 0.02);
         for (const [a] of PADEL) padel(a, -65.4, Math.max(...[-65.4, -60, -55.4, -50, -45.4].flatMap(t => [a, a + 5, a + 10].map(s => ground(s, t)))) + 0.03, true);
-        const [a, b, c, d] = HALL, grey = [rgb('#c9cecf'), rgb('#bcc2c4')], pale = [rgb('#e6ecec'), rgb('#dbe3e4')];
+        const [a, b, c, d] = HALL, grey = [rgb('#b3bac1'), rgb('#a5adb5')], pale = [rgb('#e6ecec'), rgb('#dbe3e4')];
         const roofAt = t => (t < BREAK ? 11.62 + (t - c) * 0.172 : 11.95 + (t - BREAK) * 0.178);
-        // cladding in upright sheets of half a metre, seen from both sides; a band of pale sheets lets the light in
-        const clad = (p, q, low, high, from = 0, to = 1) => {
+        // walls of grey concrete block, above them a narrow band that lets the light in and ribbed metal in upright sheets, seen from both
+        // sides, as a news film of IB3 from March 2024 shows the north and the west side (watched, not copied); the other two are taken to match
+        const block = [rgb('#aaa8a4'), rgb('#a29f9b'), rgb('#a6a4a0')], STRIP = 9.7, SHEETS = 10.4;
+        const clad = (p, q, low, from = 0, to = 1) => {
             const l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.round(l * (to - from) / 0.5), u = k => { const f = from + (to - from) * k / n; return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]; };
-            for (let k = 0; k < n; k++) {
-                const A = u(k), B = u(k + 1), top = v => (high === undefined ? roofAt(Math.max(c, Math.min(d, v[1]))) : high);
-                for (const [y, h0, h1, tone] of high === undefined ? [[low, 7.6, 7.6, grey], [7.6, 9, 9, pale], [9, top(A), top(B), grey]] : [[low, high, high, grey]])
-                    for (const [i, j, g, h] of [[A, B, h0, h1], [B, A, h1, h0]]) pane(M, i, j, y, y, g, h, tone[k % 2]);
-            }
+            const both = (A, B, y, h0, h1, col) => { pane(M, A, B, y, y, h0, h1, col); pane(M, B, A, y, y, h1, h0, col); }, A = u(0), B = u(n);
+            for (let y = low, k = Math.round(low); y < STRIP - 0.01; k++) { const e = Math.min(STRIP, y + 0.6); both(A, B, y, e, e, block[(k * 7) % 5 % 3]); y = e; }
+            both(A, B, STRIP, SHEETS, SHEETS, pale[0]);
+            const top = v => roofAt(Math.max(c, Math.min(d, v[1])));
+            for (let k = 0; k < n; k++) both(u(k), u(k + 1), SHEETS, top(u(k)), top(u(k + 1)), grey[k % 2]);
         };
         // one small metal door in the west wall, open, and a wall a metre behind the courts: the other room is not shown
         const base = 1.6, door = [-25.5, -24.5], [f1, f0] = door.map(t => (d - t) / (d - c)), end = -21.4, lintel = FLOOR + 2.1;
         clad([a, c], [b, c], base); clad([b, d], [a, d], base); clad([b, c], [b, d], base);
-        clad([a, d], [a, c], base, undefined, 0, f0); clad([a, d], [a, c], lintel, undefined, f0, f1); clad([a, d], [a, c], base, undefined, f1, 1);
+        clad([a, d], [a, c], base, 0, f0); clad([a, d], [a, c], lintel, f0, f1); clad([a, d], [a, c], base, f1, 1);
         line(a, c, b, c); line(b, c, b, d); line(b, d, a, d); line(a, d, a, door[1]); line(a, door[0], a, c);
         const metal = rgb('#8d979b');
         for (const t of door) box(M, a, t, FLOOR - 0.6, 0.16, 2.75, 0.08, metal);
         box(M, a, -25, lintel, 0.16, 0.08, 1.08, metal); box(W, a - 0.1, -25, FLOOR - 0.9, 0.5, 0.89, 1.08, CONCRETE);
         box(M, a - 0.52, door[0] - 0.02, FLOOR + 0.02, 0.96, 2.06, 0.05, metal); box(M, a - 0.88, door[0] + 0.04, FLOOR + 1, 0.14, 0.03, 0.06, DARK); line(a, door[0], a - 1, door[0]);
         clad([a, end], [b, end], base);
+        // dark red steel columns on the outside, three bays across; on the west side two tall doors to the other room, on the north a small window
+        const RED = rgb('#5c2a2d');
+        for (let k = 0; k < 4; k++) for (const t of [c - 0.12, d + 0.12]) { const s = a + (b - a) * k / 3; box(M, s, t, base, 0.3, roofAt(t < c ? c : d) - base - 0.3, 0.24, RED); }
+        for (const s of [a - 0.12, b + 0.12]) for (const t of [c + 0.1, d - 0.1]) box(M, s, t, base, 0.24, roofAt(t) - base - 0.3, 0.3, RED);
+        for (const t of [-9.3, -17.5]) { const y = ground(a - 0.3, t); box(M, a - 0.03, t, y - 0.3, 0.1, 3.7, 2.7, metal); box(M, a - 0.06, t, y - 0.3, 0.1, 3.6, 2.5, rgb('#4b5054')); box(M, a - 0.12, t, y, 0.03, 3.3, 0.04, DARK); }
+        box(M, 20.5, d + 0.02, 5, 1.2, 1, 0.08, metal); box(M, 20.5, d + 0.05, 5.07, 1.06, 0.86, 0.08, DARK);
         line(a, end, b, end);
         for (let t = c; t < d; t += (d - c) / 8) for (const s of [a + 0.25, b - 0.25]) box(M, s, Math.min(d - 0.2, Math.max(c + 0.2, t)), FLOOR - 0.4, 0.3, roofAt(t) - FLOOR + 0.2, 0.24, STEEL);
         const p = (s, t, y) => { const [x, z] = at(s, t); return [x, y, z]; }, uv = [[0, 0], [1, 0], [1, 1], [0, 1]];
