@@ -59,7 +59,7 @@ const STYLE = {
 };
 const DYE = {
     b: '#7a4b2b', k: '#3d332b', y: '#b8854a', q: '#948b7e', r: '#7a2d25', g: '#24734a', l: '#5a9c88', u: '#8299b3', c: '#cdbb95', w: '#e8e5dc',
-    i: '#b4b9bc', e: '#868c90', d: '#45494c',
+    i: '#b4b9bc', e: '#868c90', d: '#45494c', v: '#ad2b36',
 };
 const SIZE = { D: [1.15, 2.25], R: [1.25, 2.3], P: [1.45, 2.55, 0.72], A: [2.5, 2.8, 1.05], a: [1.35, 2.35], G: [2.45, 2.5], M: [2.6, 2.6], S: [2.4, 2.45] };
 const SAME = { b: 'byd', k: 'bd', g: 'gl', l: 'lg', y: 'yb', e: 'eud', u: 'ue', d: 'de' };      // shutters that this colour may stand for

@@ -21,7 +21,7 @@ export const BANDS = {
     // The windows of the bay of the house opposite the promenade
     '991c965a-50bf/2/3': [['sills', '#4a5058', 0.2, 1.68, 0.8, 2.6, 0.02], ['sills', '#e8dfca', 0, 1.88, 3.2, 3.4, 0.25]], '991c965a-50bf/2/2': [['sills', '#4a5058', 0.15, 1.1, 0.8, 2.6, 0.02], ['sills', '#e8dfca', 0, 1.27, 3.2, 3.4, 0.25]],
     // South side of the promenade: a dark red foot and a moulding on the yellow house, a pink foot on the long low row
-    ...Object.fromEntries([['60319ce3-eb43/2/2', 5.01, 1], ['60319ce3-eb43/0/2', 1.53], ['v582119/0/2', 3.2], ['66af9739-9435/1/3', 3.1]].map(([k, l, tall]) =>
+    ...Object.fromEntries([['60319ce3-eb43/2/2', 5.01, 1], ['60319ce3-eb43/0/2', 1.53], ['60319ce3-eb43/2/1', 9.82, 1], ['v582119/0/2', 3.2], ['66af9739-9435/1/3', 3.1]].map(([k, l, tall]) =>
         [k, [['plaster', '#94594a', 0, l, -0.5, 1.05], ...tall ? [['sills', '#8a4a3c', 0, l, 3.95, 4.15, 0.08]] : []]])),
     ...Object.fromEntries([['d9c10fb5-776e/1/1', 2.95], ['d9c10fb5-776e/0/1', 2.46], ['b978c5a8-cd6f/4/2', 4.81], ['b978c5a8-cd6f/0/3', 2.78]].map(([k, l]) => [k, [['plaster', '#cf9c93', 0, l, -0.5, 1.1]]])),
 };
