@@ -208,6 +208,7 @@ python setts.py            (adds the streets paved with setts to petra.json)
 - `src/site.js` the ground of that hill, from `data/bonany.json`, which `tools/bonany.py` makes from the terrain model, the aerial photo and the 1:5000 base map
 - `src/finish.js` bands of stone, cement and other colours on the walls, and garden walls that are not of dry stone, from photos taken in the street
 - `src/corners.js` houses that need more than doors and windows: the porch and gallery of Ca na Mulineta, the top floor of the yellow house opposite Es Casino
+- `src/pots.js` plants in pots along Carrer des Sol and Carrer del Sol
 - `src/station_square.js` the square of the old station with its sculpture, the exercise park, the bed of the old railway to the end of the village, and the setts of the paved streets
 - `src/villa.js` the house with the tower opposite the theatre
 - `src/about.js`, `data/about.json` the page about Petra itself, in four languages, with the source of every section

@@ -15,8 +15,8 @@ const LANE = [[340.8, 74.5], [343.4, 74.5], [344, 79.5], [347.5, 81.5], [336, 10
 const GREY = [[331.8, 60.6], [342.6, 65.2], [352, 65], [362, 58.5], [368, 50.5], [363, 47.5], [345, 38.5], [341.5, 38.5]];
 
 // Paving a little above the terrain, with its own colour
-export function lay(world, M, points, col, size = 1.6, turn = 0.31, lift = 0.025) {
-    const c = Math.cos(turn), s = Math.sin(turn), up = p => [p[0], world.height(p[0], p[1]) + lift, p[1]], uv = p => [(p[0] * c - p[1] * s) / size, (p[0] * s + p[1] * c) / size];
+export function lay(world, M, points, col, size = 1.6, turn = 0.31, lift = 0.025, [ox, oz] = [0, 0]) {
+    const c = Math.cos(turn), s = Math.sin(turn), up = p => [p[0], world.height(p[0], p[1]) + lift, p[1]], uv = ([x, z]) => [((x - ox) * c - (z - oz) * s) / size, ((x - ox) * s + (z - oz) * c) / size];
     for (const t of THREE.ShapeUtils.triangulateShape(points.map(p => new THREE.Vector2(...p)), [])) {
         const [a, b, d] = t.map(i => points[i]), flip = (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]) > 0;
         drape(world, flip ? [a, d, b] : [a, b, d], (p, q, r) => M.tri(up(p), up(q), up(r), uv(p), uv(q), uv(r), col));
@@ -24,9 +24,11 @@ export function lay(world, M, points, col, size = 1.6, turn = 0.31, lift = 0.025
 }
 
 export function buildStationSquare(world, materials, tex, shade) {
-    const group = new THREE.Group(), B = new Mesher(), F = new Mesher(), S = new Mesher(), D = new Mesher(), G = new Mesher(), E = new Mesher(), R = new Mesher();
+    const group = new THREE.Group(), B = new Mesher(), F = new Mesher(), S = new Mesher(), D = new Mesher(), G = new Mesher(), E = new Mesher(), R = new Mesher(), Q = new Mesher(), Q2 = new Mesher();
     const steel = [0.1, 0.09, 0.09], grey = rgb('#c9c3b8'), ochre = rgb('#cdbdab'), pink = rgb('#cfb0a0');
-    for (const { turn, p } of world.setts) lay(world, B, p, rgb('#c4bbae'), 1.6, turn);
+    // the streets: rows of stones across them, three rows along the middle for the water, and a pale line beside each wall
+    for (const { turn, p } of world.setts) lay(world, Q, p, rgb('#cfc4b2'), 1.6, turn + Math.PI / 2);
+    for (const { kind, turn, from, p } of world.settLines) kind ? lay(world, R, p, rgb('#bdb6a8'), 1.6, turn, 0.035) : lay(world, Q2, p, rgb('#cdc4b4'), 1.6, turn, 0.035, from);
     if (world.data.buildings.some(b => b.k === 'station')) {
         lay(world, B, OCHRE.map(at), ochre); lay(world, B, GREY.map(at), grey);
         // the promenade: pinkish brick, grey between the two lines of the rails of the old railway
@@ -66,6 +68,7 @@ export function buildStationSquare(world, materials, tex, shade) {
         group.add(A.mesh(shade(new THREE.MeshLambertMaterial({ map: tex.asphalt, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), false));
     }
     if (!E.empty) group.add(E.mesh(shade(new THREE.MeshLambertMaterial({ map: tex.soil, vertexColors: true, color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })), false));
+    for (const [m, k] of [[Q, -2], [Q2, -4]]) if (!m.empty) group.add(m.mesh(shade(new THREE.MeshLambertMaterial({ map: tex.rows, vertexColors: true, polygonOffset: true, polygonOffsetFactor: k, polygonOffsetUnits: k })), false));
     const brick = shade(new THREE.MeshLambertMaterial({ map: tex.setts, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     group.add(B.mesh(brick, false));
     if (!R.empty) group.add(R.mesh(shade(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })), false));   // the rails lie over the brick, also far away

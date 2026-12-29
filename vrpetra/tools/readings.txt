@@ -885,7 +885,7 @@
 9851316ED0895S p b r ..S.|S/W.B.W|W
 9851317ED0895S c b s MMM.D/.LLLL/.LLLL
 9851318ED0895S c g s W.S.D/.LLL/w..w
-9851319ED0895S p b g W..R.W/W..W.W/w..w.w
+9851319ED0895S c g r W..R.W/W..W.W/w..w.w
 9851320ED0895S t g g W.R.n.G/..www..W/..w...w
 9851501ED0895S s g - W......|R.P.D/W..W...|w..B
 9851502ED0895S p d g n..R..W./..W...W.
