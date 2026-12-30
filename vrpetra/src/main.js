@@ -1,3 +1,4 @@
+import { copyPictures, restorePictures, wiped } from './canvas.js';
 import * as THREE from 'three';
 import { World, PLACES } from './world.js';
 import { evenly, fromAbove, makeTextures, weathered } from './textures.js';
@@ -120,7 +121,7 @@ class App {
         const hall = buildBonanyInside(world, this.bonany.userData.front, this.materials);
         this.rooms.push(hall);
         this.scene.add(hall.userData.far);
-        buildAround(world, tex, './data/', this.isPhone).then(g => { this.scene.add(g); this.small.wood = g.getObjectByName('wood'); this.away = null; }).catch(e => console.warn('no surroundings', e));
+        this.around = buildAround(world, tex, './data/', this.isPhone).then(g => { this.scene.add(g); this.small.wood = g.getObjectByName('wood'); this.away = null; }).catch(e => console.warn('no surroundings', e));
         this.trees = this.scene.getObjectsByProperty('name', 'trees');
         this.motion = new BodyMotion();
         this.phoneHead = new PhoneHead();
@@ -311,8 +312,24 @@ class App {
             }, 3000);
         };
         canvas.addEventListener('webglcontextlost', () => { lost = true; wait(); });
-        canvas.addEventListener('webglcontextrestored', () => { lost = false; this.sky.redraw(); });
-        document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); wait(); });
+        canvas.addEventListener('webglcontextrestored', async () => {
+            this.holding = true;                                  // draw nothing until the pictures are back
+            const stone = this.materials.stone.map.image;
+            if (wiped(stone)) await restorePictures();
+            if (wiped(stone)) { wait(); return; }                 // without its pictures the village would be black
+            if (this.renderer.getContext().isContextLost()) return;
+            lost = this.holding = false;
+            this.mapDirty = true;
+            this.sky.redraw();
+        });
+        this.around.finally(() => setTimeout(copyPictures, 3000));
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) leave();
+            else setTimeout(() => {                               // only the drawn pictures may be gone, for example the small map
+                if (!lost && !this.holding && !document.hidden && wiped(this.map)) restorePictures().then(() => { this.mapDirty = true; });
+            }, 1000);
+            wait();
+        });
     }
 
     showTitle(on) {
@@ -527,6 +544,7 @@ class App {
         this.showRooms(this.pos.x, this.pos.z, 5);
         this.sky.follow(this.rig.position.lengthSq() ? this.rig.position : this.camera.position);
 
+        if (this.holding) return;
         if (phone) this.stereo.render(this.scene, this.camera);
         else this.renderer.render(this.scene, this.camera);
     }
