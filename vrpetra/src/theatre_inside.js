@@ -40,6 +40,9 @@ export function openTheatre(world) {
     world.cutouts.set(`${HOUSE}/1/0`, F => [...SLOTS.map(x => hole(27.23 - x - 0.45, 27.23 - x + 0.45, y, y + 2.9)), hole(27.23 - ARCH - 0.95, 27.23 - ARCH + 0.95, y - 0.05, y + 2.95, 0.95),
         ...[3, 7, 11, 15, 19].map(s => opening('persiana', s, y + 4.9, '#2c4a3a', 2, { w: 0.9, h: 1.6 }))]);
     const p = b.v[0].pts, q = b.v[1].pts;
+    const { g: G } = frame(world); G.updateMatrixWorld();
+    const { out } = ground(world, G);                    // the terrain is left out under the foyer and the hall
+    world.cuts.push([[EAST, -0.05], [L, -0.05], [L, BACK - 0.35], [EAST, BACK - 0.35]].map(p => out(...p)), [[L, -0.2], [R1 + 0.1, -0.2], [R1 + 0.1, END - 0.1], [L, END - 0.1]].map(p => out(...p)));
     world.openLine(p[4], p[5], GATE[0], GATE[1]);
     world.openLine(q[0], q[1], 27.23 - ARCH - 0.9, 27.23 - ARCH + 0.9);
 }
@@ -253,7 +256,6 @@ export function buildTheatreInside(world, outside) {
         if (z < APRON + (N - 1) * TREAD && (x < STEPS[0][1] || x > STEPS[1][0])) return LOW + RISE * (N - 1 - Math.floor((z - APRON) / TREAD));
         return -DROP * rowOf(z);
     });
-    world.cuts.push([[EAST, -0.05], [L, -0.05], [L, BACK - 0.35], [EAST, BACK - 0.35]].map(p => g.out(...p)), [[L, -0.2], [R1 + 0.1, -0.2], [R1 + 0.1, END - 0.1], [L, END - 0.1]].map(p => g.out(...p)));
 
     const far = new Mesher(), dark = [0.05, 0.043, 0.036];
     far.add(new THREE.PlaneGeometry(GATE[1] - GATE[0], 3.2).translate(MID, 1.4, -0.2), G.matrixWorld, dark);

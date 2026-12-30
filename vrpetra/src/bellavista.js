@@ -48,16 +48,16 @@ export function openBellavista(world) {
     if (canopy) canopy.v[0].own = true;
 }
 
-export function buildBellavista(world, materials) {
+export function* buildBellavista(world, materials) {
     const group = new THREE.Group(), M = {};
     if (!wall(world, `${HEALTH}/1/0`) || !wall(world, `${BAR}/1/2`)) return group;
     for (const k of ['plaster', 'stone', 'rubble', 'plain', 'roofs', 'leaves']) M[k] = new Mesher();
     health(M, k => wall(world, k));
     const words = bar(M, world, k => wall(world, k));
-    garden(M, world);
-    yard(M, world);
+    yield; garden(M, world);
+    yield; yard(M, world);
     square(M, world);
-    corner(M, world);
+    yield; corner(M, world); yield;
     group.add(plants(world, materials), words, M.streetName, ...M.roundSign, ...meshes(world), pavement(world));
     for (const k in materials) if (M[k] && !M[k].empty) group.add(M[k].mesh(materials[k], true));
     return group;
