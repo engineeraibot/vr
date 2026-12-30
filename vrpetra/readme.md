@@ -198,6 +198,7 @@ python corrections.py      (last: takes away or adds what a check against the ae
 - `src/world.js` map data, terrain height, collisions, street names, places to jump to
 - `src/houses.js` houses from their measured parts: walls, roofs, doors, windows, cables
 - `src/touches.js` pedestrian crossings, stop lines and the planting of the islands in the roads
+- `src/cables.js` the electricity cables along the fronts, running on from house to house
 - `src/plans.js` fronts read from photos: what stands where on each wall
 - `src/openings.js` walls cut around doors and windows, shutters, balconies
 - `src/church.js` Sant Pere church, measured from photos of its front, south side and tower and from the laser survey
