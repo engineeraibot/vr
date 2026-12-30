@@ -82,24 +82,52 @@ export class Mesher {
         g.dispose();
     }
 
-    geometry() {
-        const g = new THREE.BufferGeometry();
-        g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
-        g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
-        g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
-        g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    // The points as the graphics card gets them, packed to save memory: points that triangles share are kept once, normals take
+    // one byte and colours half a float for each number. `raw`: three separate points for every triangle, all in whole floats.
+    geometry(raw = false) {
+        const g = new THREE.BufferGeometry(), { pos, nor, uv, col, wear } = this, n = pos.length / 3;
+        this.kept = null;
+        if (raw) {
+            for (const [k, a, size] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['color', col, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, size));
+            return g;
+        }
+        const index = new Uint32Array(n), kept = [], worn = wear.length === n;
+        const same = (i, k) => pos[i * 3] === pos[k * 3] && pos[i * 3 + 1] === pos[k * 3 + 1] && pos[i * 3 + 2] === pos[k * 3 + 2] && nor[i * 3] === nor[k * 3] && nor[i * 3 + 1] === nor[k * 3 + 1] && nor[i * 3 + 2] === nor[k * 3 + 2]
+            && uv[i * 2] === uv[k * 2] && uv[i * 2 + 1] === uv[k * 2 + 1] && col[i * 3] === col[k * 3] && col[i * 3 + 1] === col[k * 3 + 1] && col[i * 3 + 2] === col[k * 3 + 2] && (!worn || wear[i] === wear[k]);
+        for (let i = 0; i < n; i++) {
+            let j = kept.length - 1;
+            const far = Math.max(0, kept.length - 6);
+            while (j >= far && !same(i, kept[j])) j--;
+            if (j < far) { j = kept.length; kept.push(i); }
+            index[i] = j;
+        }
+        const m = kept.length, P = new Float32Array(m * 3), N = new Int8Array(m * 4), T = new Float32Array(m * 2), C = new Uint16Array(m * 4), half = THREE.DataUtils.toHalfFloat;
+        kept.forEach((i, k) => {
+            for (let c = 0; c < 3; c++) { P[k * 3 + c] = pos[i * 3 + c]; N[k * 4 + c] = Math.round(nor[i * 3 + c] * 127); C[k * 4 + c] = half(col[i * 3 + c]); }
+            T[k * 2] = uv[i * 2]; T[k * 2 + 1] = uv[i * 2 + 1];
+        });
+        const colours = new THREE.InterleavedBuffer(C, 4);
+        colours.isFloat16BufferAttribute = true;                   // tells three.js that these are halves of floats
+        g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+        g.setAttribute('normal', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(N, 4), 3, 0, true));
+        g.setAttribute('uv', new THREE.BufferAttribute(T, 2));
+        g.setAttribute('color', new THREE.InterleavedBufferAttribute(colours, 3, 0));
+        g.setIndex(new THREE.BufferAttribute(m < 65536 ? new Uint16Array(index) : index, 1));
+        this.kept = kept;
         return g;
     }
 
-    // Height above the ground and wear of every point, for the damp at the foot of the walls.
+    // Height above the ground and wear of every point, for the damp at the foot of the walls. After geometry().
     wearAbove(ground) {
-        const a = new Float32Array(this.wear.length * 2);
-        this.wear.forEach((w, i) => { a[i * 2] = this.pos[i * 3 + 1] - ground(this.pos[i * 3], this.pos[i * 3 + 2]); a[i * 2 + 1] = w; });
-        return new THREE.Float32BufferAttribute(a, 2);
+        const kept = this.kept, a = new Float32Array(kept.length * 2);
+        kept.forEach((i, k) => { a[k * 2] = this.pos[i * 3 + 1] - ground(this.pos[i * 3], this.pos[i * 3 + 2]); a[k * 2 + 1] = this.wear[i]; });
+        return new THREE.BufferAttribute(a, 2);
     }
 
-    mesh(material, cast = true) {
+    // The finished mesh. The lists it was made from are let go, unless wearAbove() still needs them.
+    mesh(material, cast = true, keep = false) {
         const m = new THREE.Mesh(this.geometry(), material);
+        if (!keep) { this.pos = []; this.nor = []; this.uv = []; this.col = []; this.wear = []; this.kept = null; }
         m.castShadow = cast;
         m.receiveShadow = true;
         m.matrixAutoUpdate = false;

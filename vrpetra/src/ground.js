@@ -329,7 +329,7 @@ export class Sky {
             return l;
         };
         this.sun = lamp(NEAR, phone ? 3072 : 4096, -0.0001, 0.05);
-        this.wide = lamp(300, 4096, -0.0006, 0.25);
+        this.wide = lamp(300, phone ? 2048 : 4096, -0.0006, 0.25);
         this.wide.color.set(0);
         this.wide.target.position.copy(MIDDLE);
         this.at = new THREE.Vector3(1e6, 0, 0);

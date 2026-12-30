@@ -561,7 +561,7 @@ export class Interior {
             if (m.empty) continue;
             const glow = k.startsWith('glow');
             if (!glow) refine(m, k === 'plain' ? 4.2 : k === 'paint' ? 2 : 1.5);
-            const own = new Float32Array(m.col), nor = new Float32Array(m.nor), geo = m.geometry(), mesh = new THREE.Mesh(geo, mats[k === 'glow' ? 'paint' : k === 'glowplain' ? 'plain' : k]);
+            const own = new Float32Array(m.col), nor = new Float32Array(m.nor), geo = m.geometry(true), mesh = new THREE.Mesh(geo, mats[k === 'glow' ? 'paint' : k === 'glowplain' ? 'plain' : k]);
             mesh.matrixAutoUpdate = false;
             geo.deleteAttribute('normal');
             if (!glow) {
