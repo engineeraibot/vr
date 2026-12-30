@@ -71,14 +71,16 @@ export function buildKids(world, materials, tex, shade) {
 
     // --- the low walls to the streets, and the fence of plain wooden slats along the promenade
     for (const [a, b] of [WEST, EAST]) { gardenWall(world, W, [a[0], -a[1]], [b[0], -b[1]], 0.62, 0.28, rgb('#b3a58d')); line(...a, ...b); }
-    const fence = [[96.3, 276.3], [80, 277.9], [68, 278.65], [54.6, 280.45]];
-    fence.slice(1).forEach((q, i) => {
-        const p = fence[i], l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.round(l / 0.155), a = Math.atan2(q[1] - p[1], q[0] - p[0]), to = f => [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f];
+    // with a small gate of the same slats in the middle, standing ajar
+    const hinge = [75.95, 278.153], latch = [74.85, 278.222], ajar = [75.31, 277.21];
+    const fence = [[[96.3, 276.3], [80, 277.9]], [[80, 277.9], hinge], [latch, [68, 278.65]], [[68, 278.65], [54.6, 280.45]], [hinge, ajar]];
+    fence.forEach(([p, q]) => {
+        const l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.round(l / 0.155), a = Math.atan2(q[1] - p[1], q[0] - p[0]), to = f => [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f];
         for (let k = 0; k < n; k++) {
             const [x, m] = to((k + 0.5) / n), h = g(x, m), col = slat.map(v => v * (0.9 + 0.14 * ((k * 7) % 5) / 4));
             box(x, m, h + 0.06, 0.095, 0.78, 0.022, col, a); box(x, m, h + 0.84, 0.055, 0.045, 0.022, col, a);
         }
-        const parts = Math.round(l / 2);
+        const parts = Math.max(1, Math.round(l / 2));
         for (let k = 0; k < parts; k++) {
             const u = to(k / parts), v = to((k + 1) / parts), [x, m] = to((k + 0.5) / parts), h = Math.min(g(...u), g(...v));
             box(u[0], u[1], g(...u) - 0.1, 0.09, 0.98, 0.09, slat.map(v => v * 0.8), a);
@@ -86,6 +88,7 @@ export function buildKids(world, materials, tex, shade) {
         }
         line(...p, ...q);
     });
+    box(...latch, g(...latch) - 0.1, 0.09, 0.98, 0.09, slat.map(v => v * 0.8), 0.06);
 
     // --- the big set in a row: a tower with a roof, a net, two platforms, bars to hang from, a tower with a steel slide
     const UP = 1.3, post = (x, n, h, r = 0.055) => { box(x, n, y - 0.2, r * 2, h + 0.2, r * 2, wood); box(x, n, y + h, r * 2.1, 0.05, r * 2.1, dark); };
