@@ -235,7 +235,8 @@ python corrections.py      (last: takes away or adds what a check against the ae
 - `src/site.js` the ground of that hill, from `data/bonany.json`, which `tools/bonany.py` makes from the terrain model, the aerial photo and the 1:5000 base map
 - `src/finish.js` bands of stone, cement and other colours on the walls, and garden walls that are not of dry stone, from photos taken in the street
 - `src/corners.js` houses that need more than doors and windows: the porch and gallery of Ca na Mulineta, the top floor of the yellow house opposite Es Casino
-- `src/fora.js` five corners along Carrer Forà after photos of December 2026: openings, slabs at the foot, a yard wall, a garden wall of big blocks with its gate, an unfinished brick wall and a terrace
+- `src/loggia.js` the modern house in Carrer d'en Font: wooden garage, double door, open loggia with a glass railing, roof on pairs of columns
+- `src/fora.js` corners in and around Carrer Forà after photos of December 2026: openings, slabs at the foot, a yard wall, a garden wall of big blocks with its gate, an unfinished brick wall and a terrace
 - `src/escine.js` the supermarket on the corner of Carrer de Ciutat: narrow front with an iron balcony and a panel in the old doorway, the open door round the corner under its sign
 - `src/pots.js` plants in pots along Carrer des Sol and Carrer del Sol
 - `src/sports.js` the sports ground Na Capitana: pitches, tennis and padel courts, pool, mini field, hall, changing rooms, playground and bar, from the survey and the aerial photos; the playground and the front of the bar follow photos, the other doors, windows and the cladding are a guess; the walls of the padel hall as seen in a news film of IB3 of March 2024

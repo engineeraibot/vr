@@ -4,7 +4,7 @@
 // 'house/part/wall': bands of [material, colour, from, to, foot, top, thickness]: metres from the left end of the wall as
 // seen from the street and metres above the street; without a top it reaches the roof. Openings stay open.
 const ROCK = '#f2d0ae', BLOCKS = '#9a9da0', CEMENT = '#a9a59c';
-const GOLD = '#fccb98', PALE = '#ffe8cd', DUST = '#e2ccb8', QUOIN = '#c9b7a3', WARM = '#fcc586', LIGHT = '#ffdcae', CREAM = '#ffe8bd', CLEAN = '#ffffff';
+const GOLD = '#fccb98', PALE = '#ffe8cd', DUST = '#e2ccb8', QUOIN = '#c9b7a3', WARM = '#fcc586', LIGHT = '#ffdcae', CREAM = '#ffe8bd', CLEAN = '#ffffff', IVORY = '#fff6dc';
 const full = (m, c, more = []) => [[m, c, 0, 99, -0.5, null], ...more];
 export const BANDS = {
     // Corners along Carrer Forà, see fora.js
@@ -22,6 +22,16 @@ export const BANDS = {
     ...Object.fromEntries(['0/6', '1/0', '1/1', '1/2', '1/3', '3/0', '3/2'].map(k => ['b9e29569-cb3f/' + k, full('plaster', '#d5d0c8')])),
     '587167b3-83d2/0/1': full('stone', '#8f7d62'), '5119a8c8-ce89/4/1': full('plaster', CLEAN), '5119a8c8-ce89/1/1': full('plaster', CLEAN),
     'c1b7f0b5-198d/0/3': full('plaster', CREAM), 'c1b7f0b5-198d/0/2': full('plaster', CREAM), 'e09a1b88-3692/0/3': full('plaster', CREAM), 'e09a1b88-3692/0/4': full('plaster', CREAM),
+    'v582296/0/5': [['plaster', '#f3d9ae', 0, 9, -0.5, 2.35], ['stone', '#efe0c4', 0, 9, 2.35, null]], 'v582296/0/0': full('stone', '#efe0c4', [['plaster', '#f3d9ae', 0, 0.75, -0.5, 4.2, 0.012]]),
+    'v585321/0/0': full('plaster', '#f0e6d2', [['plaster', '#d3d3cd', 0, 9, -0.5, 1.8, 0.006]]), 'v585321/0/1': full('plaster', '#e6d9bf'),
+    ...Object.fromEntries(['1/3', '2/3', '3/5', '3/6', '4/0', '4/3'].map(k => ['22072d4b-7435/' + k, full('plaster', '#f7ecda')])),
+    '9c4e4497-8030/0/0': [['rubble', '#f3cf9c', 0, 9, -0.5, 5.9], ['plaster', '#f7e0b6', 0, 9, 5.9, null], ['rubble', '#d8b98e', 3.3, 9, -0.5, 1.1, 0.02]], '9c4e4497-8030/3/0': [['rubble', '#f3cf9c', 0, 9, -0.5, 5.9], ['plaster', '#f7e0b6', 0, 9, 5.9, null], ['rubble', '#d8b98e', 0, 9, -0.5, 0.9, 0.02]],
+    '9c4e4497-8030/0/5': full('rubble', '#f3cf9c'), '9c4e4497-8030/3/1': full('rubble', '#f3cf9c'),
+    ...Object.fromEntries(['1/0', '1/1'].map(k => ['a4ef13b2-ac70/' + k, full('plaster', '#fbe6bf', [['plaster', '#c9b08a', 0, 99, -0.5, 1.2, 0.012]])])),
+    'dc39a1a7-a4dc/0/6': full('plaster', '#cfcabc', [['plaster', '#a39e90', 0, 99, -0.5, 0.8, 0.004]]),
+    '81b0c178-afcf/0/0': full('stone', '#ffe0ae'), 'f800f6cf-118f/0/0': full('stone', '#ffe0ae'), '62a22d18-1364/0/0': full('stone', '#ffe0ae'),
+    '81b0c178-afcf/0/5': full('rubble', '#fbdcae', [['stone', '#ffe0ae', 4.75, 9, -0.5, null, 0.012]]),
+    '5c318e47-6839/0/3': full('plaster', IVORY), '5c318e47-6839/3/3': full('plaster', IVORY), '5c318e47-6839/3/0': full('plaster', IVORY), '5c318e47-6839/0/0': full('plaster', IVORY), '5c318e47-6839/0/2': full('plaster', IVORY),
     '749781a4-d225/0/4': full('rubble', '#f7dcba', [['stone', '#f7dcba', 0, 99, -0.5, 1.0, 0.01], ['stone', '#f7dcba', 0, 99, 3.2, 3.6, 0.03]]),
     // The supermarket on the corner of Carrer de Ciutat: rough stone as high as the chest
     '441adc3b-f33a/9/0': [['rubble', '#c4b8a6', 0, 3.37, -0.5, 1.35]], '441adc3b-f33a/9/1': [['rubble', '#c4b8a6', 0, 3.24, -0.5, 1.35]], '441adc3b-f33a/10/0': [['rubble', '#c4b8a6', 0, 4.86, -0.5, 1.35]],
