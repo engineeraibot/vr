@@ -800,17 +800,28 @@ World.load().then(async world => {
     $('loading').hidden = true;
     document.body.classList.remove('loading');
     $('buttons').hidden = false;
+    window.petraStart.done();
+    return keep();
 }).catch(e => {
     console.error(e);
+    window.petraStart.failed();
     $('loading').hidden = false;
     $('loading').removeAttribute('data-t');
     put($('loading'), 'Petra could not be loaded: {e}', { e: e.message });
 });
 
-// Keep a copy on the phone, for streets without signal
-if (navigator.serviceWorker && window.caches) {
-    navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(async () => {
-        const cache = await caches.open('petra'), used = [location.href.split('#')[0], ...performance.getEntriesByType('resource').map(r => r.name)];
-        for (const url of new Set(used)) if (url.startsWith('http') && !url.endsWith('/sw.js') && !await cache.match(url)) await cache.add(url).catch(() => {});
-    }).catch(() => {});
+// Keeps a copy on the phone, for streets without signal: all files first and the page last, so that a kept page is complete
+async function keep() {
+    if (!navigator.serviceWorker || !window.caches) return;
+    try {
+        await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+        await navigator.serviceWorker.ready;
+        const cache = await caches.open('petra'), page = location.origin + location.pathname, now = new Set(performance.getEntriesByType('resource').map(r => r.name).filter(u => u.startsWith('http') && !u.endsWith('/sw.js')));
+        for (const url of now) if (!await cache.match(url)) await cache.add(url).catch(() => {});
+        const fresh = await fetch(page, { cache: 'no-cache' }), text = await fresh.clone().text(), marks = s => (s.match(/\?v=\w+/g) || []).join();
+        if (!fresh.ok || marks(text) !== marks(document.documentElement.outerHTML)) return;      // published again meanwhile
+        await cache.put(page, fresh);
+        const names = new Set([...now].map(u => u.split('?')[0]));          // earlier versions of the same files
+        for (const { url } of await cache.keys()) if (!now.has(url) && names.has(url.split('?')[0])) await cache.delete(url);
+    } catch { /* it works without */ }
 }
