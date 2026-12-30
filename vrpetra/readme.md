@@ -160,6 +160,8 @@ pixel. Those three were straightened wall by wall with the position of the camer
 The fifth part comes from photos of the Catastro of plots without a home and of the sides of corner houses, straightened with the
 lines of the wall. There the style can be followed by a colon and the colour of that wall, as `sg-:d5b084`. `src/plans.js` gives
 each wall of a corner house its own material, colour and shutters when its front says so.
+The last part comes from five photos of that flight, two of them new: 64 walls that had been guessed until then. A wall that is still
+guessed keeps its guess when `facades.py` runs again, so only what was learned changes.
 
 Some houses are missing from the plots of the map. `tools/numbers.json` gives the reference of 80 of them, worked out
 from the numbers of the houses on both sides (between 07 and 09 stands 08). If one of them looks wrong, delete its line.
