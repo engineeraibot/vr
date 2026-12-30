@@ -103,6 +103,7 @@ posts = [aside(*p, 0.3) if near(p, C['posts_in_road'], 0.5) else p for p in post
 for x, n, *to in C['posts_moved']:
     posts = [to if near(p, [(x, n)], 0.5) else p for p in posts]
 d['posts'] = [round(v * 100) for p in posts for v in p]
+d['benches'] = [b for b in d['benches'] if not near(b[:2], C['no_benches'], 0.5)]
 
 # --- houses that the maps do not have yet
 for b in C['houses']:
