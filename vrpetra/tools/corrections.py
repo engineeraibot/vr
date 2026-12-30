@@ -114,6 +114,7 @@ for c in C['parts']:
     h['v'] = h['v'][:len(h['v']) - sum(v in c.get('add', []) for v in h['v'])]
     for i, v in c['set'].items():
         h['v'][int(i)].update(v)
+        h['v'][int(i)] = {k: w for k, w in h['v'][int(i)].items() if w is not None}
     h['v'] += c.get('add', [])
 
 # --- names

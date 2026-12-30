@@ -1,6 +1,7 @@
-// Corners along Carrer Forà after photos taken in the street in December 2026: the stone house with its low yard wall, the
+// Corners in and around Carrer Forà after photos taken in the street in December 2026: the stone house with its low yard wall, the
 // rough stone corner with Carrer des Pou, the yellow house at Carrer de Francesc Torrens i Nicolau, the unfinished house with
-// the garden wall of big blocks, and the cream house at Carrer d'en Botelles. The walls and roofs come from houses.js, their
+// the garden wall of big blocks, the cream house and the old shed at Carrer d'en Botelles, the gables at the corners of Carrer
+// d'en Font with Carrer de Califòrnia and Carrer de Francesc Torrens i Nicolau. The walls and roofs come from houses.js, their
 // colours from finish.js; here are the openings and what sticks out of the walls.
 import * as THREE from 'three';
 import { Mesher, rgb } from './build.js';
@@ -8,12 +9,12 @@ import { opening } from './openings.js';
 import { between, box } from './shapes.js';
 import { rng } from './world.js';
 
-const GREEN = '#1f4f3c', LEAF = '#2f7d5a', OCHRE = '#a8712f', TURQUOISE = '#58bd98', BROWN = '#5f3a2a', GREY = rgb('#85888a'), WHITE = rgb('#e6e4dc');
+const GREEN = '#1f4f3c', LEAF = '#2f7d5a', OCHRE = '#a8712f', TURQUOISE = '#58bd98', BROWN = '#5f3a2a', SHUT = '#6fae90', SEA = '#2f6b60', GREY = rgb('#85888a'), WHITE = rgb('#e6e4dc');
 const SAND = rgb('#dcbd94'), IRON = [0.05, 0.05, 0.055];
-const HOUSE = { yard: '3bed327e-6a98', rough: '73f1e473-f44b', next: 'aa09e1d9-f68f', yellow: '3c15ab91-0321', beside: 'be407174-d2da', bare: '04c9ffac-89bb', cream: 'c1b7f0b5-198d', long: 'e09a1b88-3692', rail: '749781a4-d225' };
+const HOUSE = { yard: '3bed327e-6a98', rough: '73f1e473-f44b', next: 'aa09e1d9-f68f', yellow: '3c15ab91-0321', beside: 'be407174-d2da', bare: '04c9ffac-89bb', cream: 'c1b7f0b5-198d', long: 'e09a1b88-3692', rail: '749781a4-d225', shed: 'v582296', gable: '9c4e4497-8030', ashlar: '81b0c178-afcf' };
 
 // The thickness of the walls round the openings: painted like the plaster outside
-const INNER = { stone: rgb('#c9b18a'), aa09e1d9: rgb('#f3cf9a'), '3c15ab91': rgb('#f0cb96'), be407174: rgb('#f0cb96'), b9e29569: rgb('#fbeccb'), c1b7f0b5: rgb('#fbeccb'), e09a1b88: rgb('#fbeccb'), '04c9ffac': rgb('#6f675d') };
+const INNER = { stone: rgb('#c9b18a'), aa09e1d9: rgb('#f3cf9a'), '3c15ab91': rgb('#f0cb96'), be407174: rgb('#f0cb96'), '81b0c178': rgb('#ecd0a4'), b9e29569: rgb('#fbeccb'), c1b7f0b5: rgb('#fbeccb'), e09a1b88: rgb('#fbeccb'), '04c9ffac': rgb('#6f675d') };
 
 // 'house/part/wall': openings [kind, middle, height over the street, width, height, colour], metres from the left end
 const OPEN = {
@@ -34,6 +35,14 @@ const OPEN = {
     [`${HOUSE.bare}/1/1`]: [],
     [`${HOUSE.bare}/0/2`]: [['attic', 2.4, 3.7, 0.85, 2.0], ['attic', 4.12, 3.7, 0.8, 2.0]],
     '587167b3-83d2/0/1': [],
+    [`${HOUSE.shed}/0/5`]: [['garage', 1.87, 0.02, 2.46, 1.98, '#a9743f'], ['garage', 2.91, 2.5, 1.15, 1.33, '#a39c92']],
+    [`${HOUSE.shed}/0/0`]: [], 'v585321/0/0': [],
+    [`${HOUSE.gable}/0/0`]: [['roller', 2.32, 0.02, 1.85, 2.2], ['window', 2.14, 4.18, 0.72, 1.28, SHUT]],
+    [`${HOUSE.gable}/3/0`]: [['window', 0.91, 4.38, 0.75, 1.32, SHUT], ['window', 0.8, 1.36, 0.72, 1.36, SHUT], ['attic', 1.81, 0.02, 0.46, 0.4]],
+    [`${HOUSE.ashlar}/0/0`]: [['glass', 2.7, 4.97, 0.72, 1.0], ['window', 12.0, 3.95, 0.9, 1.25, SEA], ['attic', 8.74, 1.82, 0.52, 0.72], ['window', 11.0, 1.48, 0.95, 1.47, SEA]],
+    [`${HOUSE.ashlar}/0/5`]: [['persiana', 2.68, 3.67, 0.85, 1.85, SEA], ['garage', 2.72, 0.02, 0.95, 2.48, '#4a382c', 0.3]],
+    'f800f6cf-118f/0/0': [['persiana', 1.5, 0.02, 1.34, 2.15, SEA]],
+    '62a22d18-1364/0/0': [['persiana', 0.95, 0.02, 1.84, 2.15, SEA], ['window', 1.8, 3.95, 0.95, 1.35, SEA]],
     'b9e29569-cb3f/0/5': [['window', 1.7, 5.1, 0.95, 1.2, '#c98f4c'], ['window', 4.2, 5.1, 0.95, 1.2, '#c98f4c']],
     [`${HOUSE.cream}/0/3`]: [['persiana', 2.53, 0.02, 1.08, 2.2, LEAF], ['window', 3.48, 1.5, 0.4, 0.42, LEAF], ['window', 4.51, 1.0, 0.75, 1.25, LEAF], ['window', 2.33, 4.0, 0.95, 1.2, LEAF], ['window', 4.4, 4.0, 0.93, 1.2, LEAF]],
     [`${HOUSE.cream}/0/2`]: [['garage', 1.3, 0.02, 0.8, 2.3, '#cdb68a']],
@@ -71,6 +80,9 @@ export function buildFora(world, materials) {
     yellow(M, k => on(HOUSE.yellow, k), on(HOUSE.beside, '1/2'), r);
     cream(M, k => on(HOUSE.cream, k), r);
     bare(M, world, on(HOUSE.bare, '0/2'), r);
+    shed(M, k => on(HOUSE.shed, k));
+    gable(M, k => on(HOUSE.gable, k));
+    ashlar(M, k => on(HOUSE.ashlar, k));
     sign(world, M.plain);
     for (const k in M) if (!M[k].empty) group.add(M[k].mesh(materials[k], true));
     return group;
@@ -178,6 +190,36 @@ function bare(M, world, f, r) {
     // what is left of the corner of an older house beside the white one
     for (let y = -0.1, i = 0; y < 6.2; y += 0.52, i++) box(M.stone, m, l + 0.17, y, -0.02, i % 2 ? 0.34 : 0.42, 0.5, 0.12, shade(rgb('#a8936f'), r, 0.3));
     world.addLine(...a, ...b);
+}
+
+// The patches of old plaster on the wall of the shed, and its gutter-less corner with the post of the signs
+function shed(M, on) {
+    const f = on('0/0'), post = rgb('#8b8f91');
+    box(M.plaster, f.m, 2.93, 1.75, 0.012, 4.3, 1.68, 0.024, rgb('#fbeed2')); box(M.plaster, f.m, 2.93, 0.18, 0.008, 4.3, 1.57, 0.016, rgb('#d9d3c4'));
+    box(M.plain, f.m, 1.15, -0.1, 0.4, 0.07, 3.1, 0.05, post);
+    const disc = (r, h, y, n, tilt) => M.plain.add(new THREE.CylinderGeometry(r, r, 0.02, n, 1).rotateY(tilt).rotateX(Math.PI / 2).translate(1.15, y, 0.44), f.m, post);
+    disc(0.27, 0, 2.75, 24, 0); disc(0.3, 0, 2.2, 3, Math.PI);
+}
+
+// The gable in Carrer de Califòrnia: smooth frames round garage and windows, long pipes, big stones at its end
+function gable(M, on) {
+    const a = on('0/0'), b = on('3/0'), frame = rgb('#dcc6a0'), P = rgb('#cfcfcb');
+    const round = (f, s, w, y0, y1, side, over) => { for (const e of [-1, 1]) box(M.plaster, f.m, s + e * (w + side) / 2, y0, 0.01, side, y1 - y0, 0.02, frame); box(M.plaster, f.m, s, y1, 0.01, w + 2 * side, over, 0.02, frame); };
+    round(a, 2.32, 1.85, 0, 2.22, 0.25, 0.55); round(b, 0.8, 0.72, 1.0, 2.72, 0.28, 0.9); round(b, 0.91, 0.75, 3.95, 5.7, 0.2, 0.14); round(b, 1.81, 0.46, 0, 0.42, 0.12, 0.3);
+    box(M.plain, a.m, a.l / 2, 5.88, 0.08, a.l, 0.12, 0.12, P); box(M.plain, b.m, 2.05, 5.9, 0.08, 4.1, 0.12, 0.12, P);
+    box(M.plain, b.m, 4.1, 3.85, 0.08, 0.12, 2.17, 0.12, P); box(M.plain, b.m, 3.4, 5.9, 0.08, 0.1, 1.0, 0.1, P);
+    for (let y = -0.2, i = 0; y < 6.9; y += 0.42, i++) box(M.plaster, b.m, b.l - (i % 2 ? 0.36 : 0.45), y + 0.006, 0.01, i % 2 ? 0.72 : 0.9, 0.408, 0.03, rgb(['#d8c3a2', '#cdb899', '#dfcaa6'][i % 3]));
+}
+
+function ashlar(M, on) {
+    const side = on('0/0'), front = on('0/5'), HOOD = rgb('#d9bc8c'), WOOD = rgb('#5a4030');
+    for (const [s, y] of [[2.7, 6.0], [12.0, 5.25]]) box(M.plain, side.m, s, y, 0.08, 1.15, 0.07, 0.18, HOOD);
+    for (const s of [2.36, 2.7, 3.04]) box(M.plain, side.m, s, 4.97, -0.1, 0.05, 1.0, 0.05, WOOD);
+    for (const y of [4.97, 5.3, 5.62, 5.93]) box(M.plain, side.m, 2.7, y, -0.1, 0.72, 0.035, 0.05, WOOD);
+    box(M.plain, front.m, 2.16, 0, -0.14, 0.09, 2.5, 0.3, WHITE);
+    box(M.plain, front.m, 4.38, 1.45, 0.012, 0.34, 0.5, 0.024, rgb('#8d8b86'));
+    box(M.plain, front.m, 0.85, 0, 0.08, 0.1, 5.7, 0.1, rgb('#b98058'));
+    box(M.plain, front.m, 4.7, 3.55, 0.08, 0.26, 0.42, 0.16, WHITE); box(M.plain, front.m, 5.05, 3.42, 0.08, 0.2, 0.32, 0.16, WHITE);
 }
 
 // The back of the traffic sign at the corner of Carrer des Pou
