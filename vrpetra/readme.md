@@ -79,6 +79,9 @@ and `src/journey.js` moves the camera from one place to another. Texts are in `s
 SIL Open Font License) and the icons come from Lucide (ISC). `tools/plan.py` draws `data/plan.svg`, the plan on the first screen.
 Phones get plain surfaces and a short fade instead of the flight over the roofs, to save memory and battery.
 
+**Before publishing**, run `python tools/stamp.py`. It marks each script in `index.html` with a version, so that a browser with
+the old files does not mix them with the new ones; a mixed page cannot start.
+
 **Correct a house.** Press E, click the house, and set its floors, wall, shutters, door and roof. Changes stay in
 your browser. **Download changes** saves `overrides.json`; put it in `vrpetra/data/` to make them part of the project.
 

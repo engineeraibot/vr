@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#1b2b24">
     <link rel="preload" href="data/font/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=905b3d63">
 </head>
 <body class="loading">
 
@@ -223,6 +223,7 @@
         <h1>Petra</h1>
         <p class="lead" data-t>Walk through the centre of the village, built from its real street plan and house outlines.</p>
         <p id="loading" data-t>Loading the map…</p>
+        <div id="stuck" role="alert" hidden><p id="stuck-text"></p><button id="stuck-again"></button></div>
         <div id="buttons" hidden>
             <button id="walk" class="main"><span data-t>Walk on screen</span><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></button>
             <button id="enterVR"><svg class="i" aria-hidden="true"><use href="#i-vr"/></svg><span data-t>Enter VR</span></button>
@@ -262,9 +263,122 @@
     </section>
 </div>
 
-<script type="importmap">
-  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160/build/three.module.js" } }
+<!-- When the page cannot start: once it gets all files anew by itself, after that it says so -->
+<script>
+(function () {
+    var AGAIN = 'petra-files', over = false, slow = setTimeout(function () { say(1); }, 40000);
+    var WORDS = {
+        en: ['Petra could not start.', 'This is taking long.', 'Load again'], de: ['Petra konnte nicht starten.', 'Das dauert lange.', 'Neu laden'],
+        es: ['Petra no ha podido arrancar.', 'Está tardando mucho.', 'Volver a cargar'], ca: ['Petra no ha pogut arrencar.', 'Està tardant molt.', 'Tornar a carregar']
+    };
+    function read(store, key) { try { return window[store].getItem(key); } catch (e) { return null; } }
+    function say(which) {
+        var words = WORDS[(read('localStorage', 'petra-language') || navigator.language || '').slice(0, 2)] || WORDS.en;
+        document.getElementById('stuck').hidden = false;
+        document.getElementById('stuck-text').textContent = words[which];
+        document.getElementById('stuck-again').textContent = words[2];
+        if (!which) document.getElementById('loading').hidden = true;
+    }
+    // Asks the network for every file of the page, past what the browser kept, and opens the page again
+    function anew() {
+        var map = JSON.parse(document.querySelector('script[type=importmap]').textContent).imports, files = ['./', 'style.css', location.href.split('#')[0]];
+        for (var k in map) if (k !== 'three') files.push(k, map[k]);
+        performance.getEntriesByType('resource').forEach(function (r) { if (r.name.indexOf(location.origin) === 0 && files.indexOf(r.name) < 0) files.push(r.name); });
+        var all = Promise.all(files.map(function (f) { return fetch(f, { cache: 'reload' }).catch(function () {}); }));
+        Promise.race([all, new Promise(function (ok) { setTimeout(ok, 15000); })]).then(function () { location.reload(); });
+    }
+    function failed() {
+        if (over) return;
+        over = true;
+        clearTimeout(slow);
+        var tried = read('sessionStorage', AGAIN), kept = false;
+        try { sessionStorage.setItem(AGAIN, 1); kept = true; } catch (e) { /* private mode: no second try by itself */ }
+        if (tried || !kept || !navigator.onLine) say(0); else anew();
+    }
+    window.petraStart = {
+        failed: failed,
+        done: function () { over = true; clearTimeout(slow); document.getElementById('stuck').hidden = true; try { sessionStorage.removeItem(AGAIN); } catch (e) { /* private mode */ } }
+    };
+    document.getElementById('stuck-again').onclick = function () { this.disabled = true; anew(); };
+    addEventListener('error', function (e) {
+        var script = e.target && e.target.tagName === 'SCRIPT', own = e.filename && e.filename.indexOf(location.origin) === 0;
+        if (script || own) failed();
+    }, true);
+})();
 </script>
-<script type="module" src="./src/main.js"></script>
+<script type="importmap">
+  { "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160/build/three.module.js",
+    "./src/about.js": "./src/about.js?v=f87b7e3b",
+    "./src/around.js": "./src/around.js?v=27bd7c69",
+    "./src/barstop.js": "./src/barstop.js?v=4fb2939e",
+    "./src/bonany.js": "./src/bonany.js?v=eb438dca",
+    "./src/bonany_inside.js": "./src/bonany_inside.js?v=b4334007",
+    "./src/build.js": "./src/build.js?v=31a2e6f2",
+    "./src/cables.js": "./src/cables.js?v=ad36a885",
+    "./src/canvas.js": "./src/canvas.js?v=93fc3ec3",
+    "./src/cardboard.js": "./src/cardboard.js?v=ed5f478b",
+    "./src/casino.js": "./src/casino.js?v=57715447",
+    "./src/church.js": "./src/church.js?v=89d5b02c",
+    "./src/church_inside.js": "./src/church_inside.js?v=01bfba6a",
+    "./src/convent.js": "./src/convent.js?v=8247f305",
+    "./src/convent_inside.js": "./src/convent_inside.js?v=fa27e489",
+    "./src/corners.js": "./src/corners.js?v=031c0bbb",
+    "./src/crossing.js": "./src/crossing.js?v=46af8280",
+    "./src/dimoni.js": "./src/dimoni.js?v=a908a366",
+    "./src/editor.js": "./src/editor.js?v=00407d98",
+    "./src/enclosures.js": "./src/enclosures.js?v=be4c4ba3",
+    "./src/escine.js": "./src/escine.js?v=5b6d2f94",
+    "./src/festivals.js": "./src/festivals.js?v=ce365bda",
+    "./src/finish.js": "./src/finish.js?v=b2104677",
+    "./src/fronts.js": "./src/fronts.js?v=a65fc777",
+    "./src/ground.js": "./src/ground.js?v=67da2cb6",
+    "./src/hotel.js": "./src/hotel.js?v=ab3609c9",
+    "./src/houses.js": "./src/houses.js?v=22953f7b",
+    "./src/input.js": "./src/input.js?v=bc982536",
+    "./src/inside.js": "./src/inside.js?v=424cd7b4",
+    "./src/journey.js": "./src/journey.js?v=08133631",
+    "./src/kids.js": "./src/kids.js?v=563a5a25",
+    "./src/landmarks.js": "./src/landmarks.js?v=3449dee3",
+    "./src/lang.js": "./src/lang.js?v=495d0a74",
+    "./src/life.js": "./src/life.js?v=9dd721b2",
+    "./src/light.js": "./src/light.js?v=ee2abd26",
+    "./src/main.js": "./src/main.js?v=61c3fd23",
+    "./src/mapview.js": "./src/mapview.js?v=f5ac9cb8",
+    "./src/mayor.js": "./src/mayor.js?v=5ca61ae2",
+    "./src/mills.js": "./src/mills.js?v=a7cc934b",
+    "./src/motion.js": "./src/motion.js?v=0dea1485",
+    "./src/offices.js": "./src/offices.js?v=22282a3d",
+    "./src/openings.js": "./src/openings.js?v=bf373d3b",
+    "./src/plans.js": "./src/plans.js?v=133072ba",
+    "./src/pots.js": "./src/pots.js?v=55cc9220",
+    "./src/props.js": "./src/props.js?v=e2371c14",
+    "./src/railway.js": "./src/railway.js?v=c25dc695",
+    "./src/routes.js": "./src/routes.js?v=f126b05a",
+    "./src/school.js": "./src/school.js?v=4f9283a6",
+    "./src/schoolyard.js": "./src/schoolyard.js?v=7e5a056a",
+    "./src/screen.js": "./src/screen.js?v=59bcf075",
+    "./src/serra.js": "./src/serra.js?v=54c688c3",
+    "./src/serra_inside.js": "./src/serra_inside.js?v=d0c1edab",
+    "./src/shapes.js": "./src/shapes.js?v=a0495c26",
+    "./src/shops.js": "./src/shops.js?v=d9824c95",
+    "./src/site.js": "./src/site.js?v=01d4d28e",
+    "./src/speaker.js": "./src/speaker.js?v=7c6a3dcf",
+    "./src/sports.js": "./src/sports.js?v=9b7dffac",
+    "./src/station_square.js": "./src/station_square.js?v=90a1b9d8",
+    "./src/survey.js": "./src/survey.js?v=bbf8768d",
+    "./src/textures.js": "./src/textures.js?v=ad8755ff",
+    "./src/theatre_inside.js": "./src/theatre_inside.js?v=95588494",
+    "./src/touches.js": "./src/touches.js?v=d3371884",
+    "./src/tours.js": "./src/tours.js?v=19eff58f",
+    "./src/townhall.js": "./src/townhall.js?v=83b2cac7",
+    "./src/ui.js": "./src/ui.js?v=6666f201",
+    "./src/villa.js": "./src/villa.js?v=9ce946e1",
+    "./src/words.js": "./src/words.js?v=a584d891",
+    "./src/world.js": "./src/world.js?v=e264cfb9",
+    "./src/zip.js": "./src/zip.js?v=c2e28322"
+  } }
+</script>
+<script type="module" src="./src/main.js?v=61c3fd23"></script>
 </body>
 </html>
