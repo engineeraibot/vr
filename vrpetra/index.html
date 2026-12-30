@@ -3,341 +3,198 @@
 <head>
     <meta charset="utf-8">
     <title>Petra, Mallorca - VR</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <style>
-        :root { --paper: #fbf3e0; --ink: #33261a; --green: #2c6b48; --clay: #b5532f; }
-        * { box-sizing: border-box; }
-        [hidden] { display: none !important; }
-        body { margin: 0; overflow: hidden; background: #dfe6e2; color: var(--ink); font: 15px/1.5 system-ui, 'Segoe UI', sans-serif; }
-        canvas { display: block; }
-        body > canvas { touch-action: none; }
-        button, select { font: inherit; color: inherit; }
-        button { cursor: pointer; border: 0; border-radius: 8px; background: rgba(51,38,26,0.09); padding: 8px 12px; }
-        button:hover { background: rgba(51,38,26,0.17); }
-        button:focus-visible, select:focus-visible { outline: 3px solid var(--clay); outline-offset: 2px; }
-        kbd { display: inline-block; min-width: 1.7em; padding: 0 5px; border-radius: 5px; background: #fff; border: 1px solid #d3c3a3; font: 600 12px/1.6 system-ui, sans-serif; text-align: center; }
-
-        #title { position: fixed; inset: 0; z-index: 30; display: flex; overflow-y: auto; padding: 16px; background: linear-gradient(rgba(60,40,20,0.05), rgba(60,40,20,0.45)); }
-        .card { width: min(660px, 100%); margin: auto; padding: 28px 30px; border-radius: 16px; background: var(--paper); box-shadow: 0 18px 60px rgba(40,25,10,0.4); }
-        h1 { margin: 0; font: 600 44px/1.1 Georgia, 'Times New Roman', serif; }
-        #langs { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 6px; margin: 10px 0 12px; }
-        #langs button { padding: 9px 12px; }
-        #langs button.on { background: var(--clay); color: #fff; font-weight: 600; }
-        @media (max-width: 420px) { #langs { grid-template-columns: repeat(4, 1fr); justify-content: stretch; gap: 5px; } #langs button { padding: 10px 2px; font-size: 14.5px; } }
-        .lead { margin: 6px 0 18px; }
-        .main { display: flex; gap: 10px; flex-wrap: wrap; }
-        .main button { padding: 13px 22px; font-weight: 600; }
-        #walk { background: var(--green); color: #fff; }
-        #enterVR { background: var(--clay); color: #fff; }
-        .main button:disabled { opacity: 0.45; cursor: default; }
-        #status { min-height: 1.5em; margin: 10px 0 0; }
-        #loading { margin: 0; font-weight: 600; }
-        .keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 5px 22px; margin: 14px 0 0; padding: 14px 0 0; border-top: 1px solid #e2d3b2; list-style: none; }
-        body.touch .keys { display: none; }
-        #phoneBox { margin-top: 14px; padding-top: 14px; border-top: 1px solid #e2d3b2; }
-        #phoneBox p { margin: 0 0 8px; }
-        #phoneBox label { display: inline-block; margin: 0 16px 6px 0; }
-        .fine { margin: 16px 0 0; font-size: 12px; line-height: 1.45; color: #6d5a44; }
-
-        #hud { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
-        #hud > * { pointer-events: auto; }
-        #street:empty { display: none; }
-        #street { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); max-width: 46vw; padding: 7px 18px; border-radius: 6px; background: #f6f0de; border: 3px double var(--green); font: 600 18px/1.3 Georgia, serif; text-align: center; }
-        #minimap { position: absolute; right: 14px; top: 14px; width: 190px; height: 190px; border-radius: 12px; border: 3px solid var(--paper); box-shadow: 0 4px 18px rgba(40,25,10,0.35); cursor: pointer; }
-        #minimap.big { width: min(92vh, 92vw); height: min(92vh, 92vw); left: 50%; top: 50%; right: auto; transform: translate(-50%, -50%); z-index: 5; cursor: crosshair; }
-        #tools button { background: rgba(251,243,224,0.88); }
-        #tools button:hover { background: #fff; }
-        #tools { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 6px; }
-        #tools button { white-space: nowrap; }
-        #tools button.on { background: var(--green); color: #fff; }
-        #cross { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: rgba(255,255,255,0.85); box-shadow: 0 0 3px #000; pointer-events: none; }
-        #toast { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); padding: 6px 16px; border-radius: 20px; background: rgba(51,38,26,0.85); color: #fff; opacity: 0; transition: opacity 0.25s; pointer-events: none; }
-        #toast.on { opacity: 1; }
-        body.vr #hud, body.editing #cross, body.editing #tools { display: none; }
-        body.touch #b-edit, body.touch #tools kbd { display: none; }
-
-        .stick { position: absolute; bottom: 18px; width: 128px; height: 128px; border-radius: 50%; background: rgba(251,243,224,0.3); border: 2px solid rgba(251,243,224,0.75); box-shadow: 0 0 10px rgba(40,25,10,0.3); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-        .stick span { position: absolute; inset: 32px; display: grid; place-items: center; border-radius: 50%; background: rgba(251,243,224,0.88); font-size: 13px; font-weight: 600; pointer-events: none; }
-        .stick.on span { background: var(--green); color: #fff; }
-        #stick-move { left: 18px; }
-        #stick-look { right: 18px; }
-        body:not(.touch) .stick { display: none; }
-
-        #editor { position: absolute; right: 14px; bottom: 14px; width: 292px; padding: 16px 18px; border-radius: 14px; background: var(--paper); box-shadow: 0 8px 30px rgba(40,25,10,0.35); }
-        #editor h2 { margin: 0 0 2px; font: 600 20px/1.25 Georgia, serif; }
-        #editor label { display: grid; grid-template-columns: 78px 1fr; align-items: center; margin-top: 7px; }
-        #editor select { width: 100%; padding: 5px; border-radius: 6px; border: 1px solid #d3c3a3; background: #fff; }
-        #editor .row { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
-        #ed-info { margin: 0; font-size: 13px; color: #6d5a44; }
-        @media (max-height: 640px) { #editor label { margin-top: 4px; } #minimap:not(.big) { width: 130px; height: 130px; } }
-        @media (max-width: 760px) { #street { top: auto; bottom: 66px; max-width: 90vw; } #minimap:not(.big) { width: 120px; height: 120px; } #tools { gap: 4px; } #tools button { padding: 8px 6px; font-size: clamp(11.5px, 3.4vw, 14px); } .card { padding: 22px 18px; } }
-        #survey { position: absolute; right: 14px; top: 218px; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
-        #survey button { background: rgba(251,243,224,0.88); }
-        #survey button:hover { background: #fff; }
-        #survey button.on, #s-send, #b-cross { background: var(--green) !important; color: #fff; }
-        #b-cross { font-weight: 600; }
-        body.touring #b-cross { display: none; }
-        #m-wide { position: absolute; left: 50%; top: calc(50% + min(46vh, 46vw) - 58px); transform: translateX(-50%); z-index: 6; padding: 11px 20px; background: var(--green); color: #fff; font-weight: 600; box-shadow: 0 4px 18px rgba(40,25,10,0.45); white-space: nowrap; }
-        #m-close { position: absolute; left: calc(50% + min(46vh, 46vw) - 53px); top: calc(50% - min(46vh, 46vw) + 9px); z-index: 6; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: var(--paper); font-size: 20px; font-weight: 700; line-height: 44px; box-shadow: 0 2px 10px rgba(40,25,10,0.5); }
-        #m-close:hover { background: #fff; }
-        #m-wide:hover { background: #235739; }
-        #m-zoom { position: absolute; left: calc(50% - min(46vh, 46vw) + 9px); top: calc(50% - min(46vh, 46vw) + 9px); z-index: 6; display: grid; gap: 6px; }
-        #m-zoom[hidden], :is(#m-kinds, #m-routes)[hidden], :is(#m-card, #r-card)[hidden] { display: none; }
-        #m-zoom button { width: 40px; height: 40px; padding: 0; border-radius: 10px; background: var(--paper); font-size: 24px; line-height: 38px; box-shadow: 0 2px 10px rgba(40,25,10,0.4); }
-        #m-zoom button:disabled { opacity: 0.55; cursor: default; }
-        :is(#m-kinds, #m-routes) { position: absolute; left: calc(50% + min(46vh, 46vw) + 8px); top: calc(50% - min(46vh, 46vw)); z-index: 6; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-        :is(#m-kinds, #m-routes) button { display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 4px 12px 4px 6px; border-radius: 20px; background: var(--paper); font-weight: 600; white-space: nowrap; box-shadow: 0 2px 8px rgba(40,25,10,0.3); }
-        :is(#m-kinds, #m-routes) button:first-child { padding-left: 14px; --c: var(--green); }
-        :is(#m-kinds, #m-routes) button.on { background: var(--c); color: #fff; }
-        :is(#m-kinds, #m-routes) i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--c); color: #fff; }
-        :is(#m-kinds, #m-routes) svg { width: 18px; height: 18px; }
-        :is(#m-card, #r-card) { position: absolute; left: 50%; bottom: calc(50% - min(46vh, 46vw) + 10px); transform: translateX(-50%); z-index: 7; display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: min(calc(92vh - 24px), calc(92vw - 24px), 440px); padding: 10px 10px 10px 14px; border-radius: 12px; border-left: 6px solid var(--c); background: var(--paper); box-shadow: 0 4px 18px rgba(40,25,10,0.45); }
-        :is(#m-card, #r-card) div { flex: 1; min-width: 0; }
-        :is(#m-card, #r-card) b { display: block; font: 600 17px/1.25 Georgia, serif; }
-        :is(#m-card, #r-card) span { display: block; font-size: 13px; line-height: 1.35; color: #5f4f3c; }
-        body.routes #survey { visibility: hidden; }
-        @media (min-aspect-ratio: 3/2) { #r-card { left: 8px; top: 50%; bottom: auto; transform: translateY(-50%); width: min(300px, calc(50% - min(46vh, 46vw) - 16px)); max-height: calc(100% - 16px); overflow-y: auto; flex-direction: column; align-items: stretch; } }
-        @media (orientation: portrait) { #r-card { bottom: calc(50% + 46vw + 8px); width: calc(100% - 16px); max-height: calc(50% - 46vw - 16px); overflow-y: auto; align-items: flex-start; } }
-        #r-card #r-data { margin: 2px 0 4px; font-weight: 600; color: var(--ink); }
-        #r-card #r-warn { margin-top: 4px; font-size: 12px; }
-        #m-go, #r-gpx { flex: none; min-height: 44px; padding: 8px 14px; background: var(--green); color: #fff; font-weight: 600; }
-        #minimap.big { touch-action: none; }
-        body.map .stick, body.map #cross { display: none; }
-        body.map.touch #survey { visibility: hidden; }
-        @media (orientation: portrait) { :is(#m-kinds, #m-routes) { left: 8px; right: 8px; top: calc(50% + 46vw + 10px); flex-flow: row wrap; justify-content: center; } }
-        body.map.touch #tools { visibility: hidden; }
-        @media (orientation: portrait) and (max-width: 420px) { :is(#m-kinds, #m-routes) { gap: 5px; } :is(#m-kinds, #m-routes) button { min-height: 36px; padding: 3px 9px 3px 4px; gap: 5px; font-size: 13.5px; } :is(#m-kinds, #m-routes) i { width: 24px; height: 24px; } body.touch #street { padding: 6px 8px; font-size: clamp(11.5px, 3.5vw, 15px) !important; } }
-        #legend { padding: 5px 10px; border-radius: 8px; background: rgba(251,243,224,0.88); font-size: 12px; line-height: 1.5; }
-        #legend i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 3px; }
-        #fixer { position: absolute; right: 14px; bottom: 14px; width: 310px; max-height: calc(100% - 28px); overflow-y: auto; padding: 14px 16px; border-radius: 14px; background: var(--paper); box-shadow: 0 8px 30px rgba(40,25,10,0.35); z-index: 6; }
-        #fixer h2 { margin: 0; font: 600 20px/1.25 Georgia, serif; }
-        #fixer p { margin: 4px 0 8px; font-size: 13px; color: #6d5a44; }
-        #fixer .row { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
-        #fixer .file { position: relative; overflow: hidden; border-radius: 8px; background: rgba(51,38,26,0.09); padding: 8px 12px; cursor: pointer; }
-        #fixer .file input { position: absolute; inset: 0; opacity: 0; font-size: 0; cursor: pointer; }
-        #fixer .file:focus-within { outline: 3px solid var(--clay); outline-offset: 2px; }
-        #fixer .go { background: var(--green); color: #fff; font-weight: 600; }
-        #fx-note { width: 100%; margin-top: 8px; padding: 8px; border-radius: 8px; border: 1px solid #d3c3a3; font: 16px/1.3 system-ui, sans-serif; resize: none; }
-        #fx-photos { display: flex; flex-wrap: wrap; gap: 6px; }
-        #fx-photos:not(:empty) { margin-top: 8px; }
-        #fx-photos span { position: relative; }
-        #fx-photos img { display: block; width: 72px; height: 72px; object-fit: cover; border-radius: 8px; }
-        #fx-photos button { position: absolute; right: 2px; top: 2px; padding: 0 9px; background: var(--paper); }
-        #fx-list { max-height: 34vh; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
-        #fx-list li { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 13px; }
-        #fx-list img { width: 40px; height: 40px; object-fit: cover; border-radius: 6px; }
-        #fx-list span { flex: 1; overflow-wrap: anywhere; }
-        body.fixing #survey, body.fixing #tools, body.fixing .stick, body.fixing #cross, body.editing #survey { display: none; }
-        @media (max-height: 640px), (max-width: 760px) { #survey { top: 158px; } }
-        body.touch #survey { left: 14px; right: auto; top: 62px; align-items: flex-start; }
-        body.touch #survey button { padding: 5px 11px; }
-        @media (orientation: landscape) { body.touch #survey { flex-flow: row wrap; max-width: calc(100vw - 172px); } body.touch #legend { flex-basis: 100%; background: none; padding: 0; color: #fff; text-shadow: 0 0 4px #000, 0 0 2px #000; } }
-        @media (orientation: portrait) { body.touch #fixer { left: 14px; width: auto; } body.touch.fixing #toast { bottom: auto; top: 150px; } }
-        body.touch #street { left: 14px; top: 14px; bottom: auto; transform: none; max-width: calc(100vw - 172px); padding: 7px 11px; font-size: 15px; }
-        @media (orientation: portrait) { .stick { bottom: 76px; } body.touch #toast { bottom: 222px; } }
-        #film { position: fixed; left: 0; top: 0; z-index: 10; width: 1280px; height: 720px; border: 0; background: #000; transform-origin: 0 0; }
-        #veil { position: fixed; inset: 0; z-index: 15; background: #1c1813; opacity: 0; transition: opacity 0.24s; pointer-events: none; }
-        #veil.on { opacity: 1; }
-        #cinema { position: absolute; left: 50%; bottom: 62px; transform: translateX(-50%); max-width: calc(100vw - 28px); padding: 8px 12px; border-radius: 12px; background: rgba(251,243,224,0.92); text-align: center; }
-        #c-label { font: 600 15px/1.3 Georgia, serif; }
-        #c-films { display: flex; gap: 5px; justify-content: center; flex-wrap: wrap; }
-        #c-films button { padding: 6px 10px; }
-        #c-films button.on { background: var(--green); color: #fff; }
-        #c-now { margin: 4px 0 0; font-size: 12px; color: #6d5a44; }
-        #c-now:empty { display: none; }
-        #g-talk, #d-talk { position: absolute; white-space: nowrap; left: 50%; bottom: 74px; transform: translateX(-50%); padding: 11px 20px; background: var(--green); color: #fff; font-weight: 600; box-shadow: 0 4px 18px rgba(40,25,10,0.35); }
-        #g-talk:hover, #d-talk:hover { background: #235739; }
-        #g-talk kbd, #d-talk kbd, #g-next kbd { color: var(--ink); }
-        #tours, #festivals { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 8; width: min(520px, calc(100vw - 24px)); max-height: calc(100% - 24px); overflow-y: auto; padding: 20px 22px; border-radius: 16px; background: var(--paper); box-shadow: 0 18px 60px rgba(40,25,10,0.4); }
-        #tours h2, #festivals h2 { margin: 0; font: 600 26px/1.2 Georgia, serif; }
-        #tours p { margin: 6px 0 14px; }
-        #t-langs, #f-langs { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 12px; }
-        #t-langs button, #f-langs button { padding: 6px 12px; }
-        #t-langs button.on, #f-langs button.on { background: var(--clay); color: #fff; }
-        #festivals { width: min(600px, calc(100vw - 24px)); padding-top: 0; overscroll-behavior: contain; }
-        #festivals h2 { padding: 20px 52px 10px 0; }
-        #f-petra figure { margin: 0; }
-        #f-petra img { display: block; width: 100%; height: auto; border-radius: 10px; background: #f0e3c4; }
-        #f-petra figcaption { margin-top: 3px; font-size: 12px; color: #6d5a44; }
-        #festivals #a-intro { margin: 14px 0; font: 18px/1.45 Georgia, serif; }
-        #a-facts { display: grid; grid-template-columns: repeat(4, auto); gap: 8px 16px; justify-content: space-between; margin: 14px 0 4px; padding: 12px 0; border: solid #e2d3b2; border-width: 1px 0; }
-        #a-facts div { display: flex; flex-direction: column; }
-        #a-facts dd { margin: 0; font: 600 23px/1.2 Georgia, serif; color: var(--clay); white-space: nowrap; }
-        #a-facts dt { font-size: 13px; color: #6d5a44; }
-        @media (max-width: 480px) { #a-facts { grid-template-columns: repeat(2, 1fr); } }
-        #a-list { margin: 0; padding: 0; list-style: none; }
-        #a-list li { padding: 14px 0 2px; }
-        #a-list h3 { margin: 0; font: 600 21px/1.25 Georgia, serif; }
-        #a-list p { margin: 4px 0 0; }
-        #a-routes { background: var(--green); color: #fff; font-weight: 600; }
-        #a-more { font-size: 13px; color: #6d5a44; }
-        #a-more a { color: var(--green); }
-        #f-cross { float: right; width: 44px; height: 44px; margin: 14px -8px 0 0; padding: 0; border-radius: 50%; font-size: 18px; }
-        #f-year { position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; margin: 0 -22px; padding: 6px 22px; background: var(--paper); border-bottom: 1px solid #e2d3b2; }
-        #f-year button { min-width: 0; padding: 7px 0; border-radius: 6px; background: var(--green); color: #fff; font-weight: 600; }
-        #f-year button:disabled { background: none; color: #6d5a44; font-weight: 400; cursor: default; }
-        #f-list { margin: 0; padding: 0; list-style: none; }
-        #f-list li { display: grid; grid-template-columns: 66px 1fr; gap: 14px; padding: 16px 0; border-bottom: 1px solid #e2d3b2; }
-        #f-list .day { align-self: start; padding: 8px 0; border-radius: 8px; background: #f0e3c4; text-align: center; line-height: 1.2; }
-        #f-list .day b { display: block; font: 600 22px/1.2 Georgia, serif; white-space: nowrap; }
-        #f-list .next .day { background: var(--clay); color: #fff; }
-        #f-list em { display: block; color: #96401f; font-style: normal; font-weight: 600; }
-        #f-list h3 { margin: 0; font: 600 19px/1.25 Georgia, serif; }
-        #f-list p { margin: 4px 0 0; }
-        #f-list .when { color: #6d5a44; font-size: 14px; }
-        #f-list li button { margin-top: 9px; background: var(--green); color: #fff; font-weight: 600; }
-        #f-tabs { display: grid; grid-template-columns: repeat(4, auto); margin: 0 -22px; border-bottom: 2px solid var(--clay); }
-        #f-tabs button { padding: 11px 6px; border-radius: 0; background: none; font: 600 17px/1.2 Georgia, serif; }
-        @media (max-width: 480px) { #f-tabs button { padding: 11px 4px; font-size: 15px; } }
-        #f-tabs button.on { background: var(--clay); color: #fff; }
-        #l-parts { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 5px; margin: 0 -22px; padding: 8px 22px; background: var(--paper); border-bottom: 1px solid #e2d3b2; }
-        #l-parts button { padding: 7px 11px; }
-        #l-parts button.on { background: var(--green); color: #fff; font-weight: 600; }
-        #festivals #l-intro, #festivals #d-intro { margin: 14px 0 16px; font: 17px/1.45 Georgia, serif; }
-        #d-list { margin: 0; padding: 0; list-style: none; }
-        #d-list li { padding: 14px 0 2px; }
-        #d-go { margin-top: 10px; background: var(--green); color: #fff; font-weight: 600; }
-        #f-dimoni h3 { margin: 0; font: 600 21px/1.25 Georgia, serif; }
-        #f-dimoni #d-when { margin: 20px 0 8px; }
-        #d-list p { margin: 4px 0 0; }
-        #d-dates { display: grid; gap: 6px; }
-        #d-dates button { text-align: left; }
-        #l-list { margin: 0; padding: 0; list-style: none; }
-        #l-list li { padding-bottom: 24px; }
-        #l-list figure, #f-dimoni figure { margin: 0 0 10px; }
-        #l-list img, #f-dimoni img { display: block; width: 100%; height: auto; border-radius: 10px; background: #f0e3c4; }
-        #l-list figcaption, #f-dimoni figcaption { margin-top: 3px; font-size: 12px; color: #6d5a44; }
-        #l-list figcaption a { color: inherit; }
-        #l-list h3 { margin: 0; font: 600 21px/1.25 Georgia, serif; }
-        #l-list p { margin: 4px 0 0; }
-        #f-note { font-size: 13px; color: #6d5a44; }
-        #f-note a { color: var(--green); }
-        #t-list { display: grid; gap: 7px; }
-        #t-list button { display: flex; align-items: center; gap: 14px; padding: 12px 16px; background: var(--green); color: #fff; font-weight: 600; text-align: left; }
-        #t-list button:hover { background: #235739; }
-        #t-list b { font: 600 26px/1 Georgia, serif; }
-        #t-list small { display: block; font-weight: 400; opacity: 0.85; }
-        #tours .row, #guide .row { display: flex; gap: 6px; flex-wrap: wrap; }
-        #tours .row { margin-top: 14px; }
-        #guide { position: absolute; left: 50%; bottom: 62px; transform: translateX(-50%); z-index: 6; width: min(680px, calc(100vw - 28px)); padding: 13px 16px; border-radius: 14px; background: rgba(251,243,224,0.95); box-shadow: 0 8px 30px rgba(40,25,10,0.35); }
-        #g-text { display: grid; align-content: center; min-height: 3em; margin: 0 0 10px; font-size: 18px; line-height: 1.4; }
-        #guide .row { align-items: center; }
-        #g-count { margin-right: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
-        #g-next.go { background: var(--green); color: #fff; font-weight: 600; }
-        #guide button:disabled { opacity: 0.4; cursor: default; }
-        body.cinema.touring #guide { bottom: 158px; }
-        body.touch.touring #tools, body.touch.touring #survey, body.touch #g-talk kbd, body.touch #d-talk kbd, body.touch #g-next kbd, body.touring #g-talk { display: none; }
-        @media (orientation: portrait) { body.touch #guide { bottom: 214px; padding: 10px 12px; } body.touch #g-text { font-size: 16px; } body.touch #g-talk, body.touch #d-talk { bottom: 218px; } body.touch #guide button { padding: 8px 8px; font-size: 13.5px; } body.touch #cinema { bottom: 214px; left: 14px; right: 14px; transform: none; } body.touch.cinema.touring #cinema { bottom: auto; top: 140px; } body.touch.cinema.touring #guide { bottom: 214px; } }
-        @media (orientation: landscape) { body.touch #guide { bottom: 8px; width: calc(100vw - 316px); padding: 8px 12px; } body.touch #g-text { font-size: 15px; line-height: 1.3; min-height: 2.6em; margin-bottom: 6px; } body.touch #guide button { padding: 6px 9px; font-size: 14px; } body.touch #cinema { bottom: 8px; max-width: calc(100vw - 316px); } body.touch.cinema.touring #guide { bottom: 8px; } body.touch.cinema #tools { display: none; } body.touch.cinema.touring #cinema { bottom: auto; top: 62px; left: 14px; transform: none; max-width: calc(100vw - 172px); } }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#1b2b24">
+    <link rel="preload" href="data/font/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="loading">
+
+<!-- Icons: Lucide, ISC licence, https://lucide.dev -->
+<svg hidden>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" /><path d="M15 5.764v15" /><path d="M9 3.236v15" /></symbol>
+    <symbol id="i-tours" viewBox="0 0 24 24"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0" /><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0" /><path d="M16 17h4" /><path d="M4 13h4" /></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 5v16" /><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" /></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></symbol>
+    <symbol id="i-locate" viewBox="0 0 24 24"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z" /></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></symbol>
+    <symbol id="i-fly" viewBox="0 0 24 24"><path d="M16 7h.01" /><path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20" /><path d="m20 7 2 .5-2 .5" /><path d="M10 18v3" /><path d="M14 17.75V21" /><path d="M7 18a6 6 0 0 0 3.84-10.61" /></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M12.35 21H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 .71-1.53l7-6a2 2 0 0 1 2.58 0l7 6A2 2 0 0 1 21 10v2.35" /><path d="M14.8 12.4a1 1 0 0 0-.8-.4h-4a1 1 0 0 0-1 1v8" /><path d="M15 18h6" /><path d="M18 15v6" /></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z" /><path d="M20.7 3.3 9.34 14.66" /></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="m14.622 17.897-10.68-2.913" /><path d="M18.376 2.622a1 1 0 1 1 3.002 3.002L17.36 9.643a.5.5 0 0 0 0 .707l.944.944a2.41 2.41 0 0 1 0 3.408l-.944.944a.5.5 0 0 1-.707 0L8.354 7.348a.5.5 0 0 1 0-.707l.944-.944a2.41 2.41 0 0 1 3.408 0l.944.944a.5.5 0 0 0 .707 0z" /><path d="M9 8c-1.804 2.71-3.97 3.46-6.583 3.948a.507.507 0 0 0-.302.819l7.32 8.883a1 1 0 0 0 1.185.204C12.735 20.405 16 16.792 16 15" /></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5" /><path d="M12 17h.01" /></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></symbol>
+    <symbol id="i-again" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></symbol>
+    <symbol id="i-voice" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /><path d="M16 9a5 5 0 0 1 0 6" /><path d="M19.364 18.364a9 9 0 0 0 0-12.728" /></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 4.702a.7.7 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.7.7 0 0 0 11 19.298z" /><path d="m16.5 14.5 5-5" /><path d="m16.5 9.5 5 5" /></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" /><path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" /><circle cx="12" cy="12" r="1" /><path d="M18.944 12.33a1 1 0 0 0 0-.66 7.5 7.5 0 0 0-13.888 0 1 1 0 0 0 0 .66 7.5 7.5 0 0 0 13.888 0" /></symbol>
+    <symbol id="i-hill" viewBox="0 0 24 24"><path d="M9.895 2.553a1 1 0 0 0-1.777-.021l-.061.135-6 17A1 1 0 0 0 3 21h18a1 1 0 0 0 .942-1.336l-5-14a1 1 0 0 0-1.717-.296l-1.208 1.993a1 1 0 0 1-1.752-.067z" /></symbol>
+    <symbol id="i-vr" viewBox="0 0 24 24"><path d="M20 6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-4a2 2 0 0 1-1.6-.8l-1.6-2.13a1 1 0 0 0-1.6 0L9.6 17.2A2 2 0 0 1 8 18H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z" /></symbol>
+    <symbol id="i-go" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" /></symbol>
+</svg>
 
 <div id="hud" hidden>
-    <div id="street"></div>
-    <canvas id="minimap" title="Click to open the map" data-ta="title"></canvas>
-    <button id="m-wide" hidden></button>
-    <button id="m-close" aria-label="Close the map" title="Close the map (Esc)" data-ta="aria-label title" hidden>✕</button>
-    <div id="m-zoom" hidden><button id="m-in" aria-label="Closer" data-ta="aria-label">+</button><button id="m-out" aria-label="Further" data-ta="aria-label">−</button></div>
-    <div id="m-kinds" role="group" aria-label="What the map shows" data-ta="aria-label" hidden></div>
-    <div id="m-routes" role="group" aria-label="Routes" data-ta="aria-label" hidden></div>
-    <div id="r-card" role="status" hidden><div><b id="r-name"></b><span id="r-data"></span><span id="r-text"></span><span id="r-warn" data-t>Drawn on the paths of OpenStreetMap, not checked on the ground. Follow the signs.</span></div><button id="r-gpx" aria-label="Save the route as a GPX file" title="Save the route as a GPX file" data-ta="aria-label title">GPX</button></div>
-    <div id="m-card" role="status" hidden><div><b id="m-name"></b><span id="m-what"></span></div><button id="m-go" data-t>Go there</button></div>
-    <div id="survey">
-        <button id="b-cross">Go to Bonany</button>
-        <button id="s-real" title="Which fronts follow a photo (G)" data-ta="title" data-t>Real or guessed</button>
-        <button id="s-gps" data-t>Where I am</button>
-        <button id="s-fix" data-t>Fix a house</button>
-        <button id="s-send" hidden>Send</button>
-        <div id="legend" hidden><i style="background:#2f9e5a"></i><span data-t>From a photo</span><br><i style="background:#f5851f"></i><span data-t>Guessed</span><br><i style="background:#3576dd"></i><span data-t>Reported by you</span></div>
+    <!-- where you are -->
+    <header id="here" class="glass">
+        <div id="street"></div>
+        <div id="where"></div>
+        <button id="b-cross"><svg class="i" aria-hidden="true"><use href="#i-hill"/></svg><span class="label">Go to Bonany</span></button>
+    </header>
+    <div id="legend" class="glass" hidden>
+        <ul><li><i style="--c:#2f9e5a"></i><span data-t>From a photo</span></li><li><i style="--c:#f5851f"></i><span data-t>Guessed</span></li><li><i style="--c:#3576dd"></i><span data-t>Reported by you</span></li></ul>
+        <button id="legend-off" class="icon" aria-label="Hide the colours" data-ta="aria-label"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
     </div>
+
+    <!-- the map: small in the corner, or large on the plate behind it (src/mapview.js) -->
+    <section id="atlas" aria-label="Map" data-ta="aria-label" hidden>
+        <div id="atlas-side">
+            <div id="m-modes" class="segments" role="group" aria-label="What the map shows" data-ta="aria-label"></div>
+            <div id="m-kinds" role="group" aria-label="What the map shows" data-ta="aria-label" hidden></div>
+            <p id="m-hint"></p>
+            <div id="r-card" role="status" hidden>
+                <b id="r-name"></b><span id="r-data"></span><span id="r-text"></span>
+                <span id="r-warn" data-t>Drawn on the paths of OpenStreetMap, not checked on the ground. Follow the signs.</span>
+                <button id="r-gpx" class="soft" aria-label="Save the route as a GPX file" title="Save the route as a GPX file" data-ta="aria-label title"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span>GPX</span></button>
+            </div>
+            <div id="m-routes" class="rows" role="group" aria-label="Routes" data-ta="aria-label" hidden></div>
+            <div id="m-list" class="rows"></div>
+        </div>
+    </section>
+    <canvas id="minimap" title="Click to open the map" data-ta="title"></canvas>
+    <div id="m-over" hidden>
+        <div id="m-zoom" class="glass" hidden><button id="m-in" class="icon" aria-label="Closer" data-ta="aria-label"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button><button id="m-out" class="icon" aria-label="Further" data-ta="aria-label"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg></button></div>
+        <button id="m-close" class="icon glass" aria-label="Close the map" title="Close the map (Esc)" data-ta="aria-label title"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+        <div id="m-card" class="glass" role="status" hidden><div><b id="m-name"></b><span id="m-what"></span></div><button id="m-go" class="main" data-t>Go there</button></div>
+    </div>
+
+    <!-- how you look at it -->
+    <div id="rail" class="glass" role="group" aria-label="View" data-ta="aria-label">
+        <button id="s-gps" class="icon" aria-label="Where I am" data-ta="aria-label"><svg class="i" aria-hidden="true"><use href="#i-locate"/></svg><span class="tip" data-t>Where I am</span></button>
+        <button id="b-light" class="icon" aria-label="Light" data-ta="aria-label" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg><kbd>T</kbd><span class="tip" data-t>Light</span></button>
+        <button id="b-fly" class="icon" aria-label="Fly" data-ta="aria-label" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-fly"/></svg><kbd>F</kbd><span class="tip" data-t>Fly</span></button>
+    </div>
+    <div id="hours" class="glass panel" role="group" aria-label="Light" data-ta="aria-label" hidden>
+        <svg viewBox="0 0 200 74" aria-hidden="true"><path d="M4 70H196"/><path d="M14 70A86 60 0 0 1 186 70"/></svg><i></i>
+        <div id="hour-list"></div>
+    </div>
+
+    <!-- what there is to discover -->
+    <nav id="dock" class="glass">
+        <button id="b-map"><svg class="i" aria-hidden="true"><use href="#i-map"/></svg><kbd>M</kbd><span class="label" data-t>Map</span></button>
+        <button id="b-tour" hidden><svg class="i" aria-hidden="true"><use href="#i-tours"/></svg><kbd>V</kbd><span class="label"></span></button>
+        <button id="b-fest" hidden><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><kbd>K</kbd><span class="label"></span></button>
+        <button id="b-more" aria-expanded="false" aria-controls="more"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg><kbd>Esc</kbd><span class="label" data-t>More</span><b id="more-count" hidden></b></button>
+    </nav>
+    <section id="more" class="glass panel" aria-label="More" data-ta="aria-label" hidden>
+        <h3 data-t>Improve the village</h3>
+        <button id="s-real" role="switch" aria-checked="false" title="Which fronts follow a photo (G)" data-ta="title"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg><span><b data-t>Real or guessed</b><small data-t>Colours the fronts by where they come from</small></span><i class="switch"></i></button>
+        <button id="s-fix"><svg class="i" aria-hidden="true"><use href="#i-camera"/></svg><span><b data-t>Fix a house</b><small data-t>Keep a photo and a note of what is wrong</small></span></button>
+        <button id="s-send" hidden><svg class="i" aria-hidden="true"><use href="#i-send"/></svg><span><b class="label">Send</b></span></button>
+        <button id="b-edit"><svg class="i" aria-hidden="true"><use href="#i-edit"/></svg><span><b data-t>Edit houses</b></span><kbd>E</kbd></button>
+        <h3 data-t>This visit</h3>
+        <button id="b-vr" hidden><svg class="i" aria-hidden="true"><use href="#i-vr"/></svg><span><b data-t>Enter VR</b></span></button>
+        <button id="b-help"><svg class="i" aria-hidden="true"><use href="#i-help"/></svg><span><b data-t>Help and settings</b></span><kbd>H</kbd></button>
+        <div class="langs segments" role="group" aria-label="Language" data-ta="aria-label"></div>
+    </section>
+
     <div id="cross"></div>
-    <div id="toast"></div>
-    <button id="g-talk" hidden><kbd>Enter</kbd> <span></span></button>
-    <button id="d-talk" hidden><kbd>Enter</kbd> <span></span></button>
-    <section id="tours" role="dialog" aria-labelledby="t-title" hidden>
+    <div id="sight" hidden><div class="glass"><i></i><span><b></b><small></small></span></div></div>
+    <div id="toast" role="status"></div>
+    <button id="g-talk" class="main talk" hidden><kbd>Enter</kbd> <span></span></button>
+    <button id="d-talk" class="main talk" hidden><kbd>Enter</kbd> <span></span></button>
+
+    <section id="tours" class="glass panel sheet" role="dialog" aria-labelledby="t-title" hidden>
+        <button id="t-close" class="icon cross"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg><span class="label sr"></span></button>
         <h2 id="t-title"></h2>
         <p id="t-hello"></p>
-        <div id="t-langs"></div>
-        <div id="t-list"></div>
-        <div class="row"><button id="t-voice"></button><button id="t-close"></button></div>
+        <div id="t-list" class="rows"></div>
+        <button id="t-voice" class="soft"><svg class="i" aria-hidden="true"><use href="#i-voice"/></svg><span class="label"></span></button>
+        <div id="t-langs" class="langs-2"></div>
     </section>
-    <section id="festivals" role="dialog" aria-labelledby="f-title" hidden>
-        <button id="f-cross">✕</button>
+    <section id="festivals" class="glass panel sheet" role="dialog" aria-labelledby="f-title" hidden>
+        <button id="f-cross" class="icon cross"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
         <h2 id="f-title"></h2>
-        <div id="f-langs"></div>
         <div id="f-tabs" role="tablist"><button role="tab" data-tab="petra"></button><button role="tab" data-tab="feasts"></button><button role="tab" data-tab="dimoni"></button><button role="tab" data-tab="life"></button></div>
         <div id="f-petra" role="tabpanel">
-            <p id="a-intro"></p>
             <figure><img src="data/petra.jpg" alt="" width="1200" height="560" loading="lazy"><figcaption id="a-caption"></figcaption></figure>
+            <p id="a-intro" class="intro"></p>
             <dl id="a-facts"></dl>
-            <ul id="a-list"></ul>
-            <p id="a-more">&nbsp;<a href="https://ajpetra.net/" target="_blank" rel="noopener">ajpetra.net</a>, <a href="https://ca.visitpetramallorca.com/" target="_blank" rel="noopener">visitpetramallorca.com</a></p>
-            <button id="a-routes"></button>
+            <button id="a-routes" class="main"></button>
+            <ul id="a-list" class="story"></ul>
+            <p id="a-more" class="fine">&nbsp;<a href="https://ajpetra.net/" target="_blank" rel="noopener">ajpetra.net</a>, <a href="https://ca.visitpetramallorca.com/" target="_blank" rel="noopener">visitpetramallorca.com</a></p>
         </div>
         <div id="f-feasts" role="tabpanel" hidden>
-        <div id="f-year"></div>
-        <ul id="f-list"></ul>
-        <p id="f-note">&nbsp;<a href="https://ajpetra.net/" target="_blank" rel="noopener">ajpetra.net</a></p>
+            <div id="f-year"></div>
+            <ul id="f-list"></ul>
+            <p id="f-note" class="fine">&nbsp;<a href="https://ajpetra.net/" target="_blank" rel="noopener">ajpetra.net</a></p>
         </div>
         <div id="f-dimoni" role="tabpanel" hidden>
-            <p id="d-intro"></p>
             <figure><img src="data/life/dimoni.jpg" alt="" width="720" height="450" loading="lazy"><figcaption id="d-caption"></figcaption></figure>
-            <button id="d-go"></button>
+            <p id="d-intro" class="intro"></p>
+            <button id="d-go" class="main"></button>
             <h3 id="d-when"></h3>
             <div id="d-dates"></div>
-            <ul id="d-list"></ul>
+            <ul id="d-list" class="story"></ul>
         </div>
         <div id="f-life" role="tabpanel" hidden>
             <div id="l-parts"></div>
-            <p id="l-intro"></p>
-            <ul id="l-list"></ul>
+            <p id="l-intro" class="intro"></p>
+            <ul id="l-list" class="story"></ul>
         </div>
-        <button id="f-close"></button>
+        <button id="f-close" class="soft"></button>
+        <div id="f-langs" class="langs-2"></div>
     </section>
-    <section id="guide" aria-label="Guided tour" data-ta="aria-label" hidden>
+
+    <section id="guide" class="glass panel" aria-label="Guided tour" data-ta="aria-label" hidden>
+        <div id="g-steps" aria-hidden="true"></div>
         <p id="g-text" aria-live="polite"></p>
-        <div class="row"><span id="g-count"></span><button id="g-voice"></button><button id="g-end"></button><button id="g-again"></button><button id="g-back"></button><button id="g-next"><kbd>Enter</kbd> <span></span></button></div>
+        <div class="row">
+            <span id="g-count"></span>
+            <button id="g-voice" class="icon"><svg class="i" aria-hidden="true"><use href="#i-voice"/></svg><span class="label sr"></span></button>
+            <button id="g-again" class="icon"><svg class="i" aria-hidden="true"><use href="#i-again"/></svg><span class="label sr"></span></button>
+            <button id="g-end" class="quiet"><span class="label"></span></button>
+            <button id="g-back" class="icon"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg><span class="label sr"></span></button>
+            <button id="g-next" class="main"><kbd>Enter</kbd> <span></span></button>
+        </div>
     </section>
-    <section id="cinema" aria-label="Screen of the theatre" data-ta="aria-label" hidden>
-        <div id="c-films"></div>
+    <section id="cinema" class="glass" aria-label="Screen of the theatre" data-ta="aria-label" hidden>
+        <div id="c-films" class="segments"></div>
         <p id="c-now"></p>
         <span id="c-label" hidden></span>
     </section>
+
     <div id="stick-move" class="stick" role="img" aria-label="Joystick to walk" data-ta="aria-label"><span data-t>Move</span></div>
     <div id="stick-look" class="stick" role="img" aria-label="Joystick to turn the view" data-ta="aria-label"><span data-t>Turn</span></div>
-    <div id="tools">
-        <button id="b-map"><kbd>M</kbd> <span data-t>Map</span></button>
-        <button id="b-fly"><kbd>F</kbd> <span data-t>Fly</span></button>
-        <button id="b-light"><kbd>T</kbd> <span data-t>Light</span></button>
-        <button id="b-edit"><kbd>E</kbd> <span data-t>Edit houses</span></button>
-        <button id="b-tour" hidden><kbd>V</kbd> <span></span></button>
-        <button id="b-fest" hidden><kbd>K</kbd> <span></span></button>
-        <button id="b-help"><kbd>H</kbd> <span data-t>Help</span></button>
-    </div>
-    <section id="fixer" hidden aria-label="Correct a house" data-ta="aria-label">
+
+    <section id="fixer" class="glass panel tool" hidden aria-label="Correct a house" data-ta="aria-label">
         <div id="fx-fix">
             <h2 id="fx-name"></h2>
             <p id="fx-info"></p>
             <div id="fx-form">
-                <div class="row" style="margin-top:0">
-                    <label class="file"><span data-t>Take photo</span><input id="fx-camera" type="file" accept="image/*" capture="environment"></label>
-                    <label class="file"><span data-t>From gallery</span><input id="fx-gallery" type="file" accept="image/*" multiple></label>
+                <div class="row">
+                    <label class="file soft"><svg class="i" aria-hidden="true"><use href="#i-camera"/></svg><span data-t>Take photo</span><input id="fx-camera" type="file" accept="image/*" capture="environment"></label>
+                    <label class="file soft"><span data-t>From gallery</span><input id="fx-gallery" type="file" accept="image/*" multiple></label>
                 </div>
                 <div id="fx-photos"></div>
                 <textarea id="fx-note" rows="2" placeholder="What is wrong? For example: the door is green" aria-label="Note" data-ta="aria-label placeholder"></textarea>
             </div>
-            <div class="row"><button id="fx-save" data-t class="go">Save</button><button id="fx-close" data-t>Cancel</button></div>
+            <div class="row"><button id="fx-save" data-t class="main">Save</button><button id="fx-close" class="quiet" data-t>Cancel</button></div>
         </div>
         <div id="fx-sending" hidden>
             <h2 data-t>Send your corrections</h2>
             <p id="fx-count"></p>
             <ul id="fx-list"></ul>
-            <div class="row"><button id="fx-pack" class="go">Pack into one file</button><button id="fx-clear" data-t>Delete packed</button><button id="fx-done" data-t>Close</button></div>
+            <div class="row"><button id="fx-pack" class="main">Pack into one file</button><button id="fx-clear" class="quiet" data-t>Delete packed</button><button id="fx-done" class="quiet" data-t>Close</button></div>
         </div>
     </section>
-    <section id="editor" hidden aria-label="House editor" data-ta="aria-label">
-        <p id="ed-none" data-t style="margin:0">Click a house to change it. Drag to look around, WASD to walk.</p>
+    <section id="editor" class="glass panel tool" hidden aria-label="House editor" data-ta="aria-label">
+        <p id="ed-none" data-t>Click a house to change it. Drag to look around, WASD to walk.</p>
         <div id="ed-form" hidden>
             <h2 id="ed-name"></h2>
             <p id="ed-info"></p>
@@ -346,13 +203,13 @@
             <label><span data-t>Shutters</span> <select id="ed-shutters"></select></label>
             <label><span data-t>Door</span> <select id="ed-door"></select></label>
             <label><span data-t>Roof</span> <select id="ed-roof"></select></label>
-            <p class="fine" style="margin:8px 0 0"><span data-t>House id:</span> <span id="ed-id"></span></p>
+            <p class="fine"><span data-t>House id:</span> <span id="ed-id"></span></p>
         </div>
         <div class="row">
-            <button id="ed-save" data-t>Download changes</button>
-            <button id="ed-doubt" data-t>Next doubtful house</button>
-            <button id="ed-reset" data-t>Undo house</button>
-            <button id="ed-close" data-t>Close</button>
+            <button id="ed-save" class="main" data-t>Download changes</button>
+            <button id="ed-doubt" class="soft" data-t>Next doubtful house</button>
+            <button id="ed-reset" class="soft" data-t>Undo house</button>
+            <button id="ed-close" class="quiet" data-t>Close</button>
         </div>
     </section>
 </div>
@@ -360,17 +217,23 @@
 <div id="veil"></div>
 
 <div id="title">
-    <div class="card">
+    <img id="plan" src="data/plan.svg" alt="">
+    <div class="langs segments" role="group" aria-label="Language" data-ta="aria-label"></div>
+    <div id="hero">
         <h1>Petra</h1>
-        <div id="langs" role="group" aria-label="Language" data-ta="aria-label"></div>
         <p class="lead" data-t>Walk through the centre of the village, built from its real street plan and house outlines.</p>
         <p id="loading" data-t>Loading the map…</p>
-        <div id="buttons" class="main" hidden>
-            <button id="walk" data-t>Walk on screen</button>
-            <button id="enterVR" data-t>Enter VR</button>
+        <div id="buttons" hidden>
+            <button id="walk" class="main"><span data-t>Walk on screen</span><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></button>
+            <button id="enterVR"><svg class="i" aria-hidden="true"><use href="#i-vr"/></svg><span data-t>Enter VR</span></button>
             <button id="webxr" data-t hidden>WebXR mode</button>
+            <button id="b-how" aria-expanded="false" aria-controls="how"><svg class="i" aria-hidden="true"><use href="#i-help"/></svg><span data-t>Help and settings</span></button>
         </div>
         <p id="status"></p>
+    </div>
+    <section id="how" class="glass panel" aria-label="Help and settings" data-ta="aria-label" hidden>
+        <button id="how-close" class="icon cross" aria-label="Close" data-ta="aria-label"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+        <h2 data-t>Help and settings</h2>
         <ul class="keys">
             <li data-t><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk, mouse to look</li>
             <li data-t><kbd>Shift</kbd> run, <kbd>Esc</kbd> free the mouse</li>
@@ -383,9 +246,9 @@
             <li data-t><kbd>V</kbd> guided tours with the mayor, <kbd>P</kbd> play a film in the theatre</li>
         </ul>
         <div id="phoneBox" hidden>
-            <p data-t>The green button <b>Go to Bonany</b> takes you to the hermitage on its hill and back.</p>
+            <p data-t>The button <b>Go to Bonany</b> under the name of the street takes you to the hermitage on its hill and back.</p>
             <p data-t>On screen, the left joystick walks and the right one turns the view. Slide your thumb past the edge of the left one to run.</p>
-            <p data-t>In the real Petra, <b>Where I am</b> takes you to where you stand. <b>Fix a house</b> keeps a photo and a note of what is wrong on this phone, until you press <b>Send</b>.</p>
+            <p data-t>In the real Petra, the arrow beside the small map takes you to where you stand. Under <b>More</b>, <b>Fix a house</b> keeps a photo and a note of what is wrong on this phone, until you press <b>Send</b>.</p>
             <p data-t>In the headset, walk in place to move, or hold the button. Press it twice quickly to jump to the next place.</p>
             <label><span data-t>Step sensitivity</span>
                 <select id="sens"><option value="0.7" data-t>Low</option><option value="1" data-t>Normal</option><option value="1.4" data-t>High</option></select>
@@ -396,7 +259,7 @@
             <span id="steps"></span>
         </div>
         <p class="fine" data-t>Outlines, heights and roof colours are measured. About 84% of the street fronts follow a photo and the rest are guessed: the button Real or guessed shows which. Map data: <span id="credits"></span>.</p>
-    </div>
+    </section>
 </div>
 
 <script type="importmap">

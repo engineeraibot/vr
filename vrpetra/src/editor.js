@@ -65,6 +65,7 @@ export class Editor {
 
     toggle(on = !this.active) {
         this.active = on;
+        if (on) this.app.clear();
         if (on && document.pointerLockElement) document.exitPointerLock();
         this.panel.hidden = !on;
         document.body.classList.toggle('editing', on);

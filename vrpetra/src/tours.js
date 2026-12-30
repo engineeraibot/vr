@@ -2,7 +2,7 @@
 // the places, with the page every fact comes from. He goes ahead with his chair to each stop, and the visitor is taken there.
 // On the screen the subtitles and buttons are part of the page; in VR they hang in the air, and looking at a line picks it.
 import * as THREE from 'three';
-import { language, onLanguage, setLanguage } from './lang.js';
+import { label, language, onLanguage, setLanguage } from './lang.js';
 import { Mayor } from './mayor.js';
 import { Speaker } from './speaker.js';
 
@@ -120,7 +120,8 @@ export class Tours {
         scene.add(this.board.mesh);
 
         $('b-tour').hidden = false;
-        $('b-tour').onclick = $('g-talk').onclick = () => this.menu();
+        $('b-tour').onclick = () => (this.open ? this.shut() : this.menu());
+        $('g-talk').onclick = () => this.menu();
         $('t-close').onclick = () => this.shut();
         $('t-langs').innerHTML = Object.entries(data.languages).map(([k, v]) => `<button data-lang="${k}" lang="${k}">${v}</button>`).join('');
         $('t-langs').onclick = e => { const l = e.target.closest('button')?.dataset.lang; if (l) { this.setLang(l); this.greet(); } };
@@ -148,13 +149,11 @@ export class Tours {
         this.mayor.sign.userData.write(lang);
         $('t-title').textContent = this.word('tours');
         $('t-hello').textContent = this.word('hello');
-        $('t-close').textContent = this.word('close');
+        label($('t-close'), this.word('close'));
         $('t-list').innerHTML = this.data.tours.map((t, i) => `<button data-i="${i}"><b>${i + 1}</b><span>${t.title[lang]}<small>${t.stops.length} ${this.word('stops')}</small></span></button>`).join('');
         $('g-talk').querySelector('span').textContent = this.word('talk');
-        $('b-tour').querySelector('span').textContent = this.word('tours');
-        $('g-back').textContent = this.word('back');
-        $('g-again').textContent = this.word('again');
-        $('g-end').textContent = this.word('end');
+        label($('b-tour'), this.word('tours'));
+        for (const k of ['back', 'again', 'end']) { label($(`g-${k}`), this.word(k)); $(`g-${k}`).title = this.word(k); }
         this.sound(this.speaker.on);
         this.app.cinema?.setLang(lang, this.data);
         this.app.festivals?.words();
@@ -164,7 +163,9 @@ export class Tours {
         const changed = on !== this.speaker.on;
         this.speaker.setOn(on);
         for (const id of ['t-voice', 'g-voice']) {
-            $(id).textContent = `${this.word('voice')} ${on ? '✓' : '✕'}`;
+            label($(id), this.word('voice'));
+            $(id).title = this.word('voice');
+            $(id).querySelector('use').setAttribute('href', on ? '#i-voice' : '#i-mute');
             $(id).setAttribute('aria-pressed', on);
         }
         if (changed && this.speaker.talking) { if (this.tour) this.tell(); else this.speaker.stop(); }
@@ -185,8 +186,10 @@ export class Tours {
         if (!this.data) return;
         this.end(false);
         this.app.festivals.show(false);
+        if (this.app.bigMap) this.app.toggleMap(false);
         this.open = true;
         $('tours').hidden = false;
+        this.app.ui.sync();
         document.exitPointerLock?.();
         this.greet();
     }
@@ -194,8 +197,10 @@ export class Tours {
     greet() { this.speaker.say(this.word('hello'), this.lang, 'hello', s => this.show(s, true)); }
 
     shut() {
+        if (!this.open) return;
         this.open = false;
         $('tours').hidden = true;
+        this.app.ui.sync();
         this.speaker?.stop();
         this.show('');
     }
@@ -231,6 +236,7 @@ export class Tours {
             this.tell();
         };
         $('g-count').textContent = `${this.stop + 1} / ${tour.stops.length}`;
+        $('g-steps').innerHTML = tour.stops.map((_, i) => `<i class="${i <= this.stop ? 'on' : ''}"></i>`).join('');
         $('g-back').disabled = !this.stop;
         const last = this.stop === tour.stops.length - 1;
         $('g-next').querySelector('span').textContent = this.word(last ? 'finish' : 'next');

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Mesher, rgb } from './build.js';
 import { WALLS } from './houses.js';
-import { onLanguage, t } from './lang.js';
+import { label, onLanguage, t } from './lang.js';
 
 const $ = id => document.getElementById(id);
 const WOOD = rgb('#6b4426'), NEAR = 8;
@@ -43,7 +43,6 @@ export class Crossing {
         this.town = village(world, app.houses, app.materials);
         scene.add(this.town);
         $('b-cross').onclick = () => { this.go(); app.lock(); };
-        $('m-wide').onclick = () => { app.wide = !app.wide; this.words(); app.shops.open(); };
         this.words();
         onLanguage(() => this.words());
     }
@@ -52,17 +51,13 @@ export class Crossing {
     get text() { return t(this.away ? 'Back to Petra' : 'Go to Bonany'); }
 
     words() {
-        if ($('b-cross').textContent !== this.text) $('b-cross').textContent = this.text;
-        const wide = this.app.wide ? t('Only {place}', { place: this.away ? 'Bonany' : 'Petra' }) : t('Petra and Bonany');
-        if ($('m-wide').textContent !== wide) $('m-wide').textContent = wide;
+        label($('b-cross'), this.text);
     }
 
     go(place = this.away ? this.back : this.there) {
         const { app } = this, move = () => { app.goTo(place); this.words(); };
         app.toggleMap(false);
-        if (app.inVR) { move(); return; }
-        $('veil').classList.add('on');
-        setTimeout(() => { move(); $('veil').classList.remove('on'); }, 260);
+        app.journey.go(move);
     }
 
     // The signpost beside the visitor, or nothing
@@ -103,7 +98,7 @@ export class Crossing {
             if (i.complete && i.naturalWidth) g.drawImage(i, 0, 0, i.naturalWidth * part, i.naturalHeight, (a - h - cx + half) * S, (b - h - cz + half) * S, 2 * h * S, 2 * h * S);
         }
         const f = Math.max(size / 22, 15);
-        g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `600 ${f}px Georgia, serif`;
+        g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `600 ${f}px 'Instrument Sans', sans-serif`;
         for (const m of this.marks()) {
             const x = m.u * size, y = m.v * size, w = g.measureText(m.name).width + f * 1.4, top = y - f * 2.9, mid = Math.min(x, size * 0.735);        // clear of the cross that closes the map
             g.strokeStyle = '#fff6e0'; g.lineWidth = f * 0.14;
@@ -117,7 +112,11 @@ export class Crossing {
     // A tap on that map goes to the nearer of the two places. The one where the visitor is already just closes it.
     choose(u, v) {
         const [m] = this.marks().sort((a, b) => Math.hypot(a.u - u, a.v - v) - Math.hypot(b.u - u, b.v - v));
-        if ((m.place === this.there) === this.away) this.app.toggleMap(false); else this.go(m.place);
+        this.pickPlace(m.place);
+    }
+
+    pickPlace(place) {
+        if ((place === this.there) === this.away) this.app.toggleMap(false); else this.go(place);
     }
 }
 

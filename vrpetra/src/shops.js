@@ -24,15 +24,15 @@ export class Shops {
         fetch(base + 'shops.json').then(r => r.json()).then(l => { this.list = l.map(s => ({ ...s, z: -s.n })); this.sync(); app.mapDirty = true; }).catch(e => console.warn('no shops', e));
         this.words();
         onLanguage(() => { this.words(); this.sync(); });
-        $('m-kinds').onclick = e => { const b = e.target.closest('button'); if (b?.dataset.k === 'routes') this.app.routes.show(true); else if (b) this.choose(b.dataset.k || null); };
+        $('m-kinds').onclick = e => { const b = e.target.closest('button'); if (b) this.choose(b.dataset.k || null); };
         $('m-in').onclick = () => this.zoom(1.8);
         $('m-out').onclick = () => this.zoom(1 / 1.8);
-        $('m-go').onclick = () => { this.visit(this.chosen); app.toggleMap(false); app.lock(); };
+        $('m-go').onclick = () => { const s = this.chosen; app.toggleMap(false); this.visit(s); app.lock(); };
         this.gestures($('minimap'));
     }
 
     words() {
-        $('m-kinds').innerHTML = `<button data-k="">${t('All')}</button>` + Object.entries(KINDS).map(([k, [name, col, d]]) => `<button data-k="${k}" style="--c:${col}"><i>${svg(d)}</i>${t(name)}</button>`).join('') + (this.app.routes?.list.length ? `<button data-k="routes" style="--c:#2c6b48"><i>${svg('M6 20a2 2 0 1 0 .1 0M18 8a2 2 0 1 0 .1 0M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7')}</i>${t('Routes')}</button>` : '');
+        $('m-kinds').innerHTML = `<button data-k="">${t('All')}</button>` + Object.entries(KINDS).map(([k, [name, col, d]]) => `<button data-k="${k}" style="--c:${col}"><i>${svg(d)}</i>${t(name)}</button>`).join('');
     }
 
     // Only the map of the village has them, not the wide one or that of the hill
@@ -43,9 +43,9 @@ export class Shops {
     sync() {
         const { on } = this, s = on && this.chosen;
         document.body.classList.toggle('map', !!this.app.bigMap);
+        this.app.atlas?.sync();
         $('m-kinds').hidden = $('m-zoom').hidden = !on;
         $('m-card').hidden = !s;
-        $('m-wide').hidden = !this.app.bigMap || this.app.routes?.on || on && !!(s || this.view);
         for (const b of $('m-kinds').children) { const mine = (b.dataset.k || null) === this.kind; b.classList.toggle('on', mine); b.setAttribute('aria-pressed', mine); }
         $('m-out').disabled = !this.view;
         if (s) {
@@ -54,6 +54,11 @@ export class Shops {
             $('m-card').style.setProperty('--c', KINDS[s.kind][1]);
         }
     }
+
+    colour(s) { return KINDS[s.kind][1]; }
+
+    // From the list beside the map: closer to it, with its card
+    pick(s) { this.chosen = s; this.look(s.x, s.z, Math.min(this.app.mapped().half, 150)); }
 
     get shown() { return this.list.filter(s => !this.kind || s.kind === this.kind); }
 
@@ -116,7 +121,7 @@ export class Shops {
     // Where the signs go, in points of the screen: next to each other where they would cover one another
     place(size) {
         const { cx, cz, half } = this.app.mapped(), k = size / (2 * half), signs = k >= 0.5 || !!this.kind, r = signs ? k < 0.5 ? 10 : 12 : 5.5;
-        const pins = this.app.pins().map(p => ({ x: p.u * size, y: p.v * size, r: size / 62 }));
+        const pins = this.app.pins().map(p => ({ x: p.u * size, y: p.v * size, r: this.app.pinSize(size) }));
         const out = this.shown.map(s => ({ s, x: (s.x - cx) * k + size / 2, y: (s.z - cz) * k + size / 2 }));
         if (!this.view) for (const p of out) { p.x = clamp(p.x, r + 3, size - r - 3); p.y = clamp(p.y, r + 3, size - r - 3); }      // just outside the map
         for (let n = 0; n < 12; n++) for (let i = 0; i < out.length; i++) {
@@ -149,7 +154,7 @@ export class Shops {
             g.restore();
         }
         if (signs && (k > 1.3 || this.kind)) {                    // names, as far as there is room
-            g.font = '600 12px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top'; g.lineJoin = 'round';
+            g.font = "600 12px 'Instrument Sans', sans-serif"; g.textAlign = 'center'; g.textBaseline = 'top'; g.lineJoin = 'round';
             const taken = [...out.map(p => [p.x, p.y, r]), ...pins.map(p => [p.x, p.y, p.r])].map(([x, y, q]) => [x - q, y - q, x + q, y + q]);
             for (const { s, x, y } of out) {
                 const w = g.measureText(s.name).width / 2 + 2, mid = clamp(x, w + 3, css - w - 3), spots = [[mid, y + r + 3], [mid, y - r - 16], [x + r + 4 + w, y - 6], [x - r - 4 - w, y - 6]];
@@ -200,7 +205,8 @@ export class Shops {
             if (g.built > -0.8 || g.street < 0.6 && g.paved < 0.6 || !W.within(p, q, 5)) { if (k > 0.5) { x += dx / l * (k - 0.5); z += dz / l * (k - 0.5); } break; }
             if (k === 5) { x = p; z = q; }
         }
-        app.moveTo(x, z, Math.hypot(s.x - x, s.z - z) > 0.5 ? Math.atan2(x - s.x, z - s.z) : app.yaw);
-        app.toast(s.name, 2600);
+        app.journey.go(() => app.moveTo(x, z, Math.hypot(s.x - x, s.z - z) > 0.5 ? Math.atan2(x - s.x, z - s.z) : app.yaw));
+        // where only the street is known, the visitor already stands on the spot: its name in short
+        if (Math.hypot(s.x - x, s.z - z) < 1.5) { app.ui.sign(null); app.toast(s.name, 2600); } else app.ui.sign({ x: s.x, z: s.z, name: s.name, what: [t(s.what || ''), t(s.where)].filter(Boolean).join(' · '), colour: this.colour(s) });
     }
 }
