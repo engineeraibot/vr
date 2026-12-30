@@ -21,7 +21,7 @@ const smooth = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t
 // the second track leaves the main one west of the station and comes back east of it
 const second = s => 3.5 * smooth(s < 580 ? (s - 485) / 45 : (690 - s) / 45);
 
-export function buildRailway(world, materials) {
+export function* buildRailway(world, materials) {
     const group = new THREE.Group(), line = world.data.railway;
     group.name = 'railway';
     if (!line) return group;
@@ -52,6 +52,7 @@ export function buildRailway(world, materials) {
     // ---- bed, sleepers and rails
     const gravel = new THREE.MeshLambertMaterial({ vertexColors: true, map: ballast() });
     for (let from = 0; from < last; from += PART) {
+        yield;
         const G = new Mesher(), T = new Mesher(), to = Math.min(from + PART, last), white = [1, 1, 1];
         steps(from, to, 4, (a, b) => {
             const wide = s => 1.6 + second(s), foot = s => wide(s) + 1.2;
@@ -80,6 +81,7 @@ export function buildRailway(world, materials) {
     }
 
     // ---- masts and wires. The contact wire hangs from the carrying one, which sags between the masts
+    yield;
     const M = new Mesher(), W = new Mesher();
     const bar = (a, b, r, col, K = M) => {
         const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), l = A.distanceTo(B);
@@ -117,11 +119,14 @@ export function buildRailway(world, materials) {
             }
         }
     };
+    yield;
     const all = [0, ...single, ...portals.map(p => p[0]), last].sort((a, b) => a - b);
     hang(all, zero);
+    yield;
     hang(all.filter(s => s > 480 && s < 700), second);
 
     // ---- platforms
+    yield;
     const S = new Mesher(), D = new Mesher(), pave = new THREE.MeshLambertMaterial({ vertexColors: true, map: slabs() }), F = new Mesher();
     const high = s => HIGH * Math.min(1, Math.max(0, (s - RAMP) / (537 - RAMP)));
     for (const { near, far, ramp, from, to } of PLATFORMS) {
@@ -194,6 +199,7 @@ export function buildRailway(world, materials) {
     }
 
     // ---- where people and the road cross: level with the rails
+    yield;
     for (const [a, b] of [[518.7, 521.3]]) for (const o of [0, second(520)]) block(D, 520, o, 0.02, b - a, 0.125, 2.2, rgb('#6f6d69'));
     {
         const dark = rgb('#77746f'), r = [-0.62, -0.42, 0.42, 0.62], [a, b] = CROSSING;
@@ -215,6 +221,7 @@ export function buildRailway(world, materials) {
     }
 
     // ---- signals at both ends of the station
+    yield;
     for (const [s, o] of [[457, -2.4], [630, -2.4], [630, 5.6], [688, -2]]) {
         bar(at(s, o, -0.5), at(s, o, 3.6), 0.055, STEEL);
         block(M, s, o, 2.7, 0.18, 1, 0.36, IRON);
@@ -223,6 +230,7 @@ export function buildRailway(world, materials) {
     }
 
     // ---- low fences along the tracks between the road and the platforms
+    yield;
     for (const list of [[[471, 2.9], [485, 3.1], [500, 5.1], [517, 5.9]], [[473, -2.2], [508.5, -2.2]]]) for (let i = 0; i + 1 < list.length; i++) {
         const [a, p] = list[i], [b, q] = list[i + 1];
         const foot = (s, o) => { const v = at(s, o, 0); return world.height(v[0], v[2]) - v[1]; };
@@ -234,6 +242,7 @@ export function buildRailway(world, materials) {
         fence.push([a, p, b, q]);
     }
 
+    yield;
     for (const [a, o, b, q] of fence) { const p = at(a, o, 0), r = at(b, q, 0); world.addLine(p[0], p[2], r[0], r[2]); }
     // feet stand on the platforms, the ramps and the bed
     const box = [Infinity, Infinity, -Infinity, -Infinity];
@@ -256,6 +265,7 @@ export function buildRailway(world, materials) {
         return -Infinity;
     });
 
+    yield;
     const wire = new THREE.MeshLambertMaterial({ map: panels(), transparent: true, depthWrite: false });
     group.add(M.mesh(materials.plain), W.mesh(materials.dark, false), S.mesh(pave, false), D.mesh(materials.plain), F.mesh(wire, false));
     return group;

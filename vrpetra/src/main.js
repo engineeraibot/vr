@@ -54,6 +54,8 @@ import { BodyMotion } from './motion.js';
 import { PhoneHead, StereoView } from './cardboard.js';
 
 const EYE = 1.65, WALK = 3.0, RUN = 7.5, FLY = 14, RADIUS = 0.35;
+// where the parts are that are built after the opening: west, north, east and south
+const KIDS = [54, -281, 106, -237], SCHOOL = [331, 74, 470, 293], RAILWAY = [-639, -564, 650, -239];
 const UP = new THREE.Vector3(0, 1, 0);
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
 const $ = id => document.getElementById(id);
@@ -114,13 +116,13 @@ class App {
         this.rooms = buildTheatreInside(world, this.materials);        // the buildings one can walk into; the others follow in prepare()
         this.scene.add(...this.rooms.flatMap(g => [g, g.userData.far]));
         const sports = buildSports(world, this.materials, tex, m => shaded(m, open, world));        // before the ground, which stays out of its hall
-        this.scene.add(buildGround(world, tex, aerial, m => shaded(m, open, world)), this.houses.group, church, convent, buildOffices(world, this.materials), buildTownhall(world, this.materials), buildHotel(world, this.materials), buildBarStop(world, this.materials), buildLandmarks(world, this.materials), buildCasino(world, this.materials), buildCorners(world, this.materials), buildEsCine(world, this.materials), buildFora(world, this.materials), buildLoggia(world, this.materials), buildVilla(world, this.materials), buildStationSquare(world, this.materials, tex, m => shaded(m, open, world)), buildSerra(world, this.materials), buildRailway(world, this.materials),
-            sports, buildKids(world, this.materials, tex, m => shaded(m, open, world)), buildTouches(world, this.materials, tex, m => shaded(m, open, world)), buildSchool(world, this.materials), buildSchoolyards(world, this.materials), buildEnclosures(world, this.materials), buildFronts(world, this.houses, this.materials), buildProps(world, this.materials, tex), buildPots(world, this.materials));
+        this.scene.add(buildGround(world, tex, aerial, m => shaded(m, open, world)), this.houses.group, church, convent, buildOffices(world, this.materials), buildTownhall(world, this.materials), buildHotel(world, this.materials), buildBarStop(world, this.materials), buildLandmarks(world, this.materials), buildCasino(world, this.materials), buildCorners(world, this.materials), buildEsCine(world, this.materials), buildFora(world, this.materials), buildLoggia(world, this.materials), buildVilla(world, this.materials), buildStationSquare(world, this.materials, tex, m => shaded(m, open, world)), buildSerra(world, this.materials), 
+            sports, buildTouches(world, this.materials, tex, m => shaded(m, open, world)), buildEnclosures(world, this.materials), buildFronts(world, this.houses, this.materials), buildProps(world, this.materials, tex), buildPots(world, this.materials));
 
         const plain = this.scene.children.slice();
         const seen = [this.houses.group, church, convent, ...this.rooms.flatMap(g => [g, g.userData.far])];       // from the hill of Bonany
         this.small = plain.slice(plain.indexOf(this.houses.group) + 1).filter(o => !seen.includes(o));
-        this.prepare(church, convent);
+        this.prepare(church, convent, tex, m => shaded(m, open, world));
         this.around = buildAround(world, tex, './data/', this.isPhone, this.hermitage).then(g => { this.scene.add(g); this.small.wood = g.getObjectByName('wood'); this.away = null; }).catch(e => console.warn('no surroundings', e));
         this.trees = this.scene.getObjectsByProperty('name', 'trees');
         this.motion = new BodyMotion();
@@ -164,35 +166,77 @@ class App {
         r.setAnimationLoop((t, frame) => this.frame(frame));
     }
 
-    // What is not seen on opening is built just after it, one piece at a time: the rooms of the other buildings and the hermitage
-    // of Bonany. `prepared` is kept once all is there.
-    prepare(church, convent) {
-        const { world, materials } = this, enter = (g, parent) => { this.rooms.push(g); parent?.add(g); if (g.userData.far) this.scene.add(g.userData.far); };
+    // The page opens with the streets around the visitor. All the rest is built straight after it, whatever the visitor does, in
+    // short turns between the pictures and the nearest first: the other blocks of houses, the rooms of the buildings, the
+    // railway, the school, and the hermitage of Bonany. `prepared` is kept once all is there.
+    // A piece has a place (at: a point, or an area from west and north to east and south) and may work in steps.
+    prepare(church, convent, tex, shade) {
+        const { world, materials, houses } = this, enter = (g, parent) => { this.rooms.push(g); parent?.add(g); if (g.userData.far) this.scene.add(g.userData.far); };
+        const add = (...list) => { this.scene.add(...list); this.small.push(...list); this.away = null; };
         const at = o => [o.position.x, o.position.z], home = PLACES.find(p => p.name.startsWith('Casa natal')), hill = [world.site.x, world.site.z];
+        const app = this, bonany = function* () { app.scene.add(app.bonany = yield* buildBonany(world, materials)); app.away = null; };
+        this.pace = 30;
         this.later = [
-            { at: at(church), build: () => enter(buildChurchInside(world, church, materials), church) },
-            { at: at(convent), build: () => enter(buildConventInside(world, convent, materials), convent) },
-            { at: [home.x, home.z], build: () => { for (const g of buildSerraInside(world, materials)) enter(g, this.scene); } },
-            { at: hill, build: () => { this.scene.add(this.bonany = buildBonany(world, materials)); this.away = null; } },
-            { at: hill, build: () => enter(buildBonanyInside(world, this.bonany.userData.front, materials)) },
+            ...[...houses.chunks].map(([key, c]) => ({ at: c.reach, key, build: () => houses.building(key) })),
+            { at: at(church), wait: 100, build: function* () { enter(yield* buildChurchInside(world, church, materials), church); } },
+            { at: at(convent), wait: 100, build: function* () { enter(yield* buildConventInside(world, convent, materials), convent); } },
+            { at: [home.x, home.z], wait: 100, build: () => { for (const g of buildSerraInside(world, materials)) enter(g, this.scene); } },
+            { at: KIDS, build: function* () { add(yield* buildKids(world, materials, tex, shade)); } },
+            { at: SCHOOL, build: function* () { add(buildSchool(world, materials)); yield; add(buildSchoolyards(world, materials)); } },
+            { at: RAILWAY, build: function* () { add(yield* buildRailway(world, materials)); } },
+            { at: hill, wait: -2900, build: bonany },      // the land around waits for it
+            { at: hill, build: function* () { enter(yield* buildBonanyInside(world, app.bonany.userData.front, materials)); } },
+            { at: hill, build: () => this.crossing.build() },
         ];
-        this.hermitage = new Promise(done => { this.later[3].done = done; });
+        this.hermitage = new Promise(done => { this.later.find(p => p.wait < 0).done = done; });
         this.prepared = new Promise(done => {
-            const next = () => { if (this.later.length) { this.build(this.later[0]); setTimeout(next, 100); } else done(); };
-            setTimeout(next, 500);
+            const next = () => {
+                // a part of the time between two pictures: more while the first page is still open
+                const end = performance.now() + (document.hidden ? 200 : clamp(this.pace * (this.started ? 0.35 : 0.8), this.started ? 6 : 25, 150));
+                while (this.later.length && performance.now() < end) {
+                    const rank = p => this.gap(p, this.pos.x, this.pos.z) + (p.wait || 0);
+                    this.now ||= this.later.reduce((a, b) => rank(b) < rank(a) ? b : a);
+                    this.work(this.now);
+                }
+                if (this.later.length) setTimeout(next, this.pace * (this.started ? 0.6 : 0.1)); else { this.sky.redraw(); done(); }
+            };
+            setTimeout(next, 100);
         });
     }
 
-    build(piece) {
+    // Metres from a place to a piece
+    gap({ at: [x0, z0, x1 = x0, z1 = z0] }, x, z) { return Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)); }
+
+    // One step of a piece
+    work(piece) {
+        try {
+            piece.steps ||= piece.build() || [][Symbol.iterator]();
+            if (!piece.steps.next().done) return;
+        } catch (e) { console.error(e); }
         this.later.splice(this.later.indexOf(piece), 1);
-        try { piece.build(); } catch (e) { console.error(e); }
+        if (this.now === piece) this.now = null;
         piece.done?.();
+        if (!piece.key) return;
+        if (this.gap(piece, this.sky.at.x, this.sky.at.z) < 150) this.sky.redraw(false);
+        if (!this.later.some(p => p.key)) this.later.push({ at: [this.pos.x, this.pos.z], wait: -5000, cables: true, build: () => this.houses.strings(), done: () => this.sky.redraw() });
     }
+
+    build(piece) { while (this.later.includes(piece)) this.work(piece); }
 
     // Builds at once what is still missing around a place, before one stands there
     buildNear(x, z) {
-        const hill = this.world.site.covers(x, z);
-        for (const piece of this.later.slice()) if (hill ? this.world.site.covers(...piece.at) : Math.hypot(piece.at[0] - x, piece.at[1] - z) < 100) this.build(piece);
+        const hill = this.world.site.covers(x, z), near = p => hill ? this.world.site.covers(...p.at) : this.gap(p, x, z) < 100;
+        const list = this.later.filter(near);
+        for (const piece of list) this.build(piece);
+        if (!list.some(p => p.key)) return;
+        const { houses } = this;                          // their cables; those of the whole village follow
+        for (const _ of houses.strings(new Set([...houses.chunks].filter(([, c]) => this.gap({ at: c.reach }, x, z) < 100).map(([key]) => key))));
+        this.sky.redraw();
+    }
+
+    // All houses at once, for the views that need every one of them
+    finish(cables) {
+        for (const kind of cables ? ['key', 'cables'] : ['key']) for (const piece of this.later.filter(p => p[kind])) this.build(piece);
     }
 
     // The aerial photo as a texture, smaller on phones to save memory.
@@ -587,6 +631,8 @@ class App {
         const dt = Math.min(this.clock.getDelta(), 0.05);
         const xr = this.renderer.xr.isPresenting, phone = this.stereo.active && !xr, vr = xr || phone;
         const now = performance.now() / 1000;
+        this.pace += (Math.min(1000 * (now - (this.last || now)), 500) - this.pace) * 0.2;     // milliseconds from picture to picture
+        this.last = now;
 
         if (xr && xrFrame) {
             const ref = this.renderer.xr.getReferenceSpace(), pose = ref && xrFrame.getViewerPose(ref);
@@ -634,7 +680,7 @@ class App {
         if (away === this.away) return;
         this.away = away;
         this.houses.group.visible = !away;
-        this.crossing.town.visible = away;
+        if (this.crossing.town) this.crossing.town.visible = away;
         this.crossing.words();
         for (const o of this.small) o.visible = !away;
         if (this.small.wood) this.small.wood.visible = away;

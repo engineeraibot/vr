@@ -40,11 +40,16 @@ export class Crossing {
             scene.add(g);
             return g;
         });
-        this.town = village(world, app.houses, app.materials);
-        scene.add(this.town);
         $('b-cross').onclick = () => { this.go(); app.lock(); };
         this.words();
         onLanguage(() => this.words());
+    }
+
+    // Petra as it is seen from the hill
+    *build() {
+        const { app } = this;
+        app.scene.add(this.town = yield* village(app.world, app.houses, app.materials));
+        app.away = null;
     }
 
     get away() { return this.app.world.site.covers(this.app.pos.x, this.app.pos.z); }
@@ -121,9 +126,11 @@ export class Crossing {
 }
 
 // All houses of Petra as plain blocks with the measured heights and roof colours, in one piece: enough from 3 km away
-function village(world, houses, materials) {
+function* village(world, houses, materials) {
     const M = new Mesher(), grey = rgb('#b0a294');
+    let n = 0;
     for (const b of world.data.buildings) {
+        if (n++ % 50 === 0) yield;
         const wall = b.k ? '#d8be9e' : WALLS[houses.style(b).wall]?.color || '#d9c4a2', c = rgb(wall);
         for (const v of b.v) {
             const pts = v.pts.map(([x, z]) => new THREE.Vector2(x, -z));

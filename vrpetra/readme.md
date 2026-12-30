@@ -258,7 +258,7 @@ python corrections.py      (last: takes away or adds what a check against the ae
 - `src/editor.js` house editor
 - `src/survey.js` real or guessed, GPS position, photos of houses to correct; `src/zip.js` packs them
 - `sw.js` keeps a copy of the page on the phone, for streets without signal
-- `src/main.js` movement, VR, screen
+- `src/main.js` movement, VR, screen; opens with the streets within 100 m and builds all the rest straight after it, the nearest first, in `prepare()`
 - `src/cardboard.js`, `src/motion.js` phone headset view and step detection, from `vrsupermariobros`
 
 ## Sources
