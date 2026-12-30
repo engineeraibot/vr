@@ -2,7 +2,7 @@
 
 This file is for an agent (or a person) who has seen none of the earlier work. It explains how the walkable 3D model of Petra,
 Mallorca, in [`../vrpetra`](../vrpetra) was made, what was learned, and how the same method could make other towns in Spain and the land
-around them. State of 30 December 2026, after pull request 117. There is no code in `vrcity` yet.
+around them. State of 30 December 2026, after pull request 119. There is no code in `vrcity` yet.
 
 `../vrpetra/readme.md` is the reference for Petra itself: every data file, every notation and every script. Read this file first,
 then that one when you change something.
@@ -31,7 +31,7 @@ then that one when you change something.
 | Area | 1,120 × 1,540 m of detailed town (`LIMITS`), then simpler land up to the horizon |
 | Buildings | about 4,200, made of about 6,800 parts, each part with its own outline, height and roof |
 | Streets | 369 pieces with names, raised pavements, kerbs, setts, crossings, name plates, lamps, cables |
-| Fronts | about 85% of the length of the street fronts follows a photo or a film. Of 1,975 buildings with a street front, 1,489 are real on every street side, 281 in part, and 205 are guessed |
+| Fronts | about 88% of the length of the street fronts follows a photo or a film. Of 1,966 buildings with a street front, 1,565 are real on every street side, 216 in part, and 185 are guessed |
 | By hand, outside | parish church, convent, town hall, council offices, theatre, station and its square, old railway bed, school, windmills, hotel, bars, health centre, sports ground, playgrounds, Juníper Serra places |
 | By hand, inside | church, convent, theatre, and the birthplace and museum of Juníper Serra |
 | A second place | the hermitage of Bonany, 3 km away at its true position, reached with a button; the road between is not modelled |
@@ -204,7 +204,7 @@ origin, as Petra does, and convert at the edges.
 2. **National sources only.** Catastro parts take the place of the Balearic map in `lidar.py` and `build_data.py`. Proof: build Petra this way and compare
    with today's model. This measures exactly what is lost, on a town where the truth is known.
 3. **A second town**, small and in another region, with no hand work at all. Judge the result before going on.
-4. **Fronts by rule**: choose openings, colours and roofs from the region, the year of building, floors, width and use, all known from the Catastro. Petra's 1,266 lines in
+4. **Fronts by rule**: choose openings, colours and roofs from the region, the year of building, floors, width and use, all known from the Catastro. Petra's 1,265 lines in
    `readings.txt` show how to describe them, but they only fit Mallorca; other regions need their own small set of real examples.
 5. **Size.** Petra loads everything, which is fine for 4,200 buildings. A city needs tiles of about 200 to 300 m that load and unload around the visitor,
    simple blocks for far tiles, building in a worker, and an origin per tile to keep numbers exact. This is the largest piece of new
@@ -249,7 +249,7 @@ town, because nobody checks each tree. Coast needs new code for water and sand: 
 
 ## Open points
 
-Petra: about 205 houses with guessed fronts; the outside of the big sports hall; backs of most buildings; walls of the industrial halls. Many stone fronts without a
+Petra: about 185 houses with guessed fronts; the outside of the big sports hall; backs of most buildings; walls of the industrial halls. Many stone fronts without a
 photo may be too pink, since photos show a more golden stone.
 Faster opening, proposed but not done: ready-made wall and ground textures, ready-made shading of the sky's light, the smaller three.js file.
 

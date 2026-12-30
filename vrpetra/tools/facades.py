@@ -364,6 +364,14 @@ class Village:
                     x = (a[0] + q[0]) / 2 - (q[1] - a[1]) / length * 1.2
                     y = (a[1] + q[1]) / 2 + (q[0] - a[0]) / length * 1.2
                     out[self.plot_at(x, y) or self.found.get(b['id'], b['id'])].append((b['id'], vi, i, a, q))
+        # buildings found after 2004 beside a house that is older on the same plot: their walls do not belong to its front
+        for key, walls in list(out.items()):
+            new = {w[0] for w in walls if w[0].startswith('v911')}
+            if new and any(w[0] not in new for w in walls):
+                out[key] = [w for w in walls if w[0] not in new]
+                for w in walls:
+                    if w[0] in new:
+                        out[w[0]].append(w)
         return out
 
     def floors(self, walls):
@@ -511,14 +519,18 @@ def fronts(walls):
 def split(groups, notes):
     """Parts of a house that stand in one line but do not look alike: a line of neighbours.txt with the length of one of
     them takes that wall out of the front."""
+    taken = []                                                # several lines can each name a wall of the same front
     for angle, length, *_ in notes:
-        near = [g for g in groups if abs((g['angle'] - angle + 180) % 360 - 180) < 20]
-        if not near or min(abs(g['span'] - length) for g in near) < 0.5:
+        near = [g for g in groups if abs((g['angle'] - angle + 180) % 360 - 180) < 20 and not any(g is t for t in taken)]
+        fits = min(near, key=lambda g: abs(g['span'] - length), default=None)
+        if not fits or abs(fits['span'] - length) < 0.5:
+            taken += [fits] if fits else []
             continue
         for g in near:
-            one = next((w for w in g['walls'] if abs(math.dist(w[3], w[4]) - length) < 0.1), None)
-            if one:
-                groups = [h for h in groups if h is not g] + fronts([one]) + fronts([w for w in g['walls'] if w is not one])
+            one = min(g['walls'], key=lambda w: abs(math.dist(w[3], w[4]) - length))
+            if abs(math.dist(one[3], one[4]) - length) < 0.1:
+                alone = fronts([one])
+                groups, taken = [h for h in groups if h is not g] + alone + fronts([w for w in g['walls'] if w is not one]), taken + alone
                 break
     return groups
 
@@ -642,6 +654,7 @@ def main():
                 tones.setdefault(w[0], colours.get(key) or note.get('tone'))
 
     # the rest: a similar front nearby, of about the same age, not the same one twice in a row
+    sure_of = set(styles)
     rnd, used = random.Random(1), []
     for t in todo:
         t['style'] = t['style'] or styles.get(t['walls'][0][0])       # both sides of a corner house look alike
@@ -672,6 +685,12 @@ def main():
                 styles[w[0]], tones[w[0]] = t['style'], d['tone']
 
     out, count['front longer than its photo'] = [], 0
+    # a wall that is still guessed keeps the guess it had, so that the village does not change where nothing was learned
+    old = load('data', 'facades.json')
+    before = {json.dumps(f['e']): f for f in old['fronts'] if f.get('g')}
+    for k in [*styles, *old['houses']]:
+        if k not in sure_of and k in old['houses'] and k in village.buildings:
+            styles[k], tones[k] = old['houses'][k], old['tones'].get(k)
     for g in done + [t for t in todo if t.get('rows')]:
         f = {'w': g['style'], 'r': g['rows'], 'l': round(g['span'], 2),
              'e': [[w[0], w[1], w[2], round(at, 2)] for w, at in zip(g['walls'], g['at'])]}
@@ -729,7 +748,7 @@ def main():
             f['g'] = 1
         if g.get('pots'):
             f['p'] = 1
-        out.append(f)
+        out.append(before.get(json.dumps(f['e'])) or f if g.get('guess') else f)
     with open(os.path.join(ROOT, 'data', 'facades.json'), 'w') as f:
         f.write('{"houses":' + json.dumps(styles, separators=(',', ':')) + ',\n"tones":' + json.dumps({k: v for k, v in tones.items() if v}, separators=(',', ':')) + ',\n"doubtful":' + json.dumps([[d['house'], *d['view'], d['why']] for d in doubtful]) + ',\n"fronts":[\n')
         f.write(',\n'.join(json.dumps(k, separators=(',', ':')) for k in out) + '\n]}\n')
