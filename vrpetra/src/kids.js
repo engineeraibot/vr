@@ -23,15 +23,15 @@ function flags() {
     c.width = c.height = S;
     const at = Array.from({ length: N * N }, (_, i) => [(i % N) + 0.5 + (r() - 0.5) * 0.9, Math.floor(i / N) + 0.5 + (r() - 0.5) * 0.9, 0.82 + r() * 0.18, r()]), d = g.createImageData(S, S);
     for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
-        const u = i / S * N, v = j / S * N, near = [];
+        const u = i / S * N, v = j / S * N;
+        let ad = Infinity, ax, ay, as, bd = Infinity, bx, by;                // the nearest stone and the one after it
         for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) {
-            const p = Math.floor(u) + a, q = Math.floor(v) + b, s = at[((q + N) % N) * N + (p + N) % N], x = s[0] + Math.floor(p / N) * N - u, y = s[1] + Math.floor(q / N) * N - v;
-            near.push([x * x + y * y, x, y, s]);
+            const p = Math.floor(u) + a, q = Math.floor(v) + b, s = at[((q + N) % N) * N + (p + N) % N], x = s[0] + Math.floor(p / N) * N - u, y = s[1] + Math.floor(q / N) * N - v, l = x * x + y * y;
+            if (l < ad) { bd = ad; bx = ax; by = ay; ad = l; ax = x; ay = y; as = s; } else if (l < bd) { bd = l; bx = x; by = y; }
         }
-        near.sort((a, b) => a[0] - b[0]);
-        const [a, b] = near, edge = (b[0] - a[0]) / (2 * Math.hypot(b[1] - a[1], b[2] - a[2])), t = Math.min(1, Math.max(0, (edge - 0.015) / 0.035)), k = a[3][2] * (0.95 + r() * 0.07), w = a[3][3] * 14;
-        [[205 + w, 118], [198 + w * 0.5, 108], [186, 96]].forEach(([stone, joint], n) => { d.data[(j * S + i) * 4 + n] = joint + (stone * k - joint) * t; });
-        d.data[(j * S + i) * 4 + 3] = 255;
+        const edge = (bd - ad) / (2 * Math.hypot(bx - ax, by - ay)), t = Math.min(1, Math.max(0, (edge - 0.015) / 0.035)), k = as[2] * (0.95 + r() * 0.07), w = as[3] * 14, n = (j * S + i) * 4;
+        d.data[n] = 118 + ((205 + w) * k - 118) * t; d.data[n + 1] = 108 + ((198 + w * 0.5) * k - 108) * t; d.data[n + 2] = 96 + (186 * k - 96) * t;
+        d.data[n + 3] = 255;
     }
     g.putImageData(d, 0, 0);
     const t = new THREE.CanvasTexture(c);

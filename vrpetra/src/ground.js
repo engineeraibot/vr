@@ -1,4 +1,4 @@
-// Terrain, streets and sky. Streets are not separate meshes: data/ground.png stores the distance
+// Terrain, streets and sky. Streets are not separate meshes: data/ground.webp stores the distance
 // to the edge of streets, paving and houses, and the shader uses it to mix the surfaces.
 import * as THREE from 'three';
 import { Mesher, rgb } from './build.js';
@@ -131,8 +131,8 @@ function leaveOut(cuts, g) {
         const turn = Math.sign((cut[1][0] - cut[0][0]) * (cut[2][1] - cut[1][1]) - (cut[1][1] - cut[0][1]) * (cut[2][0] - cut[1][0]));
         const next = [];
         for (const t of tris) {
-            const X = t.map(i => pos[i * 3]), Z = t.map(i => pos[i * 3 + 2]);
-            if (Math.max(...X) < box[0] || Math.min(...X) > box[1] || Math.max(...Z) < box[2] || Math.min(...Z) > box[3]) { next.push(t); continue; }
+            const a = pos[t[0] * 3], b = pos[t[1] * 3], c = pos[t[2] * 3], d = pos[t[0] * 3 + 2], e = pos[t[1] * 3 + 2], f = pos[t[2] * 3 + 2];
+            if (Math.max(a, b, c) < box[0] || Math.min(a, b, c) > box[1] || Math.max(d, e, f) < box[2] || Math.min(d, e, f) > box[3]) { next.push(t); continue; }
             let poly = t;
             for (let e = 0; e < 4 && poly.length > 2; e++) {          // what lies outside a side stays, the rest goes on to the next side
                 const [p, q] = [cut[e], cut[(e + 1) % 4]], side = poly.map(i => turn * ((q[0] - p[0]) * (pos[i * 3 + 2] - p[1]) - (q[1] - p[1]) * (pos[i * 3] - p[0])));

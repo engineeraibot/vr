@@ -12,6 +12,12 @@ const WEST = 0.75, CHANCEL = 8.6, BAY = 7.55, CHOIR = CHANCEL + 3 * BAY, EAST = 
 const mid = i => CHANCEL + BAY * (i + 0.5);
 const cream = rgb('#eadcc0'), vault = rgb('#d8c6a4'), pale = rgb('#e6d3b0'), rib = rgb('#d0b98f'), dark = rgb('#4a3a34'), white = [1, 1, 1], BLACK = [0.03, 0.026, 0.024];
 
+// Takes the terrain out where the room is. Called before the ground is built.
+export function openConvent(world, convent) {
+    const g = ground(world, convent);
+    world.cuts.push([[WEST - 0.4, CZ - HALF - DEEP - 0.2], [EAST + 0.2, CZ - HALF - DEEP - 0.2], [EAST + 0.2, CZ + HALF + DEEP + 0.2], [WEST - 0.4, CZ + HALF + DEEP + 0.2]].map(p => g.out(...p)));
+}
+
 export function buildConventInside(world, convent, outside) {
     const R = new Interior(outside), g = ground(world, convent), floor = convent.userData.floor;
 
@@ -154,7 +160,6 @@ export function buildConventInside(world, convent, outside) {
         if (d > HALF) return x > CHANCEL && x < CHOIR ? floor + 0.12 : undefined;
         return floor + (x < CHANCEL + 0.18 ? 0.45 : x < CHANCEL + 0.54 ? 0.3 : x < CHANCEL + 0.9 ? 0.15 : 0);
     });
-    world.cuts.push([[WEST - 0.4, CZ - HALF - DEEP - 0.2], [EAST + 0.2, CZ - HALF - DEEP - 0.2], [EAST + 0.2, CZ + HALF + DEEP + 0.2], [WEST - 0.4, CZ + HALF + DEEP + 0.2]].map(p => g.out(...p)));
 
     const group = R.finish([0.36, 0.33, 0.28]);
     group.position.y = floor;

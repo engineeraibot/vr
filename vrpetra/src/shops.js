@@ -1,6 +1,7 @@
 // Bars, hotels, banks, shops and services on the map: buttons to choose a kind, a card for the one that is tapped with a way
 // to go there, and the zoom of the big map. The list is in data/shops.json: x to the east, n to the north, in metres;
 // `about` marks those of which only the street is certain.
+import { json } from './files.js';
 import { drawMap } from './ground.js';
 import { onLanguage, t } from './lang.js';
 import { MathUtils } from 'three';
@@ -21,7 +22,7 @@ const CLOSEST = 55;                                               // metres from
 export class Shops {
     constructor(app, base) {
         Object.assign(this, { app, list: [], kind: null, chosen: null, view: null, sharp: null });
-        fetch(base + 'shops.json').then(r => r.json()).then(l => { this.list = l.map(s => ({ ...s, z: -s.n })); this.sync(); app.mapDirty = true; }).catch(e => console.warn('no shops', e));
+        json(base + 'shops.json').then(l => { this.list = l.map(s => ({ ...s, z: -s.n })); this.sync(); app.mapDirty = true; }).catch(e => console.warn('no shops', e));
         this.words();
         onLanguage(() => { this.words(); this.sync(); });
         $('m-kinds').onclick = e => { const b = e.target.closest('button'); if (b) this.choose(b.dataset.k || null); };

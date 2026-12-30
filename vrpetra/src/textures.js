@@ -48,6 +48,9 @@ function blotches(g, w, h, r, n, size, color) {
     }
 }
 
+const MORTAR = [0.97, 0.88, 0.76];
+const under = (row, x) => { for (let i = 0; i < row.length; i++) if (x < row[i].x1) return row[i]; return row[0]; };
+
 // Mares sandstone blocks (4 m x 4 m), 40 cm high as measured on the photos: soft greyish stone with small holes, set in
 // broad joints of paler, warmer mortar that runs over the edges.
 function stone(g, w, h, r) {
@@ -66,12 +69,12 @@ function stone(g, w, h, r) {
     paint(g, w, h, (x, y, out) => {
         const n1 = wide(x / 64, y / 64), n2 = mid(x / 16, y / 16), n3 = fine(x / 4, y / 4);
         const Y = y + n2 * 2.2, j = ((Math.floor(Y / rh) % rows) + rows) % rows, row = blocks[j], fy = Y - Math.floor(Y / rh) * rh;
-        const X = (x + n2 * 2 + (j % 2) * w / 11 + w) % w, k = row.find(b => X < b.x1) || row[0];
+        const X = (x + n2 * 2 + (j % 2) * w / 11 + w) % w, k = under(row, X);
         const edge = Math.min(X - k.x0, k.x1 - X, fy, rh - fy) + n3 * 1.2 - k.worn * 5 * (0.5 + n2);
         const joint = Math.min(1, Math.max(0, (3.6 + 2.6 * n1 + 1.5 * n2 - edge) / 3.2)) * 0.9;
         const pit = Math.max(0, holes(x / 8 + k.off, y / 8) * 0.8 + n3 * 0.25 - 0.62 + k.worn * 0.2) * 1.1;
         const lit = 1 + n1 * 0.05 + n2 * 0.045 + n3 * 0.06 - Math.min(0.2, pit) - 0.07 * Math.max(0, 1 - Math.abs(edge - 5.5) / 2.5);
-        for (let i = 0; i < 3; i++) out[i] = 236 * (k.c[i] * lit * (1 - joint) + joint * [0.97, 0.88, 0.76][i] * (1 + n3 * 0.07 + n2 * 0.03));
+        for (let i = 0; i < 3; i++) out[i] = 236 * (k.c[i] * lit * (1 - joint) + joint * MORTAR[i] * (1 + n3 * 0.07 + n2 * 0.03));
     });
     blotches(g, w, h, r, 22, 90, 'rgba(90,75,60,0.06)');
 }
@@ -91,8 +94,8 @@ function noise(n, r) {
     const v = Float32Array.from({ length: n * n }, () => r() * 2 - 1);
     return (x, y) => {
         const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), t = b * b * (3 - 2 * b);
-        const at = (p, q) => v[(q % n + n) % n * n + (p % n + n) % n];
-        return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - t) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * t;
+        const p = (i % n + n) % n, q = (j % n + n) % n * n, p1 = p + 1 === n ? 0 : p + 1, q1 = q + n === n * n ? 0 : q + n;
+        return (v[q + p] * (1 - u) + v[q + p1] * u) * (1 - t) + (v[q1 + p] * (1 - u) + v[q1 + p1] * u) * t;
     };
 }
 

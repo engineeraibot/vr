@@ -1,6 +1,7 @@
 // The map data: terrain heights, streets, ground types and collision lines.
 // World axes: x = east, y = up, z = south, in metres from the Juniper Serra monument.
 
+import { json, marked } from './files.js';
 import { Site } from './site.js';
 import { NO_FENCE, YARD_FENCES } from './finish.js';
 
@@ -68,15 +69,15 @@ export class World {
             const i = new Image();
             i.onload = () => ok(i);
             i.onerror = () => fail(new Error(src + ' could not be loaded'));
-            i.src = src;
+            i.src = marked(src);
         });
         const [hill, data, overrides, fronts, facades, img, kerb, aerial] = await Promise.all([
-            fetch('./data/bonany.json').then(r => r.json()),
-            fetch('./data/petra.json').then(r => r.json()),
-            fetch('./data/overrides.json').then(r => r.json()).catch(() => ({})),
-            fetch('./data/fronts.json').then(r => r.json()).catch(() => []),
-            fetch('./data/facades.json').then(r => r.json()).catch(() => ({ houses: {}, fronts: [], doubtful: [] })),
-            image('./data/ground.png'), image('./data/kerb.png'), image('./data/aerial.jpg'),
+            json('./data/bonany.json'),
+            json('./data/petra.json'),
+            json('./data/overrides.json').catch(() => ({})),
+            json('./data/fronts.json').catch(() => []),
+            json('./data/facades.json').catch(() => ({ houses: {}, fronts: [], doubtful: [] })),
+            image('./data/ground.webp'), image('./data/kerb.webp'), image('./data/aerial.jpg'),
         ]);
         const world = new World(data, overrides, fronts, img);
         world.site = new Site(hill);

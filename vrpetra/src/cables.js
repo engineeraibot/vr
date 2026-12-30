@@ -112,7 +112,7 @@ function places(row) {
 
 const blocked = (p, y) => {
     let c = y > p.w.cap(p.s) + 0.02 ? 30 : 0;
-    for (const [a, b, y0, y1] of p.w.holes) if (p.s > a && p.s < b && y > y0 && y < y1) c += 3 + 14 * Math.min(y - y0, y1 - y);
+    for (const h of p.w.holes) if (p.s > h[0] && p.s < h[1] && y > h[2] && y < h[3]) c += 3 + 14 * Math.min(y - h[2], h[3] - y);
     return c;
 };
 
@@ -126,7 +126,7 @@ function heights(list, closed) {
         for (let k = 0; k < LEVELS; k++) {
             const h = y(p, k);
             let own = Infinity;
-            for (const [at, sure] of lines) { const e = (h - at) ** 2; own = Math.min(own, sure * e / (1 + e)); }
+            for (const l of lines) { const e = (h - l[0]) * (h - l[0]); own = Math.min(own, l[1] * e / (1 + e)); }
             if (closed && (i === 0 || i === N - 1)) own = Math.abs(h - lines[0][0]) < GRID ? 0 : 50;
             own = own * STEP + blocked(p, h) * STEP;
             let best = i ? Infinity : 0;
