@@ -1,5 +1,6 @@
 // The festivals and traditions of Petra through the year: a sheet that starts with the one that comes next. The days are
 // worked out from the custom of each festival, so the list never runs out. In the language of the guided tours.
+import { json } from './files.js';
 import * as THREE from 'three';
 import { About } from './about.js';
 import { Life } from './life.js';
@@ -42,7 +43,7 @@ export class Festivals {
         this.app = app;
         this.open = false;
         this.tab = 'petra';
-        Promise.all(['festivals', 'life', 'dimoni', 'about'].map(f => fetch(`${base}${f}.json`).then(r => r.json()))).then(([data, life, dimoni, about]) => { this.about = new About(about, () => { this.show(false); app.toggleMap(true); app.routes.show(true); }); this.life = new Life(life, base); this.story = dimoni; this.build(data); }).catch(e => console.warn('no festivals', e));
+        Promise.all(['festivals', 'life', 'dimoni', 'about'].map(f => json(`${base}${f}.json`))).then(([data, life, dimoni, about]) => { this.about = new About(about, () => { this.show(false); app.toggleMap(true); app.routes.show(true); }); this.life = new Life(life, base); this.story = dimoni; this.build(data); }).catch(e => console.warn('no festivals', e));
     }
 
     build(data) {

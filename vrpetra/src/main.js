@@ -8,7 +8,7 @@ import { Houses } from './houses.js';
 import { buildChurch } from './church.js';
 import { buildChurchInside } from './church_inside.js';
 import { buildConvent } from './convent.js';
-import { buildConventInside } from './convent_inside.js';
+import { buildConventInside, openConvent } from './convent_inside.js';
 import { buildEnclosures } from './enclosures.js';
 import { buildSchoolyards } from './schoolyard.js';
 import { buildSerraInside, openHouses } from './serra_inside.js';
@@ -108,23 +108,18 @@ class App {
         openCorners(world); openEsCine(world); openVilla(world);
         this.houses = new Houses(world, this.materials);
         const church = buildChurch(world, this.materials), convent = buildConvent(world, this.materials);
-        this.rooms = [buildChurchInside(world, church, this.materials), buildConventInside(world, convent, this.materials), ...buildSerraInside(world, this.materials), ...buildTheatreInside(world, this.materials)];       // the buildings one can walk into
-        church.add(this.rooms[0]);
-        convent.add(this.rooms[1]);
-        this.scene.add(...this.rooms.slice(2).flatMap(g => [g, g.userData.far]));
+        openConvent(world, convent);
+        this.rooms = buildTheatreInside(world, this.materials);        // the buildings one can walk into; the others follow in prepare()
+        this.scene.add(...this.rooms.flatMap(g => [g, g.userData.far]));
         const sports = buildSports(world, this.materials, tex, m => shaded(m, open, world));        // before the ground, which stays out of its hall
         this.scene.add(buildGround(world, tex, aerial, m => shaded(m, open, world)), this.houses.group, church, convent, buildOffices(world, this.materials), buildTownhall(world, this.materials), buildHotel(world, this.materials), buildBarStop(world, this.materials), buildLandmarks(world, this.materials), buildCasino(world, this.materials), buildCorners(world, this.materials), buildEsCine(world, this.materials), buildVilla(world, this.materials), buildStationSquare(world, this.materials, tex, m => shaded(m, open, world)), buildSerra(world, this.materials), buildRailway(world, this.materials),
             sports, buildKids(world, this.materials, tex, m => shaded(m, open, world)), buildTouches(world, this.materials, tex, m => shaded(m, open, world)), buildSchool(world, this.materials), buildSchoolyards(world, this.materials), buildEnclosures(world, this.materials), buildFronts(world, this.houses, this.materials), buildProps(world, this.materials, tex), buildPots(world, this.materials));
 
         const plain = this.scene.children.slice();
-        this.bonany = buildBonany(world, this.materials);
-        this.scene.add(this.bonany);
         const seen = [this.houses.group, church, convent, ...this.rooms.flatMap(g => [g, g.userData.far])];       // from the hill of Bonany
         this.small = plain.slice(plain.indexOf(this.houses.group) + 1).filter(o => !seen.includes(o));
-        const hall = buildBonanyInside(world, this.bonany.userData.front, this.materials);
-        this.rooms.push(hall);
-        this.scene.add(hall.userData.far);
-        this.around = buildAround(world, tex, './data/', this.isPhone).then(g => { this.scene.add(g); this.small.wood = g.getObjectByName('wood'); this.away = null; }).catch(e => console.warn('no surroundings', e));
+        this.prepare(church, convent);
+        this.around = buildAround(world, tex, './data/', this.isPhone, this.hermitage).then(g => { this.scene.add(g); this.small.wood = g.getObjectByName('wood'); this.away = null; }).catch(e => console.warn('no surroundings', e));
         this.trees = this.scene.getObjectsByProperty('name', 'trees');
         this.motion = new BodyMotion();
         this.phoneHead = new PhoneHead();
@@ -165,6 +160,37 @@ class App {
         this.survey.restore();
         this.comeBack();
         r.setAnimationLoop((t, frame) => this.frame(frame));
+    }
+
+    // What is not seen on opening is built just after it, one piece at a time: the rooms of the other buildings and the hermitage
+    // of Bonany. `prepared` is kept once all is there.
+    prepare(church, convent) {
+        const { world, materials } = this, enter = (g, parent) => { this.rooms.push(g); parent?.add(g); if (g.userData.far) this.scene.add(g.userData.far); };
+        const at = o => [o.position.x, o.position.z], home = PLACES.find(p => p.name.startsWith('Casa natal')), hill = [world.site.x, world.site.z];
+        this.later = [
+            { at: at(church), build: () => enter(buildChurchInside(world, church, materials), church) },
+            { at: at(convent), build: () => enter(buildConventInside(world, convent, materials), convent) },
+            { at: [home.x, home.z], build: () => { for (const g of buildSerraInside(world, materials)) enter(g, this.scene); } },
+            { at: hill, build: () => { this.scene.add(this.bonany = buildBonany(world, materials)); this.away = null; } },
+            { at: hill, build: () => enter(buildBonanyInside(world, this.bonany.userData.front, materials)) },
+        ];
+        this.hermitage = new Promise(done => { this.later[3].done = done; });
+        this.prepared = new Promise(done => {
+            const next = () => { if (this.later.length) { this.build(this.later[0]); setTimeout(next, 100); } else done(); };
+            setTimeout(next, 500);
+        });
+    }
+
+    build(piece) {
+        this.later.splice(this.later.indexOf(piece), 1);
+        try { piece.build(); } catch (e) { console.error(e); }
+        piece.done?.();
+    }
+
+    // Builds at once what is still missing around a place, before one stands there
+    buildNear(x, z) {
+        const hill = this.world.site.covers(x, z);
+        for (const piece of this.later.slice()) if (hill ? this.world.site.covers(...piece.at) : Math.hypot(piece.at[0] - x, piece.at[1] - z) < 100) this.build(piece);
     }
 
     // The aerial photo as a texture, smaller on phones to save memory.
@@ -336,7 +362,7 @@ class App {
             this.mapDirty = true;
             this.sky.redraw();
         });
-        this.around.finally(() => setTimeout(copyPictures, 3000));
+        Promise.all([this.around, this.prepared]).finally(() => setTimeout(copyPictures, 3000));
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) leave();
             else setTimeout(() => {                               // only the drawn pictures may be gone, for example the small map
@@ -420,12 +446,14 @@ class App {
     goTo(i) {
         this.place = i;
         const p = PLACES[i];
+        this.buildNear(p.x, p.z);
         const [x, z] = p.inside ? [p.x, p.z] : this.world.freeSpot(p.x, p.z);
         this.moveTo(x, z, Math.atan2(-(p.look[0] - x), -(p.look[1] - z)));
     }
 
     moveTo(x, z, yaw) {
         this.journey.cancel();
+        this.buildNear(x, z);
         this.pos.set(x, 0, z);
         this.feet = this.world.floor(x, z);
         this.fly = false;
@@ -608,8 +636,8 @@ class App {
         this.crossing.words();
         for (const o of this.small) o.visible = !away;
         if (this.small.wood) this.small.wood.visible = away;
-        this.bonany.visible = away || !this.isPhone;
-        for (const o of this.bonany.children) o.visible = away || o === this.bonany.userData.front;
+        if (this.bonany) this.bonany.visible = away || !this.isPhone;
+        for (const o of this.bonany?.children || []) o.visible = away || o === this.bonany.userData.front;
     }
 
     // The inside of a building is drawn only when one is near it. Its light is worked out little by little after loading.
@@ -617,6 +645,7 @@ class App {
         for (const g of this.rooms) {
             const { room, middle, reach, far } = g.userData;
             g.visible = Math.hypot(x - middle[0], z - middle[1]) < reach;
+            if (g.visible && !room.made) room.make();
             if (far) far.visible = !g.visible && Math.hypot(x - middle[0], z - middle[1]) < 1500;
             if (room.baking && ms) { room.work(ms); ms = 0; }
         }
@@ -817,11 +846,12 @@ async function keep() {
         await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
         await navigator.serviceWorker.ready;
         const cache = await caches.open('petra'), page = location.origin + location.pathname, now = new Set(performance.getEntriesByType('resource').map(r => r.name).filter(u => u.startsWith('http') && !u.endsWith('/sw.js')));
-        for (const url of now) if (!await cache.match(url)) await cache.add(url).catch(() => {});
+        await Promise.all([...now].map(async url => { if (!await cache.match(url)) await cache.add(url).catch(() => {}); }));
         const fresh = await fetch(page, { cache: 'no-cache' }), text = await fresh.clone().text(), marks = s => (s.match(/\?v=\w+/g) || []).join();
         if (!fresh.ok || marks(text) !== marks(document.documentElement.outerHTML)) return;      // published again meanwhile
         await cache.put(page, fresh);
         const names = new Set([...now].map(u => u.split('?')[0]));          // earlier versions of the same files
-        for (const { url } of await cache.keys()) if (!now.has(url) && names.has(url.split('?')[0])) await cache.delete(url);
+        const gone = /\/data\/(ground|kerb|bonany_paving)\.png$/;         // now .webp
+        for (const { url } of await cache.keys()) if (!now.has(url) && (names.has(url.split('?')[0]) || gone.test(url))) await cache.delete(url);
     } catch { /* it works without */ }
 }

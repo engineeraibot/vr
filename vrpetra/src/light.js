@@ -42,17 +42,18 @@ export function openSky(world) {
     }
     const img = g.getImageData(0, 0, N, M), d = img.data, high = new Float32Array(N * M), out = new Uint8Array(N * M * 4);
     for (let i = 0; i < N * M; i++) high[i] = d[i * 4] / 12;
-    const DIRS = 12, STEPS = [1, 2, 3, 4, 6, 9, 13], rays = [];
+    const DIRS = 12, STEPS = [1, 2, 3, 4, 6, 9, 13], to = [], by = [];
     for (let a = 0; a < DIRS; a++) for (const s of STEPS) {
         const t = a / DIRS * 2 * Math.PI, x = Math.round(Math.cos(t) * s), y = Math.round(Math.sin(t) * s);
-        rays.push([y * N + x, 1 / (Math.hypot(x, y) * S)]);
+        to.push(y * N + x);
+        by.push(1 / (Math.hypot(x, y) * S));
     }
     for (let j = 14; j < M - 14; j++) for (let i = 14; i < N - 14; i++) {
         const o = j * N + i;
         let seen = 0;
         for (let a = 0, k = 0; a < DIRS; a++) {
             let steep = 0;
-            for (let s = 0; s < STEPS.length; s++, k++) steep = Math.max(steep, high[o + rays[k][0]] * rays[k][1]);
+            for (let s = 0; s < STEPS.length; s++, k++) { const h = high[o + to[k]] * by[k]; if (h > steep) steep = h; }
             seen += 1 / (1 + steep * steep);           // the share of the light above a wall that rises that steeply
         }
         out[o * 4] = seen / DIRS * 255;

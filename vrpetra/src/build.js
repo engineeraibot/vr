@@ -1,6 +1,8 @@
 // Geometry helpers shared by the houses, the church and the street furniture.
 import * as THREE from 'three';
 
+const turn_ = new THREE.Matrix3();
+
 export class Mesher {
     constructor() {
         this.pos = [];
@@ -19,10 +21,11 @@ export class Mesher {
         const l = Math.hypot(nx, ny, nz);
         if (l < 1e-7) return;
         nx /= l; ny /= l; nz /= l;
-        this.pos.push(...a, ...b, ...c);
+        // number by number: spreading the lists took a seventh of the whole building time
+        this.pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
         this.nor.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
-        this.uv.push(...ta, ...tb, ...tc);
-        this.col.push(...ca, ...cb, ...cc);
+        this.uv.push(ta[0], ta[1], tb[0], tb[1], tc[0], tc[1]);
+        this.col.push(ca[0], ca[1], ca[2], cb[0], cb[1], cb[2], cc[0], cc[1], cc[2]);
         this.wear.push(this.worn, this.worn, this.worn);
     }
 
@@ -71,15 +74,22 @@ export class Mesher {
 
     // Any three.js geometry, moved by a matrix.
     add(geometry, matrix, col, scale = 1) {
-        const g = (geometry.index ? geometry.toNonIndexed() : geometry.clone()).applyMatrix4(matrix);
-        const p = g.attributes.position.array, n = g.attributes.normal.array, t = g.attributes.uv && g.attributes.uv.array;
-        for (let i = 0; i < p.length; i += 3) {
-            this.pos.push(p[i], p[i + 1], p[i + 2]);
-            this.nor.push(n[i], n[i + 1], n[i + 2]);
-            this.uv.push(t ? t[i / 3 * 2] / scale : 0, t ? t[i / 3 * 2 + 1] / scale : 0);
-            this.col.push(...col);
+        const { position, normal, uv } = geometry.attributes, p = position.array, n = normal.array, t = uv && uv.array, index = geometry.index && geometry.index.array;
+        const e = matrix.elements, q = turn_.getNormalMatrix(matrix).elements, count = position.count, P = new Float32Array(count * 3), N = new Float32Array(count * 3);
+        for (let i = 0; i < count * 3; i += 3) {
+            const x = p[i], y = p[i + 1], z = p[i + 2], w = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15]);
+            P[i] = (e[0] * x + e[4] * y + e[8] * z + e[12]) * w; P[i + 1] = (e[1] * x + e[5] * y + e[9] * z + e[13]) * w; P[i + 2] = (e[2] * x + e[6] * y + e[10] * z + e[14]) * w;
+            const a = n[i], b = n[i + 1], c = n[i + 2], X = q[0] * a + q[3] * b + q[6] * c, Y = q[1] * a + q[4] * b + q[7] * c, Z = q[2] * a + q[5] * b + q[8] * c, l = 1 / (Math.sqrt(X * X + Y * Y + Z * Z) || 1);
+            N[i] = X * l; N[i + 1] = Y * l; N[i + 2] = Z * l;
         }
-        g.dispose();
+        const { pos, nor } = this, [r, g, b] = col;
+        for (let k = 0, m = index ? index.length : count; k < m; k++) {
+            const j = index ? index[k] : k, i = j * 3;
+            pos.push(P[i], P[i + 1], P[i + 2]);
+            nor.push(N[i], N[i + 1], N[i + 2]);
+            this.uv.push(t ? t[j * 2] / scale : 0, t ? t[j * 2 + 1] / scale : 0);
+            this.col.push(r, g, b);
+        }
     }
 
     // The points as the graphics card gets them, packed to save memory: points that triangles share are kept once, normals take
@@ -92,20 +102,28 @@ export class Mesher {
             return g;
         }
         const index = new Uint32Array(n), kept = [], worn = wear.length === n;
-        const same = (i, k) => pos[i * 3] === pos[k * 3] && pos[i * 3 + 1] === pos[k * 3 + 1] && pos[i * 3 + 2] === pos[k * 3 + 2] && nor[i * 3] === nor[k * 3] && nor[i * 3 + 1] === nor[k * 3 + 1] && nor[i * 3 + 2] === nor[k * 3 + 2]
-            && uv[i * 2] === uv[k * 2] && uv[i * 2 + 1] === uv[k * 2 + 1] && col[i * 3] === col[k * 3] && col[i * 3 + 1] === col[k * 3 + 1] && col[i * 3 + 2] === col[k * 3 + 2] && (!worn || wear[i] === wear[k]);
         for (let i = 0; i < n; i++) {
+            const a = i * 3, x = pos[a], y = pos[a + 1], z = pos[a + 2], b = i * 2;
             let j = kept.length - 1;
-            const far = Math.max(0, kept.length - 6);
-            while (j >= far && !same(i, kept[j])) j--;
-            if (j < far) { j = kept.length; kept.push(i); }
+            for (const far = Math.max(0, kept.length - 6); j >= far; j--) {
+                const k = kept[j], c = k * 3;
+                if (x === pos[c] && y === pos[c + 1] && z === pos[c + 2] && nor[a] === nor[c] && nor[a + 1] === nor[c + 1] && nor[a + 2] === nor[c + 2] && uv[b] === uv[k * 2] && uv[b + 1] === uv[k * 2 + 1]
+                    && col[a] === col[c] && col[a + 1] === col[c + 1] && col[a + 2] === col[c + 2] && (!worn || wear[i] === wear[k])) break;
+            }
+            if (j < 0 || j < kept.length - 6) { j = kept.length; kept.push(i); }
             index[i] = j;
         }
         const m = kept.length, P = new Float32Array(m * 3), N = new Int8Array(m * 4), T = new Float32Array(m * 2), C = new Uint16Array(m * 4), half = THREE.DataUtils.toHalfFloat;
-        kept.forEach((i, k) => {
-            for (let c = 0; c < 3; c++) { P[k * 3 + c] = pos[i * 3 + c]; N[k * 4 + c] = Math.round(nor[i * 3 + c] * 127); C[k * 4 + c] = half(col[i * 3 + c]); }
+        for (let k = 0, r, g, b, R, G, B; k < m; k++) {
+            const i = kept[k], a = i * 3, p = k * 3, q = k * 4;
+            P[p] = pos[a]; P[p + 1] = pos[a + 1]; P[p + 2] = pos[a + 2];
+            N[q] = Math.round(nor[a] * 127); N[q + 1] = Math.round(nor[a + 1] * 127); N[q + 2] = Math.round(nor[a + 2] * 127);
+            if (col[a] !== r) R = half(r = col[a]);                // the colour is mostly the same as before
+            if (col[a + 1] !== g) G = half(g = col[a + 1]);
+            if (col[a + 2] !== b) B = half(b = col[a + 2]);
+            C[q] = R; C[q + 1] = G; C[q + 2] = B;
             T[k * 2] = uv[i * 2]; T[k * 2 + 1] = uv[i * 2 + 1];
-        });
+        }
         const colours = new THREE.InterleavedBuffer(C, 4);
         colours.isFloat16BufferAttribute = true;                   // tells three.js that these are halves of floats
         g.setAttribute('position', new THREE.BufferAttribute(P, 3));

@@ -3,17 +3,19 @@
 // It is cut in eight sectors, because only two or three of them are in view. light: fewer trees, for phones.
 // It loads after the village and does not hold it up.
 import * as THREE from 'three';
+import { json, marked } from './files.js';
 import { Mesher, rgb } from './build.js';
 import { evenly, fromAbove } from './textures.js';
 
-export async function buildAround(world, tex, base, light) {
+// `hill`: kept when the hermitage of Bonany is there, whose wood is drawn here.
+export async function buildAround(world, tex, base, light, hill) {
     const texture = async name => {
-        const t = await new THREE.TextureLoader().loadAsync(base + name);
+        const t = await new THREE.TextureLoader().loadAsync(marked(base + name));
         t.anisotropy = 4;
         t.colorSpace = THREE.SRGBColorSpace;
         return t;
     };
-    const [data, near, hills] = await Promise.all([fetch(base + 'around.json').then(r => r.json()), texture('around.jpg'), texture('hills.jpg')]);
+    const [data, near, hills] = await Promise.all([json(base + 'around.json'), texture('around.jpg'), texture('hills.jpg'), hill]);
     hills.generateMipmaps = false;                   // two photos side by side
     hills.minFilter = THREE.LinearFilter;
     const lam = o => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });

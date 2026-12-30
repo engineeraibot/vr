@@ -1,7 +1,7 @@
 """The hill of Bonany, 3 km from the village: a place of its own that one jumps to.
 
 Writes data/bonany.json (terrain in two steps, trees, the edge of what one can walk on) and the photos data/bonany.jpg (150 m to
-each side, with the paved places filled in evenly), data/bonany_paving.png (what is paved, as distances) and
+each side, with the paved places filled in evenly), data/bonany_paving.webp (what is paved, as distances) and
 data/bonany_wide.jpg (900 m to each side). Run around.py first.
 Sources: terrain model of the IGN with cells of 5 m, heights and outlines of the base map 1:5000 of the IDEIB, aerial photo PNOA 2024.
 """
@@ -188,7 +188,7 @@ if __name__ == '__main__':
     Image.fromarray(im.astype(np.uint8)).save(os.path.join(OUT, 'bonany.jpg'), quality=80)
     Image.fromarray(big.astype(np.uint8)).save(os.path.join(OUT, 'bonany_wide.jpg'), quality=74)
     small = np.stack([cv2.resize(np.clip((d + 4) / 8 * 255, 0, 255).astype(np.float32), (512, 512), interpolation=cv2.INTER_AREA) for d in (stone, tar, dust)], 2)
-    Image.fromarray(small.astype(np.uint8)).save(os.path.join(OUT, 'bonany_paving.png'))
+    Image.fromarray(small.astype(np.uint8)).save(os.path.join(OUT, 'bonany_paving.webp'), lossless=True, quality=100, method=6)
 
     # trees, seen as dark crowns in the photo
     import around as lib

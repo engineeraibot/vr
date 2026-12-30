@@ -79,7 +79,7 @@ and `src/journey.js` moves the camera from one place to another. Texts are in `s
 SIL Open Font License) and the icons come from Lucide (ISC). `tools/plan.py` draws `data/plan.svg`, the plan on the first screen.
 Phones get plain surfaces and a short fade instead of the flight over the roofs, to save memory and battery.
 
-**Before publishing**, run `python tools/stamp.py`. It marks each script in `index.html` with a version, so that a browser with
+**Before publishing**, run `python tools/stamp.py`. It marks each script and data file in `index.html` with a version, so that a browser with
 the old files does not mix them with the new ones; a mixed page cannot start.
 
 **Correct a house.** Press E, click the house, and set its floors, wall, shutters, door and roof. Changes stay in
@@ -195,7 +195,7 @@ pip install pyarrow requests numpy scipy pillow shapely pyproj
 cd vrpetra/tools
 python fetch_data.py       (streets and names, to tools/cache)
 python fetch_official.py   (building heights, aerial photo, terrain, walls, trees, building years)
-python build_data.py       (writes petra.json, ground.png, kerb.png and aerial.jpg in data/)
+python build_data.py       (writes petra.json, ground.webp, kerb.webp and aerial.jpg in data/)
 python facades.py          (writes facades.json from readings.txt and videos.txt)
 python routes.py           (writes routes.json and leaves the streets of the map in tools/cache)
 python setts.py            (adds the streets paved with setts to petra.json)
@@ -210,6 +210,7 @@ python corrections.py      (last: takes away or adds what a check against the ae
 - `tools/around.py` the land outside the village: run it after `build_data.py`; it writes `around.json`, `around.jpg` and `hills.jpg`
 - `tools/aerial.py` colours of roofs, yards and streets, without the shadows, trees and cars of the photo
 - `src/world.js` map data, terrain height, collisions, street names, places to jump to
+- `src/files.js` addresses of the data files with the mark of their content; `tools/stamp.py` writes the marks, and the list of files to ask for at once, into `index.html`; `sw.js` uses a kept copy only when it fits its mark
 - `src/canvas.js` keeps a compressed copy of every drawn picture and paints it back when a phone has taken its graphics memory away
 - `src/houses.js` houses from their measured parts: walls, roofs, doors, windows, cables
 - `src/touches.js` pedestrian crossings, stop lines and the planting of the islands in the roads

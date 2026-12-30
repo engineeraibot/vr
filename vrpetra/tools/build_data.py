@@ -1,4 +1,4 @@
-"""Turn the downloaded map data into data/petra.json and data/ground.png.
+"""Turn the downloaded map data into data/petra.json and data/ground.webp.
 
     pip install pyarrow requests shapely pyproj numpy pillow scipy
     python fetch_data.py && python fetch_official.py && python build_data.py
@@ -30,7 +30,7 @@ LIMITS = (-420, -900, 700, 640)   # the model, in metres from the monument: west
 CORE = LIMITS                     # houses here get windows, doors, eaves...
 HALF = 900                        # the maps are read in a square of 2 * HALF metres and cut to the limits at the end
 CELL = 5                          # terrain grid step
-MASK = 2880                       # pixels of ground.png across that square
+MASK = 2880                       # pixels of ground.webp across that square
 ROAD_HALF = {'primary': 4.0, 'secondary': 4.0, 'tertiary': 3.8, 'track': 1.8, 'path': 1.0, 'footway': 1.2, 'steps': 1.2,
              'service': 2.4}
 CONVENT_DOOR = Point(-59, -312)
@@ -456,7 +456,7 @@ def main():
     gx, gy = np.meshgrid(axis, axis)            # rows go south to north
     height = level(official.height(gx, gy), track)
 
-    # ------------------------------------------------ ground.png: distance fields (0.5 = the edge)
+    # ------------------------------------------------ ground.webp: distance fields (0.5 = the edge)
     k = 2 * HALF / MASK
     mx, my = np.meshgrid(np.arange(MASK) * k + k / 2 - HALF, HALF - np.arange(MASK) * k - k / 2)
 
@@ -489,9 +489,9 @@ def main():
     car_lanes = unary_union([ln.buffer(ROAD_HALF.get(c, 3.6)) for ln, c, _ in roads if c not in ('footway', 'steps', 'path', 'pedestrian')])
     paved = unary_union([*plazas, churchyard.difference(car_lanes), CONVENT_DOOR.buffer(13).difference(car_lanes), paved_lines.intersection(street).difference(CORNER.buffer(17))]).difference(built)
     rgb = np.stack([field(street, 4), field(paved, 4), field(built, 4)], -1)
-    Image.fromarray(cut((rgb * 255).round().astype('uint8'), 1 / k)).save(os.path.join(OUT, 'ground.png'))
+    Image.fromarray(cut((rgb * 255).round().astype('uint8'), 1 / k)).save(os.path.join(OUT, 'ground.webp'), lossless=True, quality=100, method=6)
     # Kerbs: the surveyed edge of each block, pavement included
-    Image.fromarray(cut((field(blocks, 4) * 255).round().astype('uint8'), 1 / k)).save(os.path.join(OUT, 'kerb.png'))
+    Image.fromarray(cut((field(blocks, 4) * 255).round().astype('uint8'), 1 / k)).save(os.path.join(OUT, 'kerb.webp'), lossless=True, quality=100, method=6)
     # Raised pavements, and the kerb along the roadway with the pavement on its left
     pavement = blocks.intersection(street).difference(unary_union([built, paved.buffer(0.15), *parks])).buffer(-0.12, join_style='mitre').buffer(0.12, join_style='mitre')
     pavement = [p.simplify(0.04) for p in polygons(pavement) if p.area > 0.6]

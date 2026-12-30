@@ -283,7 +283,10 @@
     function anew() {
         var map = JSON.parse(document.querySelector('script[type=importmap]').textContent).imports, files = ['./', 'style.css', location.href.split('#')[0]];
         for (var k in map) if (k !== 'three') files.push(k, map[k]);
-        performance.getEntriesByType('resource').forEach(function (r) { if (r.name.indexOf(location.origin) === 0 && files.indexOf(r.name) < 0) files.push(r.name); });
+        var marks = JSON.parse(document.getElementById('marks').textContent);
+        for (var d in marks) files.push(d + '?v=' + marks[d]);
+        performance.getEntriesByType('resource').forEach(function (r) { var own = r.name.indexOf(location.origin) === 0, short = r.name.slice(document.baseURI.replace(/[^/]*$/, '').length);
+            if (own && files.indexOf(r.name) < 0 && files.indexOf(short) < 0 && files.indexOf('./' + short) < 0) files.push(r.name); });
         var all = Promise.all(files.map(function (f) { return fetch(f, { cache: 'reload' }).catch(function () {}); }));
         Promise.race([all, new Promise(function (ok) { setTimeout(ok, 15000); })]).then(function () { location.reload(); });
     }
@@ -310,40 +313,41 @@
   { "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.160/build/three.module.js",
     "./src/about.js": "./src/about.js?v=f87b7e3b",
-    "./src/around.js": "./src/around.js?v=27bd7c69",
+    "./src/around.js": "./src/around.js?v=077bbc27",
     "./src/barstop.js": "./src/barstop.js?v=4fb2939e",
     "./src/bonany.js": "./src/bonany.js?v=eb438dca",
     "./src/bonany_inside.js": "./src/bonany_inside.js?v=b4334007",
-    "./src/build.js": "./src/build.js?v=31a2e6f2",
-    "./src/cables.js": "./src/cables.js?v=ad36a885",
+    "./src/build.js": "./src/build.js?v=0cb6e6d9",
+    "./src/cables.js": "./src/cables.js?v=64fa7f6f",
     "./src/canvas.js": "./src/canvas.js?v=93fc3ec3",
     "./src/cardboard.js": "./src/cardboard.js?v=ed5f478b",
     "./src/casino.js": "./src/casino.js?v=57715447",
     "./src/church.js": "./src/church.js?v=89d5b02c",
     "./src/church_inside.js": "./src/church_inside.js?v=01bfba6a",
     "./src/convent.js": "./src/convent.js?v=8247f305",
-    "./src/convent_inside.js": "./src/convent_inside.js?v=fa27e489",
+    "./src/convent_inside.js": "./src/convent_inside.js?v=8c1b0fc8",
     "./src/corners.js": "./src/corners.js?v=031c0bbb",
     "./src/crossing.js": "./src/crossing.js?v=46af8280",
     "./src/dimoni.js": "./src/dimoni.js?v=a908a366",
     "./src/editor.js": "./src/editor.js?v=00407d98",
     "./src/enclosures.js": "./src/enclosures.js?v=be4c4ba3",
     "./src/escine.js": "./src/escine.js?v=5b6d2f94",
-    "./src/festivals.js": "./src/festivals.js?v=ce365bda",
+    "./src/festivals.js": "./src/festivals.js?v=b38e9f61",
+    "./src/files.js": "./src/files.js?v=33740698",
     "./src/finish.js": "./src/finish.js?v=b2104677",
     "./src/fronts.js": "./src/fronts.js?v=a65fc777",
-    "./src/ground.js": "./src/ground.js?v=67da2cb6",
+    "./src/ground.js": "./src/ground.js?v=ddce771c",
     "./src/hotel.js": "./src/hotel.js?v=ab3609c9",
     "./src/houses.js": "./src/houses.js?v=22953f7b",
     "./src/input.js": "./src/input.js?v=bc982536",
-    "./src/inside.js": "./src/inside.js?v=424cd7b4",
+    "./src/inside.js": "./src/inside.js?v=06f41c62",
     "./src/journey.js": "./src/journey.js?v=08133631",
-    "./src/kids.js": "./src/kids.js?v=563a5a25",
+    "./src/kids.js": "./src/kids.js?v=60d79aaf",
     "./src/landmarks.js": "./src/landmarks.js?v=3449dee3",
     "./src/lang.js": "./src/lang.js?v=495d0a74",
     "./src/life.js": "./src/life.js?v=9dd721b2",
-    "./src/light.js": "./src/light.js?v=ee2abd26",
-    "./src/main.js": "./src/main.js?v=61c3fd23",
+    "./src/light.js": "./src/light.js?v=c1a221a3",
+    "./src/main.js": "./src/main.js?v=dac1fac5",
     "./src/mapview.js": "./src/mapview.js?v=f5ac9cb8",
     "./src/mayor.js": "./src/mayor.js?v=5ca61ae2",
     "./src/mills.js": "./src/mills.js?v=a7cc934b",
@@ -354,31 +358,113 @@
     "./src/pots.js": "./src/pots.js?v=55cc9220",
     "./src/props.js": "./src/props.js?v=e2371c14",
     "./src/railway.js": "./src/railway.js?v=c25dc695",
-    "./src/routes.js": "./src/routes.js?v=f126b05a",
+    "./src/routes.js": "./src/routes.js?v=4edeb1f2",
     "./src/school.js": "./src/school.js?v=4f9283a6",
     "./src/schoolyard.js": "./src/schoolyard.js?v=7e5a056a",
     "./src/screen.js": "./src/screen.js?v=59bcf075",
     "./src/serra.js": "./src/serra.js?v=54c688c3",
     "./src/serra_inside.js": "./src/serra_inside.js?v=d0c1edab",
     "./src/shapes.js": "./src/shapes.js?v=a0495c26",
-    "./src/shops.js": "./src/shops.js?v=d9824c95",
-    "./src/site.js": "./src/site.js?v=01d4d28e",
+    "./src/shops.js": "./src/shops.js?v=6b863979",
+    "./src/site.js": "./src/site.js?v=735a2e02",
     "./src/speaker.js": "./src/speaker.js?v=7c6a3dcf",
     "./src/sports.js": "./src/sports.js?v=9b7dffac",
     "./src/station_square.js": "./src/station_square.js?v=90a1b9d8",
     "./src/survey.js": "./src/survey.js?v=bbf8768d",
-    "./src/textures.js": "./src/textures.js?v=ad8755ff",
+    "./src/textures.js": "./src/textures.js?v=e6cab2d2",
     "./src/theatre_inside.js": "./src/theatre_inside.js?v=95588494",
     "./src/touches.js": "./src/touches.js?v=d3371884",
-    "./src/tours.js": "./src/tours.js?v=19eff58f",
+    "./src/tours.js": "./src/tours.js?v=bff1822d",
     "./src/townhall.js": "./src/townhall.js?v=83b2cac7",
     "./src/ui.js": "./src/ui.js?v=6666f201",
     "./src/villa.js": "./src/villa.js?v=9ce946e1",
     "./src/words.js": "./src/words.js?v=a584d891",
-    "./src/world.js": "./src/world.js?v=e264cfb9",
+    "./src/world.js": "./src/world.js?v=d6e26b4f",
     "./src/zip.js": "./src/zip.js?v=c2e28322"
   } }
 </script>
-<script type="module" src="./src/main.js?v=61c3fd23"></script>
+<!-- All files at once: without this list the browser finds them one after the other. Written by tools/stamp.py -->
+<!-- stamp -->
+<script type="application/json" id="marks">{"data/petra.json": "db6f8b36", "data/facades.json": "bc7df96e", "data/fronts.json": "84b5d194", "data/overrides.json": "2381e1f8", "data/bonany.json": "7763c317", "data/ground.webp": "f63abc42", "data/kerb.webp": "929c3058", "data/aerial.jpg": "71853509", "data/around.json": "0d09e23c", "data/around.jpg": "9f83fb8c", "data/hills.jpg": "a557a36b", "data/bonany.jpg": "ad24eeee", "data/bonany_wide.jpg": "881de982", "data/bonany_paving.webp": "ac8211f6", "data/routes.json": "263fdac4", "data/shops.json": "738208d2", "data/tours.json": "a4fb8fb8", "data/festivals.json": "681392b1", "data/life.json": "781d0e85", "data/dimoni.json": "e9de6324", "data/about.json": "99ba6343"}</script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160/build/three.module.js" crossorigin>
+<link rel="modulepreload" href="./src/about.js?v=f87b7e3b">
+<link rel="modulepreload" href="./src/around.js?v=077bbc27">
+<link rel="modulepreload" href="./src/barstop.js?v=4fb2939e">
+<link rel="modulepreload" href="./src/bonany.js?v=eb438dca">
+<link rel="modulepreload" href="./src/bonany_inside.js?v=b4334007">
+<link rel="modulepreload" href="./src/build.js?v=0cb6e6d9">
+<link rel="modulepreload" href="./src/cables.js?v=64fa7f6f">
+<link rel="modulepreload" href="./src/canvas.js?v=93fc3ec3">
+<link rel="modulepreload" href="./src/cardboard.js?v=ed5f478b">
+<link rel="modulepreload" href="./src/casino.js?v=57715447">
+<link rel="modulepreload" href="./src/church.js?v=89d5b02c">
+<link rel="modulepreload" href="./src/church_inside.js?v=01bfba6a">
+<link rel="modulepreload" href="./src/convent.js?v=8247f305">
+<link rel="modulepreload" href="./src/convent_inside.js?v=8c1b0fc8">
+<link rel="modulepreload" href="./src/corners.js?v=031c0bbb">
+<link rel="modulepreload" href="./src/crossing.js?v=46af8280">
+<link rel="modulepreload" href="./src/dimoni.js?v=a908a366">
+<link rel="modulepreload" href="./src/editor.js?v=00407d98">
+<link rel="modulepreload" href="./src/enclosures.js?v=be4c4ba3">
+<link rel="modulepreload" href="./src/escine.js?v=5b6d2f94">
+<link rel="modulepreload" href="./src/festivals.js?v=b38e9f61">
+<link rel="modulepreload" href="./src/files.js?v=33740698">
+<link rel="modulepreload" href="./src/finish.js?v=b2104677">
+<link rel="modulepreload" href="./src/fronts.js?v=a65fc777">
+<link rel="modulepreload" href="./src/ground.js?v=ddce771c">
+<link rel="modulepreload" href="./src/hotel.js?v=ab3609c9">
+<link rel="modulepreload" href="./src/houses.js?v=22953f7b">
+<link rel="modulepreload" href="./src/input.js?v=bc982536">
+<link rel="modulepreload" href="./src/inside.js?v=06f41c62">
+<link rel="modulepreload" href="./src/journey.js?v=08133631">
+<link rel="modulepreload" href="./src/kids.js?v=60d79aaf">
+<link rel="modulepreload" href="./src/landmarks.js?v=3449dee3">
+<link rel="modulepreload" href="./src/lang.js?v=495d0a74">
+<link rel="modulepreload" href="./src/life.js?v=9dd721b2">
+<link rel="modulepreload" href="./src/light.js?v=c1a221a3">
+<link rel="modulepreload" href="./src/main.js?v=dac1fac5">
+<link rel="modulepreload" href="./src/mapview.js?v=f5ac9cb8">
+<link rel="modulepreload" href="./src/mayor.js?v=5ca61ae2">
+<link rel="modulepreload" href="./src/mills.js?v=a7cc934b">
+<link rel="modulepreload" href="./src/motion.js?v=0dea1485">
+<link rel="modulepreload" href="./src/offices.js?v=22282a3d">
+<link rel="modulepreload" href="./src/openings.js?v=bf373d3b">
+<link rel="modulepreload" href="./src/plans.js?v=133072ba">
+<link rel="modulepreload" href="./src/pots.js?v=55cc9220">
+<link rel="modulepreload" href="./src/props.js?v=e2371c14">
+<link rel="modulepreload" href="./src/railway.js?v=c25dc695">
+<link rel="modulepreload" href="./src/routes.js?v=4edeb1f2">
+<link rel="modulepreload" href="./src/school.js?v=4f9283a6">
+<link rel="modulepreload" href="./src/schoolyard.js?v=7e5a056a">
+<link rel="modulepreload" href="./src/screen.js?v=59bcf075">
+<link rel="modulepreload" href="./src/serra.js?v=54c688c3">
+<link rel="modulepreload" href="./src/serra_inside.js?v=d0c1edab">
+<link rel="modulepreload" href="./src/shapes.js?v=a0495c26">
+<link rel="modulepreload" href="./src/shops.js?v=6b863979">
+<link rel="modulepreload" href="./src/site.js?v=735a2e02">
+<link rel="modulepreload" href="./src/speaker.js?v=7c6a3dcf">
+<link rel="modulepreload" href="./src/sports.js?v=9b7dffac">
+<link rel="modulepreload" href="./src/station_square.js?v=90a1b9d8">
+<link rel="modulepreload" href="./src/survey.js?v=bbf8768d">
+<link rel="modulepreload" href="./src/textures.js?v=e6cab2d2">
+<link rel="modulepreload" href="./src/theatre_inside.js?v=95588494">
+<link rel="modulepreload" href="./src/touches.js?v=d3371884">
+<link rel="modulepreload" href="./src/tours.js?v=bff1822d">
+<link rel="modulepreload" href="./src/townhall.js?v=83b2cac7">
+<link rel="modulepreload" href="./src/ui.js?v=6666f201">
+<link rel="modulepreload" href="./src/villa.js?v=9ce946e1">
+<link rel="modulepreload" href="./src/words.js?v=a584d891">
+<link rel="modulepreload" href="./src/world.js?v=d6e26b4f">
+<link rel="modulepreload" href="./src/zip.js?v=c2e28322">
+<link rel="preload" href="data/petra.json?v=db6f8b36" as="fetch" crossorigin>
+<link rel="preload" href="data/facades.json?v=bc7df96e" as="fetch" crossorigin>
+<link rel="preload" href="data/fronts.json?v=84b5d194" as="fetch" crossorigin>
+<link rel="preload" href="data/overrides.json?v=2381e1f8" as="fetch" crossorigin>
+<link rel="preload" href="data/bonany.json?v=7763c317" as="fetch" crossorigin>
+<link rel="preload" href="data/ground.webp?v=f63abc42" as="image">
+<link rel="preload" href="data/kerb.webp?v=929c3058" as="image">
+<link rel="preload" href="data/aerial.jpg?v=71853509" as="image">
+<!-- /stamp -->
+<script type="module" src="./src/main.js?v=dac1fac5"></script>
 </body>
 </html>

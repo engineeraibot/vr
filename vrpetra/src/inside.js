@@ -553,15 +553,24 @@ export class Interior {
     lamp(x, y, z, col, reach, power = 1) { this.lamps.push([x, y, z, ...col.map(v => v * power), reach]); }
 
     // ------------------------------------------------------------ finishing
-    // Meshes at once with an even light; `bake` then works out the real one a little at a time.
+    // An empty group at first: `work` fills it a little at a time, or `make` at once when somebody comes near. The meshes begin
+    // with an even light; then the real one is worked out.
     finish(ambient) {
-        const mats = this.mats, g = new THREE.Group();
+        this.group = new THREE.Group();
+        this.made = false;
+        this.baking = this.bake(ambient);
+        return this.group;
+    }
+
+    make() { while (!this.made) this.baking.next(); }
+
+    * meshes(ambient) {
         this.parts = [];
         for (const [k, m] of Object.entries(this.M)) {
             if (m.empty) continue;
             const glow = k.startsWith('glow');
-            if (!glow) refine(m, k === 'plain' ? 4.2 : k === 'paint' ? 2 : 1.5);
-            const own = new Float32Array(m.col), nor = new Float32Array(m.nor), geo = m.geometry(true), mesh = new THREE.Mesh(geo, mats[k === 'glow' ? 'paint' : k === 'glowplain' ? 'plain' : k]);
+            if (!glow) yield* refine(m, k === 'plain' ? 4.2 : k === 'paint' ? 2 : 1.5);
+            const own = new Float32Array(m.col), nor = new Float32Array(m.nor), geo = m.geometry(true), mesh = new THREE.Mesh(geo, this.mats[k === 'glow' ? 'paint' : k === 'glowplain' ? 'plain' : k]);
             mesh.matrixAutoUpdate = false;
             geo.deleteAttribute('normal');
             if (!glow) {
@@ -569,11 +578,12 @@ export class Interior {
                 for (let i = 0; i < c.length; i++) c[i] *= ambient[i % 3] * 0.8;
                 this.parts.push({ own, nor, geo, shell: k === 'stone' || k === 'plaster' });
             }
-            g.add(mesh);
+            this.group.add(mesh);
+            yield;
         }
         this.M = null;
-        this.baking = this.bake(ambient);
-        return g;
+        this.made = true;
+        yield;
     }
 
     // Goes on with the light for `ms` milliseconds; false when it is done.
@@ -585,6 +595,7 @@ export class Interior {
     }
 
     * bake(ambient) {
+        yield* this.meshes(ambient);
         // The room as a grid of small cubes: 1 for the building, 2 for the things in it
         const C = this.cell, off = C * 1.1, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
         for (const { geo } of this.parts) { const p = geo.attributes.position.array; for (let i = 0; i < p.length; i++) { lo[i % 3] = Math.min(lo[i % 3], p[i]); hi[i % 3] = Math.max(hi[i % 3], p[i]); } }
@@ -647,10 +658,11 @@ export class Interior {
 
 // Cuts big triangles at the middle of their longest side until no side is longer than `max`, so that the light has points
 // enough to change along a wall.
-function refine(m, max) {
+function* refine(m, max) {
     const { pos, nor, uv, col } = m, out = { pos: [], nor: [], uv: [], col: [] }, lim = max * max;
     const stack = [];
     for (let t = 0; t < pos.length / 9; t++) {
+        if (t % 500 === 499) yield;
         const P = [0, 1, 2].map(k => { const a = (t * 3 + k); return [pos[a * 3], pos[a * 3 + 1], pos[a * 3 + 2], uv[a * 2], uv[a * 2 + 1], nor[a * 3], nor[a * 3 + 1], nor[a * 3 + 2]]; }), c = [col[t * 9], col[t * 9 + 1], col[t * 9 + 2]];
         stack.push(P);
         while (stack.length) {

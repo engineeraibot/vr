@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Corrections to data/petra.json and data/ground.png after a check of the whole model against the aerial photo (PNOA 2024) and the
+"""Corrections to data/petra.json and data/ground.webp after a check of the whole model against the aerial photo (PNOA 2024) and the
 laser survey of 2024. Run it last, after build_data.py, enclose.py and setts.py; running it twice changes nothing more.
 
 What it takes away: roads of the map that are a row of trees or a field, pools that are none, trees where the laser finds no plant.
@@ -23,8 +23,8 @@ with open(os.path.join(DATA, 'petra.json')) as f:
 WEST, SOUTH, EAST, NORTH = d['limits']
 near = lambda p, points, r: any(math.dist(p[:2], q[:2]) < r for q in points)
 
-# --- the distance to the edge of the street in ground.png, positive inside, 8 m over the 256 steps
-with Image.open(os.path.join(DATA, 'ground.png')) as im:
+# --- the distance to the edge of the street in ground.webp, positive inside, 8 m over the 256 steps
+with Image.open(os.path.join(DATA, 'ground.webp')) as im:
     ground = np.array(im)
 K = ground.shape[1] / (EAST - WEST)
 dot = lambda x, n: ((x - WEST) * K, (NORTH - n) * K)
@@ -48,7 +48,7 @@ if gone:
     around = distance_transform_edt(~(wrong | new)) < 4 * K
     street = np.where(around, np.clip(field, -4, 4), street)
     ground[:, :, 0] = np.round((street + 4) / 8 * 255)
-    Image.fromarray(ground).save(os.path.join(DATA, 'ground.png'))
+    Image.fromarray(ground).save(os.path.join(DATA, 'ground.webp'), lossless=True, quality=100, method=6)
     d['streets'] = [s for s in d['streets'] if s not in gone]
     # the grey of the road on the picture of the ground gives way to the field beside it
     with Image.open(os.path.join(DATA, 'aerial.jpg')) as im:
@@ -63,9 +63,9 @@ if gone:
         photo.paste(photo.crop((box[0] + dx, box[1] + dy, box[2] + dx, box[3] + dy)), box[:2], mask.crop(box).filter(ImageFilter.GaussianBlur(2.5)))
     photo.save(os.path.join(DATA, 'aerial.jpg'), quality=78)
 
-# --- kerb.png is the distance to the edge of the blocks, pavement included; outside them is the roadway
-with Image.open(os.path.join(DATA, 'kerb.png')) as im:
-    road = 4 - np.array(im) / 255 * 8
+# --- kerb.webp is the distance to the edge of the blocks, pavement included; outside them is the roadway
+with Image.open(os.path.join(DATA, 'kerb.webp')) as im:
+    road = 4 - np.array(im)[:, :, 0] / 255 * 8
 
 
 def aside(x, n, edge, reach=5):

@@ -1,6 +1,7 @@
 // The guided tours: the mayor in the main square offers five of them, in four languages. data/tours.json holds the text and
 // the places, with the page every fact comes from. He goes ahead with his chair to each stop, and the visitor is taken there.
 // On the screen the subtitles and buttons are part of the page; in VR they hang in the air, and looking at a line picks it.
+import { json } from './files.js';
 import * as THREE from 'three';
 import { label, language, onLanguage, setLanguage } from './lang.js';
 import { Mayor } from './mayor.js';
@@ -95,7 +96,7 @@ export class Tours {
         this.tour = null;
         this.stop = 0;
         this.open = false;
-        this.ready = fetch(`${base}tours.json`).then(r => r.json()).then(data => this.build(data, base)).catch(e => console.warn('no tours', e));
+        this.ready = json(`${base}tours.json`).then(data => this.build(data, base)).catch(e => console.warn('no tours', e));
     }
 
     build(data, base) {

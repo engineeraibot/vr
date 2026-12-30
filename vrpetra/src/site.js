@@ -1,6 +1,7 @@
 // The hill of Bonany, a place of its own 3 km from the village, from data/bonany.json: the ground around the hermitage in
 // steps of 2 m, the hill in steps of 25 m, and the edge of what one can walk on. Visitors jump there; the way is left out.
 import * as THREE from 'three';
+import { marked } from './files.js';
 import { rng } from './world.js';
 
 export class Site {
@@ -64,12 +65,12 @@ export class Site {
     // The hill as two meshes: the wide one with the aerial photo, the near one with paving, asphalt and earth
     async meshes(tex, base) {
         const load = async (name, colour = true) => {
-            const t = await new THREE.TextureLoader().loadAsync(base + name);
+            const t = await new THREE.TextureLoader().loadAsync(marked(base + name));
             if (colour) t.colorSpace = THREE.SRGBColorSpace;
             t.anisotropy = 4;
             return t;
         };
-        const [near, wide, mask] = await Promise.all([load('bonany.jpg'), load('bonany_wide.jpg'), load('bonany_paving.png', false)]);
+        const [near, wide, mask] = await Promise.all([load('bonany.jpg'), load('bonany_wide.jpg'), load('bonany_paving.webp', false)]);
         const far = new THREE.Mesh(this.net(this.rough, this.near), new THREE.MeshLambertMaterial({ map: wide }));
         const mat = new THREE.MeshLambertMaterial({ map: near });
         mat.onBeforeCompile = s => {

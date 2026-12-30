@@ -1,5 +1,6 @@
 // Walks and rides that start in Petra, on the aerial photo of the country around it: a button for each one, its line, how long
 // it takes and a file for the maps on the phone. The lines follow the paths of OpenStreetMap, see tools/routes.py.
+import { json } from './files.js';
 import { language, onLanguage, t } from './lang.js';
 import { toGps } from './survey.js';
 
@@ -12,7 +13,7 @@ const number = v => new Intl.NumberFormat(language(), { maximumFractionDigits: 1
 export class Routes {
     constructor(app, base) {
         Object.assign(this, { app, base, list: [], on: false, chosen: null });
-        fetch(`${base}routes.json`).then(r => r.json()).then(({ routes, photo }) => {
+        json(`${base}routes.json`).then(({ routes, photo }) => {
             this.list = routes;
             this.photo = photo;
             this.words();
