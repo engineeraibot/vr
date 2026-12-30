@@ -354,7 +354,7 @@ export class Houses {
                 const before = nx * ix + nz * iz < 0, slope = before ? s0 : s1;
                 if (slope > 0.02 && (depth(p) + depth(q) < 2 * mid) === before) this.eave(out, p, q, nx, nz, y0, y1, slope, l, col, edge, gutter, end);
             }
-            if (v.e[i] === 's' && l > 3) this.meter(out, P, i, l, ux, uz, r);
+            if (v.e[i] === 's' && l > 3 && !W.exact.has(`${b.id}/${part}/${i}`)) this.meter(out, P, i, l, ux, uz, r);
             const known = v.e[i] === 's' && this.plans.wall(b.id, part, i);
             if (known && known.front.u !== undefined) this.pipes(out, known, p, l, ux, uz, nx, nz, t => roofY([p[0] + ux * l * t, p[1] + uz * l * t]));
             else if (v.e[i] === 's' && l > 3 && H - g0 > 4.4) this.drain(out, p, ux, uz, nx, nz, roofY(p), r, !W.cutouts.has(`${b.id}/${part}/${i}`));

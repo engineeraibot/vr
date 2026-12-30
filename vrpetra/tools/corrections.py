@@ -108,6 +108,14 @@ d['posts'] = [round(v * 100) for p in posts for v in p]
 for b in C['houses']:
     d['buildings'] = [h for h in d['buildings'] if h['id'] != b['id']] + [b]
 
+# --- parts of houses whose height or shape a photo from the street and the laser scan correct
+for c in C['parts']:
+    h = next(h for h in d['buildings'] if h['id'] == c['id'])
+    h['v'] = h['v'][:len(h['v']) - sum(v in c.get('add', []) for v in h['v'])]
+    for i, v in c['set'].items():
+        h['v'][int(i)].update(v)
+    h['v'] += c.get('add', [])
+
 # --- names
 name = lambda n: C['names'].get(n, n[:1].upper() + n[1:])
 for s in d['streets']:

@@ -4,7 +4,25 @@
 // 'house/part/wall': bands of [material, colour, from, to, foot, top, thickness]: metres from the left end of the wall as
 // seen from the street and metres above the street; without a top it reaches the roof. Openings stay open.
 const ROCK = '#f2d0ae', BLOCKS = '#9a9da0', CEMENT = '#a9a59c';
+const GOLD = '#fccb98', PALE = '#ffe8cd', DUST = '#e2ccb8', QUOIN = '#c9b7a3', WARM = '#fcc586', LIGHT = '#ffdcae', CREAM = '#ffe8bd', CLEAN = '#ffffff';
+const full = (m, c, more = []) => [[m, c, 0, 99, -0.5, null], ...more];
 export const BANDS = {
+    // Corners along Carrer Forà, see fora.js
+    '3bed327e-6a98/0/2': [['rubble', GOLD, 0, 10.6, -0.5, 3.9], ['stone', PALE, 0, 10.6, 3.9, null], ['stone', GOLD, 0, 0.5, -0.5, 3.9, 0.01], ['stone', GOLD, 10.1, 10.6, -0.5, 3.9, 0.01]],
+    '3bed327e-6a98/0/1': full('stone', PALE), '3bed327e-6a98/0/0': full('stone', PALE), '3bed327e-6a98/0/3': full('rubble', GOLD), '3bed327e-6a98/2/0': full('rubble', '#efbb86'), '3bed327e-6a98/2/1': full('rubble', '#efbb86'),
+    '5c9fe944-9fbd/1/1': full('rubble', PALE), '5c9fe944-9fbd/1/2': full('rubble', PALE),
+    '73f1e473-f44b/0/4': full('rubble', DUST, [['stone', QUOIN, 3.7, 4.43, -0.5, null, 0.02], ['stone', QUOIN, 0, 0.35, -0.5, null, 0.01]]),
+    '73f1e473-f44b/0/5': full('rubble', '#f2d3ae', [['stone', QUOIN, 0, 0.6, -0.5, null, 0.02]]),
+    'aa09e1d9-f68f/0/1': full('plaster', '#ffd08e', [['plaster', '#d6c5b2', 0, 8.79, -0.5, 1.05, 0.02]]),
+    '3c15ab91-0321/1/4': full('plaster', WARM, [['plaster', LIGHT, 0, 99, 4.7, null, 0.004]]), '3c15ab91-0321/1/5': full('plaster', WARM, [['plaster', LIGHT, 0, 99, 5.0, null, 0.004]]),
+    '3c15ab91-0321/0/5': full('plaster', WARM), '3c15ab91-0321/2/4': full('plaster', CLEAN), 'be407174-d2da/1/1': full('plaster', CLEAN), 'be407174-d2da/1/2': full('plaster', WARM), 'be407174-d2da/1/3': full('plaster', WARM), 'v582473/0/4': full('plaster', WARM),
+    '04c9ffac-89bb/0/1': full('rubble', DUST, [['stone', QUOIN, 8.35, 99, -0.5, null, 0.015]]), '04c9ffac-89bb/1/1': full('rubble', DUST, [['plaster', '#8f8678', 4.95, 99, -0.5, null, 0.02]]),
+    '04c9ffac-89bb/0/2': full('plaster', '#a39c92'),
+    'b9e29569-cb3f/0/5': full('plaster', CREAM), 'b9e29569-cb3f/0/4': full('plaster', '#d5d0c8'), 'b9e29569-cb3f/0/3': full('plaster', '#d5d0c8'),
+    ...Object.fromEntries(['0/6', '1/0', '1/1', '1/2', '1/3', '3/0', '3/2'].map(k => ['b9e29569-cb3f/' + k, full('plaster', '#d5d0c8')])),
+    '587167b3-83d2/0/1': full('stone', '#8f7d62'), '5119a8c8-ce89/4/1': full('plaster', CLEAN), '5119a8c8-ce89/1/1': full('plaster', CLEAN),
+    'c1b7f0b5-198d/0/3': full('plaster', CREAM), 'c1b7f0b5-198d/0/2': full('plaster', CREAM), 'e09a1b88-3692/0/3': full('plaster', CREAM), 'e09a1b88-3692/0/4': full('plaster', CREAM),
+    '749781a4-d225/0/4': full('rubble', '#f7dcba', [['stone', '#f7dcba', 0, 99, -0.5, 1.0, 0.01], ['stone', '#f7dcba', 0, 99, 3.2, 3.6, 0.03]]),
     // The supermarket on the corner of Carrer de Ciutat: rough stone as high as the chest
     '441adc3b-f33a/9/0': [['rubble', '#c4b8a6', 0, 3.37, -0.5, 1.35]], '441adc3b-f33a/9/1': [['rubble', '#c4b8a6', 0, 3.24, -0.5, 1.35]], '441adc3b-f33a/10/0': [['rubble', '#c4b8a6', 0, 4.86, -0.5, 1.35]],
     // Carrer del Pare Miquel de Petra, west side
@@ -43,7 +61,7 @@ export const YARDS = [
 // Fences of the map that are such a wall: a point near one of their ends
 // The fence of the offices' yard goes on without wire round the playground, see kids.js: what is left of it, in cm
 export const YARD_FENCES = [[10701, 23560, 10681, 23658, 10095, 25870]];
-export const NO_FENCE = [[63.23, -247.15], [107.01, -235.6], [141.21, -255.58], [128.77, -259.13], [206.92, -227.81], [199.01, -231.91], [185.25, -239.03], [186.42, -238.44], [191.59, -236.0], [479.0, 91.89],
+export const NO_FENCE = [[204.48, 139.61], [63.23, -247.15], [107.01, -235.6], [141.21, -255.58], [128.77, -259.13], [206.92, -227.81], [199.01, -231.91], [185.25, -239.03], [186.42, -238.44], [191.59, -236.0], [479.0, 91.89],
     [567.20, -146.05], [571.48, -78.92], [580.37, -45.95], [497.97, -77.44], [490.68, -132.21], [503.68, -135.89], [576.48, -147.89], [604.15, -131.08], [598.80, -149.81], [620.26, -154.54], [623.37, -143.53], [584.94, -102.36], [596.45, -151.82], [624.98, -157.40], [667.33, -167.12], [667.33, -167.12], [676.47, -143.87], [639.51, -142.24],
     [468.05, -137.0], [511.37, -18.74], [502.3, -50.46], [481.63, -93.64], [473.56, -131.03], [471.8, -130.55], [487.7, -148.14], [656.45, -76.58]];          // these at the sports ground, see sports.js
 

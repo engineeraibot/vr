@@ -19,6 +19,8 @@ GUTTER, EDGE, LINE, NARROW = 0.2, 0.75, 0.13, 3.4    # half the rows in the midd
 WIDEST, USUAL, STEP, ROAD = 5.5, 3.8, 5.0, 3.6      # metres: to each side, where nothing stands beside it, of a piece, half an asphalt road
 # Crossings where both streets go on. The aerial photo of 2024 shows the setts running through at these; at the others the asphalt does
 SETTS_THROUGH = [(-27, -233), (14, -116), (78, -97), (-78, -311), (-52, -473)]
+# Streets that the map leaves without a surface and that photos of December 2026 show paved with setts: a point of their middle line
+SETTS_SEEN = [(178.4, -123.6), (226, -189)]
 MINOR = {'unknown', 'footway', 'path', 'service', 'pedestrian', 'steps', 'track'}
 
 with open(DATA) as f:
@@ -36,6 +38,8 @@ for r in pq.read_table(CACHE, columns=['names', 'class', 'subtype', 'road_surfac
     if name and r['class'] not in MINOR | {'pedestrian'} and any(s['value'] == 'paving_stones' for s in r['road_surface'] or []):
         paved.append((name, line))
     elif name and r['class'] == 'pedestrian' and name.startswith('Carrer') and any(s['value'] == 'paving_stones' for s in r['road_surface'] or []):
+        paved.append((name, line))
+    elif name and any(line.distance(Point(q)) < 1.5 for q in SETTS_SEEN):
         paved.append((name, line))
     elif r['class'] not in MINOR:
         roads.append(line)

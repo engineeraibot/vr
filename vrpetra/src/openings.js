@@ -243,7 +243,7 @@ export class Facade {
     // Everything that is only worth drawing from nearby. S = plastered or stone parts, M = the atlas.
     detail(S, M, h, col, r, STONE = SANDSTONE, toothed = false, dark = null) {
         const { a, b, y0, y1, d } = h, at = this.at, O = [0, 0], q = (p, o) => [p / 3, o / 3];
-        const inner = col.map(v => v * 0.94), arched = h.rise > 0, spring = y1 - h.rise;
+        const inner = (h.inner || col).map(v => v * 0.94), arched = h.rise > 0, spring = y1 - h.rise;
         const face = (A, B, C, D, w, t, c = inner) => S.quad(A, B, C, D, O, q(w, 0), q(w, t), q(0, t), c);
         if (!h.round) face(at(a, y0, -d), at(a, spring, -d), at(a, spring, 0), at(a, y0, 0), spring - y0, d);
         if (!h.round) face(at(b, y0, -d), at(b, y0, 0), at(b, spring, 0), at(b, spring, -d), d, spring - y0);
