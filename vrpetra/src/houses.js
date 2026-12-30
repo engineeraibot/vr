@@ -175,7 +175,7 @@ export class Houses {
     *building(key) {
         const c = this.chunks.get(key), all = [], fine = [];       // fine: small parts, left out from far away
         const ground = (x, z) => this.world.height(x, z);
-        const out = { stone: new Mesher(), rubble: new Mesher(), plaster: new Mesher(), roofs: new Mesher(), terrace: new Mesher(), openings: new Mesher(), eaves: new Mesher(), sills: new Mesher(), leaves: new Mesher() };
+        const out = { stone: new Mesher(), rubble: new Mesher(), plaster: new Mesher(), plain: new Mesher(), roofs: new Mesher(), terrace: new Mesher(), openings: new Mesher(), eaves: new Mesher(), sills: new Mesher(), leaves: new Mesher() };
         out.taken = [];                            // places along the walls where there is a door or window
         for (const b of c.list) { out.taken.length = 0; this.house(b, this.style(b), out); yield; }
         delete out.taken;

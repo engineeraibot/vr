@@ -33,6 +33,11 @@ export const BANDS = {
     '81b0c178-afcf/0/5': full('rubble', '#fbdcae', [['stone', '#ffe0ae', 4.75, 9, -0.5, null, 0.012]]),
     '5c318e47-6839/0/3': full('plaster', IVORY), '5c318e47-6839/3/3': full('plaster', IVORY), '5c318e47-6839/3/0': full('plaster', IVORY), '5c318e47-6839/0/0': full('plaster', IVORY), '5c318e47-6839/0/2': full('plaster', IVORY),
     '749781a4-d225/0/4': full('rubble', '#f7dcba', [['stone', '#f7dcba', 0, 99, -0.5, 1.0, 0.01], ['stone', '#f7dcba', 0, 99, 3.2, 3.6, 0.03]]),
+    // The health centre and its bar, the hall after them, the houses at both ends, see bellavista.js
+    ...Object.fromEntries([['275e156c-5678/0', 6], ['275e156c-5678/1', 12], ['275e156c-5678/2', 4], ['275e156c-5678/3', 5], ['275e156c-5678/4', 15], ['9280e025-0aaa/0', 4], ['9280e025-0aaa/1', 6]].flatMap(([k, n]) => Array.from({ length: n }, (_, i) => [`${k}/${i}`, full('plain', '#faecd6')]))),
+    ...Object.fromEntries([['5f327a43-9568/0', 6], ['v910226/0', 4]].flatMap(([k, n]) => Array.from({ length: n }, (_, i) => [`${k}/${i}`, full('plain', '#e9e0d0')]))),
+    ...Object.fromEntries([['6e18b5db-c8af/0', 16], ['v910229/0', 4], ['v911054/0', 5]].flatMap(([k, n]) => Array.from({ length: n }, (_, i) => [`${k}/${i}`, full('plain', '#eeeeec')]))),
+    ...Object.fromEntries([0, 1, 2, 3, 4, 5].map(i => ['cb1ad39b-39cd/0/' + i, full('plain', '#e9a88c')])), ...Object.fromEntries([0, 1, 2, 3].map(i => ['v588329/0/' + i, full('plain', '#e9a88c')])),
     // The supermarket on the corner of Carrer de Ciutat: rough stone as high as the chest
     '441adc3b-f33a/9/0': [['rubble', '#c4b8a6', 0, 3.37, -0.5, 1.35]], '441adc3b-f33a/9/1': [['rubble', '#c4b8a6', 0, 3.24, -0.5, 1.35]], '441adc3b-f33a/10/0': [['rubble', '#c4b8a6', 0, 4.86, -0.5, 1.35]],
     // Carrer del Pare Miquel de Petra, west side
@@ -73,7 +78,9 @@ export const YARDS = [
 export const YARD_FENCES = [[10701, 23560, 10681, 23658, 10095, 25870]];
 export const NO_FENCE = [[204.48, 139.61], [63.23, -247.15], [107.01, -235.6], [141.21, -255.58], [128.77, -259.13], [206.92, -227.81], [199.01, -231.91], [185.25, -239.03], [186.42, -238.44], [191.59, -236.0], [479.0, 91.89],
     [567.20, -146.05], [571.48, -78.92], [580.37, -45.95], [497.97, -77.44], [490.68, -132.21], [503.68, -135.89], [576.48, -147.89], [604.15, -131.08], [598.80, -149.81], [620.26, -154.54], [623.37, -143.53], [584.94, -102.36], [596.45, -151.82], [624.98, -157.40], [667.33, -167.12], [667.33, -167.12], [676.47, -143.87], [639.51, -142.24],
-    [468.05, -137.0], [511.37, -18.74], [502.3, -50.46], [481.63, -93.64], [473.56, -131.03], [471.8, -130.55], [487.7, -148.14], [656.45, -76.58]];          // these at the sports ground, see sports.js
+    [468.05, -137.0], [511.37, -18.74], [502.3, -50.46], [481.63, -93.64], [473.56, -131.03], [471.8, -130.55], [487.7, -148.14], [656.45, -76.58],
+    // round the health centre, at Plaça de sa Creu and at the corner of Carrer de na Pelada, see bellavista.js
+    [-13.58, 580.48], [-29.41, 594.92], [-26.41, 592.51], [-34.36, 611.89], [-32.98, 625.77], [-32.21, 623.45], [-33.3, 626.72], [-41.28, 647.53], [-46.6, 660.73], [-46.68, 661.88], [-49.03, 658.77], [-58.21, 674.42], [-57.84, 691.56], [-70.57, 724.57], [-62.61, 682.38]];          // these at the sports ground, see sports.js
 
 // Garden walls: a point of the wall [x, z], material, colour, height
 export const GARDENS = [
