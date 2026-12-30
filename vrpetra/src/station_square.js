@@ -34,12 +34,19 @@ export function lay(world, M, points, col, size = 1.6, turn = 0.31, lift = 0.025
     }
 }
 
-export function buildStationSquare(world, materials, tex, shade) {
-    const group = new THREE.Group(), B = new Mesher(), F = new Mesher(), S = new Mesher(), D = new Mesher(), G = new Mesher(), E = new Mesher(), R = new Mesher(), Q = new Mesher(), Q2 = new Mesher();
-    const steel = [0.1, 0.09, 0.09], grey = rgb('#c9c3b8'), ochre = rgb('#cdbdab'), pink = rgb('#cfb0a0');
-    // the streets: rows of stones across them, three rows along the middle for the water, and a pale line beside each wall
+// The paving of the streets: rows of stones across them, three rows along the middle for the water, and a pale line beside each wall
+const over = (shade, k, map) => shade(new THREE.MeshLambertMaterial({ ...(map && { map }), vertexColors: true, polygonOffset: true, polygonOffsetFactor: k, polygonOffsetUnits: k }));
+export function buildSetts(world, tex, shade) {
+    const group = new THREE.Group(), Q = new Mesher(), Q2 = new Mesher(), R = new Mesher();
     for (const { turn, p } of world.setts) lay(world, Q, p, rgb('#cfc4b2'), 1.6, turn + Math.PI / 2);
     for (const { kind, turn, from, p } of world.settLines) kind ? lay(world, R, p, rgb('#bdb6a8'), 1.6, turn, 0.035) : lay(world, Q2, p, rgb('#cdc4b4'), 1.6, turn, 0.035, from);
+    for (const [m, k, map] of [[Q, -2, tex.rows], [Q2, -4, tex.rows], [R, -4]]) if (!m.empty) group.add(m.mesh(over(shade, k, map), false));
+    return group;
+}
+
+export function* buildStationSquare(world, materials, tex, shade) {
+    const group = new THREE.Group(), B = new Mesher(), F = new Mesher(), S = new Mesher(), D = new Mesher(), G = new Mesher(), E = new Mesher(), R = new Mesher();
+    const steel = [0.1, 0.09, 0.09], grey = rgb('#c9c3b8'), ochre = rgb('#cdbdab'), pink = rgb('#cfb0a0');
     if (world.data.buildings.some(b => b.k === 'station')) {
         lay(world, B, OCHRE.map(at), ochre); lay(world, B, GREY.map(at), grey); lay(world, B, FRONT.map(at), grey, 1.6, 0.31, 0.06);
         KERB.slice(1).forEach((q, i) => { const [a, b] = [at(KERB[i]), at(q)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(l), t = Math.atan2(a[1] - b[1], b[0] - a[0]); for (let k = 0; k < n; k++) { const x = a[0] + (b[0] - a[0]) * (k + 0.5) / n, z = a[1] + (b[1] - a[1]) * (k + 0.5) / n; F.box(x, world.height(x, z) - 0.2, z, l / n - 0.01, 0.275, 0.16, 1, rgb(k % 3 ? '#b9b2a4' : '#aca596'), t); } });
@@ -48,7 +55,7 @@ export function buildStationSquare(world, materials, tex, shade) {
         strip(START, 124, -1.75, 1.75, pink, 0.035); strip(START, 124, -0.47, 0.47, grey, 0.045);
         for (const d of [-0.5, 0.5]) strip(START, 124, d - 0.04, d + 0.04, steel, 0.055);
         strip(36, 66, -5.3, -2.9, ochre, 0.03);
-        railbed(world, B, R, E, S, pink, grey, steel);
+        yield; railbed(world, B, R, E, S, pink, grey, steel); yield;
         // grass on both sides of it and under the plane trees
         for (const [a, b, d, e] of [[14, 57.2, 1.75, 3.25], [57.2, 124, 1.75, 6], [14, 58, -2.9, -1.75], [14, 36, -9, -2.9], [36, 58, -11, -5.3]]) lay(world, E, [along(a, d), along(b, d), along(b, e), along(a, e)], rgb('#8f9468'), 3.7, turn, 0.02);
         // --- the soft floor of the exercise park
@@ -58,9 +65,9 @@ export function buildStationSquare(world, materials, tex, shade) {
         // low wall of sandstone behind it
         for (let s = 14; s < 47; s += 2.2) { const [x, z] = along(s + 1.1, 8.95); S.box(x, world.height(x, z) - 0.4, z, 2.2, 1.25, 0.38, 4, rgb('#e2c9a0'), TURN); }
         { const [a, b] = [along(14, 8.95), along(47.2, 8.95)]; world.addLine(...a, ...b); }
-        statue(world, F, D);
-        gardens(world, group, materials, shade, F, E);
-        walk(world, group, E, tex, shade);
+        yield; statue(world, F, D);
+        yield; gardens(world, group, materials, shade, F, E);
+        yield; walk(world, group, E, tex, shade); yield;
         pergola(world, F);
         sides(world, F, S);
         // cypresses beside the station and round clipped bushes
@@ -78,13 +85,12 @@ export function buildStationSquare(world, materials, tex, shade) {
     if (!B.empty && world.data.buildings.some(b => b.k === 'station')) {          // the lane between the houses and the plane trees
         const A = new Mesher();
         lay(world, A, LANE.map(at), evenly('asphalt').multiplyScalar(0.3).toArray(), 4.5, 0, 0.035);
-        posts(world, group, materials);
+        yield; posts(world, group, materials);
         lay(world, A, YARD.map(at), evenly('asphalt').multiply(new THREE.Color(0.53, 0.49, 0.475)).toArray(), 4.5, 0, 0.035);
         lay(world, A, STREET.map(at), evenly('asphalt').multiply(new THREE.Color(0.46, 0.45, 0.44)).toArray(), 4.5, 0, 0.03);
         group.add(A.mesh(shade(new THREE.MeshLambertMaterial({ map: tex.asphalt, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), false));
     }
     if (!E.empty) group.add(E.mesh(shade(new THREE.MeshLambertMaterial({ map: tex.soil, vertexColors: true, color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })), false));
-    for (const [m, k] of [[Q, -2], [Q2, -4]]) if (!m.empty) group.add(m.mesh(shade(new THREE.MeshLambertMaterial({ map: tex.rows, vertexColors: true, polygonOffset: true, polygonOffsetFactor: k, polygonOffsetUnits: k })), false));
     const brick = shade(new THREE.MeshLambertMaterial({ map: tex.setts, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     group.add(B.mesh(brick, false));
     if (!R.empty) group.add(R.mesh(shade(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })), false));   // the rails lie over the brick, also far away

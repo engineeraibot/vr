@@ -30,10 +30,10 @@ import { buildFora, openFora } from './fora.js';
 import { buildLoggia, openLoggia } from './loggia.js';
 import { buildBellavista, openBellavista } from './bellavista.js';
 import { buildVilla, openVilla } from './villa.js';
-import { buildStationSquare } from './station_square.js';
+import { buildSetts, buildStationSquare } from './station_square.js';
 import { buildRailway } from './railway.js';
 import { buildSchool } from './school.js';
-import { buildSports } from './sports.js';
+import { buildSports, openSports } from './sports.js';
 import { buildKids } from './kids.js';
 import { buildTouches } from './touches.js';
 import { buildSerra } from './serra.js';
@@ -110,18 +110,15 @@ class App {
         this.editor = new Editor(this);            // loads saved changes before the houses are built
         openHouses(world);
         openTheatre(world);
-        openCorners(world); openEsCine(world); openVilla(world); openFora(world); openLoggia(world); openBellavista(world);
+        openCorners(world); openEsCine(world); openVilla(world); openFora(world); openLoggia(world); openBellavista(world); openSports(world);
         this.houses = new Houses(world, this.materials);
         const church = buildChurch(world, this.materials), convent = buildConvent(world, this.materials);
         openConvent(world, convent);
-        this.rooms = buildTheatreInside(world, this.materials);        // the buildings one can walk into; the others follow in prepare()
-        this.scene.add(...this.rooms.flatMap(g => [g, g.userData.far]));
-        const sports = buildSports(world, this.materials, tex, m => shaded(m, open, world));        // before the ground, which stays out of its hall
-        this.scene.add(buildGround(world, tex, aerial, m => shaded(m, open, world)), this.houses.group, church, convent, buildOffices(world, this.materials), buildTownhall(world, this.materials), buildHotel(world, this.materials), buildBarStop(world, this.materials), buildLandmarks(world, this.materials), buildCasino(world, this.materials), buildCorners(world, this.materials), buildEsCine(world, this.materials), buildFora(world, this.materials), buildLoggia(world, this.materials), buildBellavista(world, this.materials), buildVilla(world, this.materials), buildStationSquare(world, this.materials, tex, m => shaded(m, open, world)), buildSerra(world, this.materials), 
-            sports, buildTouches(world, this.materials, tex, m => shaded(m, open, world)), buildEnclosures(world, this.materials), buildFronts(world, this.houses, this.materials), buildProps(world, this.materials, tex), buildPots(world, this.materials));
+        this.rooms = [];        // the buildings one can walk into; they follow in prepare()
+        this.scene.add(buildGround(world, tex, aerial, m => shaded(m, open, world)), this.houses.group, church, convent, buildTownhall(world, this.materials), buildHotel(world, this.materials), buildLandmarks(world, this.materials), buildCasino(world, this.materials), buildCorners(world, this.materials), buildEsCine(world, this.materials), buildSetts(world, tex, m => shaded(m, open, world)), buildTouches(world, this.materials, tex, m => shaded(m, open, world)), buildEnclosures(world, this.materials), buildFronts(world, this.houses, this.materials), buildProps(world, this.materials, tex), buildPots(world, this.materials));
 
         const plain = this.scene.children.slice();
-        const seen = [this.houses.group, church, convent, ...this.rooms.flatMap(g => [g, g.userData.far])];       // from the hill of Bonany
+        const seen = [this.houses.group, church, convent];       // from the hill of Bonany
         this.small = plain.slice(plain.indexOf(this.houses.group) + 1).filter(o => !seen.includes(o));
         this.prepare(church, convent, tex, m => shaded(m, open, world));
         this.around = buildAround(world, tex, './data/', this.isPhone, this.hermitage).then(g => { this.scene.add(g); this.small.wood = g.getObjectByName('wood'); this.away = null; }).catch(e => console.warn('no surroundings', e));
@@ -156,7 +153,6 @@ class App {
         this.shops = new Shops(this, './data/');
         this.routes = new Routes(this, './data/');
         this.atlas = new MapView(this);
-        this.cinema = new Cinema(this, this.rooms.find(g => g.userData.screen).userData.screen, './data/');
         this.tours = new Tours(this, './data/');
         this.festivals = new Festivals(this, './data/');
         this.setupUI();
@@ -169,7 +165,7 @@ class App {
 
     // The page opens with the streets around the visitor. All the rest is built straight after it, whatever the visitor does, in
     // short turns between the pictures and the nearest first: the other blocks of houses, the rooms of the buildings, the
-    // railway, the school, and the hermitage of Bonany. `prepared` is kept once all is there.
+    // railway, the school, the station square, the sports ground, single houses made by hand, and the hermitage of Bonany. `prepared` is kept once all is there.
     // A piece has a place (at: a point, or an area from west and north to east and south) and may work in steps.
     prepare(church, convent, tex, shade) {
         const { world, materials, houses } = this, enter = (g, parent) => { this.rooms.push(g); parent?.add(g); if (g.userData.far) this.scene.add(g.userData.far); };
@@ -179,6 +175,15 @@ class App {
         this.pace = 30;
         this.later = [
             ...[...houses.chunks].map(([key, c]) => ({ at: c.reach, key, build: () => houses.building(key) })),
+            { at: [469, -184, 690, -7], build: function* () { add(yield* buildSports(world, materials, tex, shade)); } },
+            { at: [-14, -285, 280, -130], more: [240, -215, 523, 146], build: function* () { add(yield* buildStationSquare(world, materials, tex, shade)); } },
+            { at: [66, -262, 102, -229], build: () => add(buildOffices(world, materials)) },
+            { at: [317, -158, 353, -133], build: () => add(buildBarStop(world, materials)) },
+            { at: [-81, 579, -9, 725], build: function* () { add(yield* buildBellavista(world, materials)); } },
+            { at: [-138, 308, -59, 355], build: () => add(buildSerra(world, materials)) },
+            { at: [154, -1, 220, 173], build: () => add(buildFora(world, materials), buildLoggia(world, materials)) },
+            { at: [291, -47, 319, -20], build: () => add(buildVilla(world, materials)) },
+            { at: [248, -28, 280, 1], build: () => this.theatre(enter) },
             { at: at(church), wait: 100, build: function* () { enter(yield* buildChurchInside(world, church, materials), church); } },
             { at: at(convent), wait: 100, build: function* () { enter(yield* buildConventInside(world, convent, materials), convent); } },
             { at: [home.x, home.z], wait: 100, build: () => { for (const g of buildSerraInside(world, materials)) enter(g, this.scene); } },
@@ -205,8 +210,17 @@ class App {
         });
     }
 
+    // The theatre brings its screen along
+    theatre(enter) {
+        for (const g of buildTheatreInside(this.world, this.materials)) {
+            enter(g, this.scene);
+            this.cinema = new Cinema(this, g.userData.screen, './data/');
+            if (this.tours?.data) this.cinema.setLang(this.tours.lang, this.tours.data);
+        }
+    }
+
     // Metres from a place to a piece
-    gap({ at: [x0, z0, x1 = x0, z1 = z0] }, x, z) { return Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)); }
+    gap({ at: [x0, z0, x1 = x0, z1 = z0], more }, x, z) { return Math.min(more ? this.gap({ at: more }, x, z) : Infinity, Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1))); }
 
     // One step of a piece
     work(piece) {
@@ -217,8 +231,8 @@ class App {
         this.later.splice(this.later.indexOf(piece), 1);
         if (this.now === piece) this.now = null;
         piece.done?.();
+        if (!piece.cables && this.gap(piece, this.sky.at.x, this.sky.at.z) < 150) this.sky.redraw(false);
         if (!piece.key) return;
-        if (this.gap(piece, this.sky.at.x, this.sky.at.z) < 150) this.sky.redraw(false);
         if (!this.later.some(p => p.key)) this.later.push({ at: [this.pos.x, this.pos.z], wait: -5000, cables: true, build: () => this.houses.strings(), done: () => this.sky.redraw() });
     }
 
@@ -229,7 +243,7 @@ class App {
         const hill = this.world.site.covers(x, z), near = p => hill ? this.world.site.covers(...p.at) : this.gap(p, x, z) < 100;
         const list = this.later.filter(near);
         for (const piece of list) this.build(piece);
-        if (!list.some(p => p.key)) return;
+        if (!list.length) return;
         const { houses } = this;                          // their cables; those of the whole village follow
         for (const _ of houses.strings(new Set([...houses.chunks].filter(([, c]) => this.gap({ at: c.reach }, x, z) < 100).map(([key]) => key))));
         this.sky.redraw();
@@ -368,7 +382,7 @@ class App {
         else if (code === 'KeyG') this.survey.tint();
         else if (code === 'KeyH') this.help();
         else if (code === 'KeyR') this.needRecenter = true;
-        else if (code === 'KeyP') this.cinema.next();
+        else if (code === 'KeyP') this.cinema?.next();
     }
 
     start() {
@@ -660,7 +674,7 @@ class App {
         this.ui.update(dt, vr);
         this.tours.update(dt, vr);
         this.festivals.update(dt, vr);
-        this.cinema.update(dt, vr);
+        this.cinema?.update(dt, vr);
         const inside = !this.fly && this.rooms.some(g => g.userData.inside(this.pos.x, this.pos.z));
         const away = this.world.site.covers(this.pos.x, this.pos.z);
         const reach = inside ? 70 : this.isPhone && !this.fly ? 180 : Infinity;      // from the street the houses hide the rest

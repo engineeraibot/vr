@@ -47,7 +47,13 @@ export const COURT_TREES = [[1, -3, 10.4], [0.9, -8.5, 8.7], [1, -13.4, 8.6], [1
 
 const WHITE = rgb('#f3f1ea'), LINE = rgb('#eef2ee'), CREAM = rgb('#e9dfcb'), STEEL = rgb('#aab0b2'), DARK = [0.05, 0.06, 0.07], CONCRETE = rgb('#cfc9bd'), TEAL = rgb('#3a8a92'), GREEN = rgb('#6d9a80'), TURF = rgb('#4a6350');
 
-export function buildSports(world, materials, tex, shade) {
+// Before the ground is made, which stays out of the hall
+export function openSports(world) {
+    const [a, b, c, d] = HALL;
+    if (world.data.buildings.some(b => b.k === 'club')) world.cuts.push([at(a + 0.1, c + 0.1), at(b - 0.1, c + 0.1), at(b - 0.1, d - 0.1), at(a + 0.1, d - 0.1)]);
+}
+
+export function* buildSports(world, materials, tex, shade) {
     const group = new THREE.Group();
     group.name = 'sports';
     if (!world.data.buildings.some(b => b.k === 'club')) return group;
@@ -146,7 +152,7 @@ export function buildSports(world, materials, tex, shade) {
     };
 
     world.zones.push({ name: 'Na Capitana', inside: (x, z) => { if (x < 470 || z > 5) return false; const [s, t] = back(x, z); return within([-94, 98, -69, 54], s, t); } });
-    lane(); football(); small(); tennis(); pool(); hall(); bar(); changing(); playground(); mini();
+    for (const part of [lane, football, small, tennis, pool, hall, bar, changing, playground, mini]) { part(); yield; }
 
     // ------------------------------------------------------------ the football pitch, 63 by 100 m
     function football() {
@@ -309,7 +315,6 @@ export function buildSports(world, materials, tex, shade) {
         flat(P, [a, b, c, d], FLOOR, rgb('#a9aeab'));
         for (const s of [6.4, 19.1]) padel(s, -42.4, FLOOR, false);
         for (const s of [11.4, 24.1]) for (const t of [-39, -32.4, -26, -13, -4]) box(L, s, t, roofAt(t) - 0.95, 1.2, 0.08, 0.35, [1.6, 1.6, 1.5]);
-        world.cuts.push([at(a + 0.1, c + 0.1), at(b - 0.1, c + 0.1), at(b - 0.1, d - 0.1), at(a + 0.1, d - 0.1)]);
         world.decks.push((x, z) => { if (x < 560 || x > 650 || z > -30 || z < -120) return -Infinity; const [s, t] = back(x, z); return within(HALL, s, t, 0.1) ? FLOOR : -Infinity; });
     }
 
