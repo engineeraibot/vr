@@ -359,8 +359,11 @@ export class Sky {
         return h.name;
     }
 
-    // Draws the shadows again: something changed.
-    redraw() { this.sun.shadow.needsUpdate = this.wide.shadow.needsUpdate = this.renderer.shadowMap.needsUpdate = true; }
+    // Draws the shadows again: something changed. wide: also those of the whole village
+    redraw(wide = true) {
+        this.sun.shadow.needsUpdate = this.renderer.shadowMap.needsUpdate = true;
+        if (wide) this.wide.shadow.needsUpdate = true;
+    }
 
     follow(p) {
         this.dome.position.copy(p);

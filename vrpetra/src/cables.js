@@ -8,7 +8,7 @@ const STEP = 0.4, LOW = 2.1, GRID = 0.08, LEVELS = 46, STEEP = 0.35, STIFF = 9;
 
 // Every wall on a street with the cables it carries: { p, q, l, u, n, cap, lines: [{ y, seen }], holes }, where y(s) is the height at s
 // metres from the left end and cap(s) the highest place for a cable
-function walls(houses, W, skip) {
+function walls(houses, W, skip, only) {
     const list = [];
     // the doors, windows and balconies that a cable has to pass by
     const blocks = (id, part, i) => (houses.holes.get(`${id}/${part}/${i}`) || []).map(h => {
@@ -18,7 +18,7 @@ function walls(houses, W, skip) {
     for (const b of W.data.buildings) {
         if (b.k || skip.includes(b.id)) continue;
         b.v.forEach((v, part) => {
-            if (v.own || !v.tops || !b.chunk) return;
+            if (v.own || !v.tops || !b.chunk || only && !only.has(b.chunk)) return;
             v.pts.forEach((p, i) => {
                 if (v.e[i] !== 's' || !v.tops[i] || W.bare.has(`${b.id}/${part}/${i}`)) return;
                 const q = v.pts[(i + 1) % v.pts.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]);
@@ -147,9 +147,12 @@ function heights(list, closed) {
     }
 }
 
-export function cables(houses, W, skip) {
-    const list = walls(houses, W, skip);
+// Works in steps, so that the pictures go on meanwhile. `only`: a set of blocks, for a part of the village
+export function* cables(houses, W, skip, only) {
+    const list = walls(houses, W, skip, only);
+    yield;
     chain(list);
+    yield;
     // a front without a cable between two that have one: the cable passes there as well, under the edge of a low roof
     for (const w of list) {
         if (!w.lines.length || !w.next || w.next.lines.length) continue;
@@ -163,6 +166,7 @@ export function cables(houses, W, skip) {
         const P = places(row), length = P.reduce((a, p) => a + p.d, 0);
         if (length < 5) continue;                              // no loose pieces
         heights(P, row.closed);
+        yield;
         stats.rows++; stats.metres += length;
         const put = (p, o, y) => [p.at[0] + p.n[0] * o, y, p.at[1] + p.n[1] * o];
         let far = 0;

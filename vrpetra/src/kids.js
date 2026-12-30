@@ -39,7 +39,7 @@ function flags() {
     return t;
 }
 
-export function buildKids(world, materials, tex, shade) {
+export function* buildKids(world, materials, tex, shade) {
     const group = new THREE.Group();
     if (!world.data.buildings.some(b => b.k === 'offices')) return group;
     const F = new Mesher(), K = new Mesher(), M = new Mesher(), W = new Mesher();
@@ -57,13 +57,16 @@ export function buildKids(world, materials, tex, shade) {
     // --- the ground
     const south = [[96.6, 266.1], [92.5, 265.3], [88, 264.8], [83.9, 264.1], [80, 262.9], [76, 261.6], [71.4, 260.2], [67, 259.1], [61.6, 258.2]];
     const lawn = [[54.75, 280.2], [68, 278.35], [80, 277.6], [96.2, 276.05], ...south];
+    yield;
     floor(lawn, green, 0.035);
     floor([[82.4, 270.6], [84.2, 266.6], [90, 266.5], [94.9, 267.1], [96.6, 268.5], [95.4, 272.7], [92, 274.3], [86.8, 273.3], [83.4, 273]], blue, 0.05);
     floor([[75.2, 261.7], [79.8, 263.3], [80.9, 267], [80.6, 271.9], [77, 272.7], [70, 273], [72, 266]], blue, 0.05);
     floor([[63, 259.2], [70.6, 260.5], [71.6, 263.6], [70.6, 266], [68.6, 273], [60.6, 273.4], [60.2, 268]], blue, 0.05);
     // flat stones of all shapes from the building to the green, with a kerb between
+    yield;
     lay(world, K, [...south.map(([x, n]) => [x, -n]), [63.1, -251.4], [67.7, -251.9], [95.1, -259.1], [100.6, -257.7], [98.9, -265.8]], rgb('#ffffff'), 5, 0.3, 0.04);
     lay(world, K, [[95.1, -259.1], [101.1, -236.9], [105.8, -238.2], [100.6, -257.7]], rgb('#ffffff'), 5, 0.3, 0.04);
+    yield;
     south.slice(1).forEach((q, i) => {
         const p = south[i], l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.round(l), a = Math.atan2(q[1] - p[1], q[0] - p[0]);
         for (let k = 0; k < n; k++) { const f = (k + 0.5) / n, x = p[0] + (q[0] - p[0]) * f, m = p[1] + (q[1] - p[1]) * f; box(x, m, g(x, m) - 0.1, l / n - 0.01, 0.19, 0.1, rgb(k % 3 ? '#a9a59c' : '#9c988f'), a); }
@@ -72,6 +75,7 @@ export function buildKids(world, materials, tex, shade) {
     // --- the low walls to the streets, and the fence of plain wooden slats along the promenade
     for (const [a, b] of [WEST, EAST]) { gardenWall(world, W, [a[0], -a[1]], [b[0], -b[1]], 0.62, 0.28, rgb('#b3a58d')); line(...a, ...b); }
     // with a small gate of the same slats in the middle, standing ajar
+    yield;
     const hinge = [75.95, 278.153], latch = [74.85, 278.222], ajar = [75.31, 277.21];
     const fence = [[[96.3, 276.3], [80, 277.9]], [[80, 277.9], hinge], [latch, [68, 278.65]], [[68, 278.65], [54.6, 280.45]], [hinge, ajar]];
     fence.forEach(([p, q]) => {
@@ -112,6 +116,7 @@ export function buildKids(world, materials, tex, shade) {
     };
     const shield = (a, b) => board(a, b, UP + 0.05, UP + 0.86, panel, 0.02);
     const hoop = (x, n, e, w) => { const p = f => [x + Math.cos(f) * w, n + e, y + UP + 0.5 + Math.sin(f) * 0.24]; for (let k = 0; k < 10; k++) beam(p(k * Math.PI / 5), p((k + 1) * Math.PI / 5), 0.014, steel); };
+    yield;
     {   // west: two high posts carry a curved roof
         const [a, b, c, d] = [84.7, 85.85, 269.8, 270.95];
         deck(a, b, c, d); post(a, c, 2.25); post(a, d, 2.95); post(b, d, 2.25); post(b, c, 3.15);
@@ -125,6 +130,7 @@ export function buildKids(world, materials, tex, shade) {
         for (let k = 0; k < 7; k++) { const f = (k + 0.6) / 7.4; box(a - 0.75 * f - 0.03, c + 0.25 + 0.6 * ((k * 3) % 4) / 3, y + UP * (1 - f), 0.1, 0.07, 0.1, panel, k); }
         world.addCircle((a + b) / 2, -(c + d) / 2, 0.85); line(a - 0.75, c, a - 0.75, d);
     }
+    yield;
     {   // the net between them
         const [a, b, n] = [85.85, 88.1, 270.35];
         for (const h of [0.72, 2.1]) beam([a, n, y + h], [b, n, y + h], 0.025, steel);
@@ -132,6 +138,7 @@ export function buildKids(world, materials, tex, shade) {
         for (let k = 1; k < 5; k++) beam([a, n, y + 0.72 + 0.276 * k], [b, n, y + 0.72 + 0.276 * k], 0.009, dark);
         line(a, n, b, n);
     }
+    yield;
     {   // the middle: two platforms side by side
         const [a, m, b, c, d] = [88.1, 89.2, 90.3, 269.9, 271];
         deck(a, m, c, d); deck(m, b, c, d);
@@ -148,6 +155,7 @@ export function buildKids(world, materials, tex, shade) {
         for (const f of [0.3, 0.6]) for (let i = 0; i < 2; i++) { const p = k => [foot[k][0] + (top[k][0] - foot[k][0]) * f, foot[k][1] + (top[k][1] - foot[k][1]) * f, y + 1.05 * f]; beam(p(i), p(i + 1), 0.012, dark); }
         for (const x of [a + 0.55, b - 0.55]) world.addCircle(x, -(c + d) / 2, 0.8); line(a, d + 0.9, m, d + 0.9);
     }
+    yield;
     {   // the bars to hang from, and the east tower
         const [a, b, c, d] = [92, 93.1, 269.5, 270.6];
         for (const n of [270.1, 270.5]) beam([90.3, n, y + 2.02], [a, n, y + 2.02], 0.024, steel);
@@ -161,6 +169,7 @@ export function buildKids(world, materials, tex, shade) {
     }
 
     // --- the swings: two places in each half, one of them a blue chair with a high back
+    yield;
     {
         const x = 77.6, H = 2.35, ends = [262.4, 265.25, 268.1], h = g(x, 265);
         for (const n of ends) { for (const e of [-1, 1]) beam([x + 0.8 * e, n, h - 0.1], [x + 0.06 * e, n, h + H], 0.055, wood); line(x - 0.8, n, x + 0.8, n); }
@@ -178,6 +187,7 @@ export function buildKids(world, materials, tex, shade) {
         for (const d of [-1.05, 1.05]) { box(...p(d), h + 0.42, 0.34, 0.34, 0.05, leaf, a); box(...p(d * 0.9), h + 0.7, 0.2, 0.26, 0.05, leaf, a); box(...p(d * 0.9), h + 0.76, 0.05, 0.05, 0.36, leaf, a); box(...p(d), h + 0.52, 0.12, 0.12, 0.07, rgb('#e9ece8'), a); }
         line(...p(-1.45), ...p(1.45));
     }
+    yield;
     {   // a tower for the little ones: a bridge between grey boards and a gable of dark boards
         const [a, b, c, d] = [65.7, 66.55, 270.4, 271.25], h = g(66, 270.8), box4 = (x, n, t) => box(x, n, h - 0.1, 0.09, t + 0.1, 0.09, wood);
         for (const x of [a, b]) for (const n of [c, d]) box4(x, n, 1.75);
@@ -199,6 +209,7 @@ export function buildKids(world, materials, tex, shade) {
         const [x, z] = POLE, h = world.height(x, z); M.prism(x, h - 0.3, z, 0.13, 0.09, 8.3, 9, 1, rgb('#7b7364')); world.addCircle(x, z, 0.16);
     }
 
+    yield;
     const layer = (map, k) => shade(new THREE.MeshLambertMaterial({ map, color: evenly('asphalt'), vertexColors: true, polygonOffset: true, polygonOffsetFactor: k, polygonOffsetUnits: k }));
     group.add(F.mesh(layer(tex.asphalt, -3), false), K.mesh(shade(new THREE.MeshLambertMaterial({ map: flags(), vertexColors: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })), false), W.mesh(materials.plaster), M.mesh(materials.plain));
     return group;

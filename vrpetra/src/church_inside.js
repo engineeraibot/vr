@@ -13,7 +13,7 @@ const mid = i => X0 + BAY * (i + 0.5);
 const ashlar = rgb('#c6a68e'), pale = rgb('#d3b69c'), sooty = rgb('#8d7565'), rib = rgb('#a48a76'), dado = rgb('#8a5a4c'), white = [1, 1, 1];
 const PINE = rgb('#b3703a'), BLACK = [0.035, 0.03, 0.03], RED = rgb('#8c3a28');
 
-export function buildChurchInside(world, church, outside) {
+export function* buildChurchInside(world, church, outside) {
     const R = new Interior(outside), g = ground(world, church);
 
     // --- nave: wall of every bay with the arch of its chapel below and a walled-up pointed window above the cornice
@@ -42,6 +42,7 @@ export function buildChurchInside(world, church, outside) {
         for (const q of [-1, 1]) R.box('stone', q * (w + (a - w) / 2), FL, 0.05, a - w, 1.05, 0.12, dado);
     }
     // piers of half an octagon with their capitals, one arch from each to the one opposite
+    yield;
     for (let i = 0; i <= 7; i++) for (const s of [1, -1]) {
         const x = i === 0 ? W0 : X0 + BAY * i;
         R.frame(x, 0, CZ + s * HALF, s > 0 ? Math.PI : 0);
@@ -55,6 +56,7 @@ export function buildChurchInside(world, church, outside) {
             R.box('plain', 0, 3.9, 0.6, 0.05, 0.3, 0.05, BLACK); R.box('plain', 0, 4.03, 0.6, 0.18, 0.05, 0.05, BLACK);
         }
     }
+    yield;
     R.frame();
     for (let i = 0; i < 7; i++) {
         const a = i === 0 ? W0 : X0 + BAY * i, b = X0 + BAY * (i + 1), x = (a + b) / 2;
@@ -62,23 +64,31 @@ export function buildChurchInside(world, church, outside) {
     }
 
     // --- floor: brown marble with a paler way through the middle, three steps up to the altar
+    yield;
     R.box('marble', (W0 + PLAT) / 2, FL - 0.1, CZ, PLAT - W0, 0.1, 2 * HALF + 0.4, white, 0, 2);
     R.box('plain', (W0 + PLAT) / 2, FL - 0.095, CZ, PLAT - W0, 0.1, 1.7, rgb('#a8957a'));
     for (let i = 0; i < 3; i++) R.box('marble', PLAT + i * 0.36 + 3, FL, CZ, 6, 0.15 * (i + 1), 2 * HALF - 0.6 - i * 0.02, [1.15, 1.1, 1]);
     for (let i = 0; i < 3; i++) R.box('plain', PLAT + i * 0.36 - 0.005, FL + 0.15 * i, CZ, 0.012, 0.135, 2 * HALF - 0.6, rgb('#7d6148'));
     const PF = FL + 0.45;
+    yield;
     {
         const s = new THREE.Shape([[PLAT + 0.72, NEAR], [END, NEAR], [48.6, -7.9], [48.6, -15.3], [END, FAR], [PLAT + 0.72, FAR]].map(p => new THREE.Vector2(p[0], -p[1])));
         R.add('marble', new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2).translate(0, PF + 0.002, 0), [1.1, 1.05, 0.98], 2);
     }
 
+    yield;
     presbytery(R, PF);
+    yield;
     choir(R);
+    yield;
     doorway(R);
-    chapels(R);
+    yield;
+    yield* chapels(R);
+    yield;
     roser(R);
 
     // --- benches in two blocks, with a gap at the side door
+    yield;
     for (const s of [1, -1]) {
         for (let x = 9.6; x < 37.6; x += 0.96) if (x < 20.6 || x > 24.2) R.pew(x, FL, CZ + s * 3.15, 4.1);
         for (const x of [21.1, 37.9]) {                        // carved front rail
@@ -89,6 +99,7 @@ export function buildChurchInside(world, church, outside) {
         for (const [a, b] of [[9.1, 21.3], [24.3, 38.1]]) g.rect(a, b, CZ + s * 3.15 - 2.05, CZ + s * 3.15 + 2.05);
     }
     // pulpit on the pier between the chapels of the Dolors and Santa Praxedis
+    yield;
     {
         const x = X0 + BAY * 5, z = NEAR - 1.25;
         for (let i = 0; i < 8; i++) R.frame(x, 0, z, i * Math.PI / 4).pic('carve', 0, 2.55, 0.74, 0.62, 1.05);
@@ -99,6 +110,7 @@ export function buildChurchInside(world, church, outside) {
         g.rect(x - 0.4, x + 0.4, z - 0.4, z + 1);
         R.frame();
     }
+    yield;
     R.chandelier(16.4, 9.2, CZ, 1.05, TOP, 24);
     R.chandelier(35, 9.2, CZ, 1.05, TOP, 24);
 
@@ -110,6 +122,7 @@ export function buildChurchInside(world, church, outside) {
     for (const x of [7.5, 21, 29]) R.lamp(x, 7.6, CZ, [1, 0.8, 0.56], 7, 0.45);
 
     // --- where feet go
+    yield;
     const z0 = NEAR - 0.62, z1 = FAR + 0.62;
     for (let i = 0; i < 7; i++) for (const s of [1, -1]) {
         const x = mid(i), z = CZ + s * HALF, w = 2.4, out = z + s * DEEP;
@@ -130,6 +143,7 @@ export function buildChurchInside(world, church, outside) {
         return x < PLAT ? FL : x < PLAT + 0.36 ? FL + 0.15 : x < PLAT + 0.72 ? FL + 0.3 : PF;
     });
 
+    yield;
     const group = R.finish([0.31, 0.275, 0.24]);
     group.userData = { room: R, middle: g.out(23, CZ), reach: 62, name: 'Església de Sant Pere', inside: (x, z) => { const [u, v] = g.back(x, z); return u > -0.6 && u < 48.6 && v < -0.8 && v > (Math.abs(u - mid(3)) < 3.75 ? -30.4 : -21.8); } };
     return group;
@@ -302,7 +316,7 @@ function doorway(R) {
 }
 
 // ---------------------------------------------------------------- the chapels
-function chapels(R) {
+function* chapels(R) {
     const c = h => rgb(h), saintly = (a, b) => [c(a), c(b)];
     // from the west door to the altar; null where the side door and the Roser are
     const south = [
@@ -323,8 +337,9 @@ function chapels(R) {
         { name: 'Santa Anna', wall: '#c8ad8c', triple: true },
         { name: 'Cor de Jesús', wall: '#d8c4a4', piece: { base: 1.4, h: 3.2, r: 0.13, main: GOLD, field: 'gold', lanes: [{ w: 0.9 }, { w: 1.8, niche: c('#d8c79c'), robe: saintly('#efe6d4', '#a8332c') }, { w: 0.9 }], attic: { w: 1.5, h: 1.2, picture: 'p2' }, crown: 'shell', altar: { w: 2.8 } } },
     ];
-    [south, north].forEach((list, n) => list.forEach((q, i) => {
-        if (!q) return;
+    for (const [n, list] of [south, north].entries()) for (const [i, q] of list.entries()) {
+        if (!q) continue;
+        yield;
         const s = n ? -1 : 1, x = mid(i), z = CZ + s * HALF, w = 2.4, low = i === 0, spring = low ? 3.3 : 5.7, r = low ? 1.9 : 3.1, y = FL + STEP, wall = c(q.wall);
         R.frame(x, 0, z + s * DEEP, s > 0 ? Math.PI : 0);
         const o = arched(0, w, y, spring, r, 8), pts = o.map(p => [p.x, p.y]), sgn = s > 0 ? -1 : 1;
@@ -371,7 +386,7 @@ function chapels(R) {
             for (const e of [-1, 1]) for (const h of [y + 0.1, y + 1.2, y + 2.25]) R.box('plain', e * 1.52, h, 0, 1.6, 0.04, 0.03, BLACK);
         }
         R.lamp(x, low ? 3.6 : 5.2, z + s * 0.4, [1, 0.82, 0.58], 3, 0.8);
-    }));
+    }
     // carved confessional by the north wall
     R.frame(X0 + BAY * 2, 0, FAR + 0.62);
     R.box('plain', 0, FL, 0.45, 1.0, 2.3, 0.85, rgb('#5a2a1c')); R.pic('carve', 0, FL + 0.05, 0.885, 0.9, 2.1); R.box('plain', 0, FL + 2.3, 0.45, 1.15, 0.12, 0.95, rgb('#5a2a1c')); R.plate('plain', arched(0, 0.5, FL + 2.42, FL + 2.43, 0.35, 6), 0.4, rgb('#6b3524'), { d: 0.1 });

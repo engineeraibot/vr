@@ -13,20 +13,23 @@ const SPRING = 9, MID = (CROSS + APSE) / 2, SIDE = (CROSS - APSE) / 2, RING = 12
 const cream = rgb('#e2cfa6'), pale = rgb('#ead9b4'), vault = rgb('#dcc89c'), RED = rgb('#8a3f2d'), white = [1, 1, 1], IRON = [0.035, 0.032, 0.03], DARK = rgb('#3c2418'), OAK = rgb('#7a4a2a'), ROCK = rgb('#8d7d66');
 const PI = Math.PI;
 
-export function buildBonanyInside(world, front, outside) {
+export function* buildBonanyInside(world, front, outside) {
     const R = new Interior(outside), g = ground(world, front);
     R.mats = { ...R.mats, bloom: new THREE.MeshBasicMaterial({ map: flowers(), vertexColors: true, fog: false }), glowglass: new THREE.MeshBasicMaterial({ map: stained(), vertexColors: true, fog: false, side: THREE.DoubleSide }) };
     R.M.bloom = new Mesher(); R.M.glowglass = new Mesher();
 
-    porch(R); shell(R); entrance(R); nave(R); crossing(R); sanctuary(R); altarpiece(R);
+    yield;
+    porch(R); shell(R); yield; entrance(R); nave(R); yield; crossing(R); yield; sanctuary(R); yield; altarpiece(R);
 
     // floor: tiles with flowers, and the slab at the door
+    yield;
     R.frame().box('bloom', 0, -0.1, (IN + APSE) / 2, 2 * HALF, 0.1, IN - APSE, white, 0, 1.6);
     for (const s of [-1, 1]) R.box('bloom', s * (HALF + ARM) / 2, -0.1, MID, ARM - HALF, 0.1, 2 * SIDE, white, 0, 1.6);
     for (let z = CHOIR - 1.2; z > CROSS + 0.4; z -= 0.86) { R.frame(-0.5, 0, z, PI / 2); R.pew(0, 0, 0, 3.7, OAK); }
     R.frame();
 
     // light: day from the door and the windows, warm lamps along the cornice, orange in the lantern
+    yield;
     const day = [0.95, 0.97, 1];
     R.lamp(0, 2, -1.2, day, 4, 1.1); R.lamp(0, 11.6, -6, day, 6, 0.8);
     for (const s of [-1, 1]) { R.lamp(s * 5.2, 11.4, MID, day, 6, 0.75); for (const z of [-10.6, -14.6]) R.lamp(s * 2.2, 10.4, z, day, 4.5, 0.42); }
@@ -47,6 +50,7 @@ export function buildBonanyInside(world, front, outside) {
         return a > HALF + 0.1 ? undefined : FLOOR + HIGH;
     });
 
+    yield;
     const group = R.finish([0.36, 0.335, 0.29]), far = new Mesher();
     group.position.y = FLOOR;
     front.add(group);

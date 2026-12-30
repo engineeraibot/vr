@@ -114,14 +114,12 @@ export class Houses {
             const S = b.c ? CHUNK : FAR_CHUNK;
             const key = (b.c ? 'n' : 'f') + Math.floor(b.center[0] / S) + ',' + Math.floor(b.center[1] / S);
             b.chunk = key;
-            if (!this.chunks.has(key)) this.chunks.set(key, { list: [], group: new THREE.Group() });
-            this.chunks.get(key).list.push(b);
+            if (!this.chunks.has(key)) this.chunks.set(key, { list: [], group: new THREE.Group(), fine: [], reach: [Infinity, Infinity, -Infinity, -Infinity] });
+            const c = this.chunks.get(key), R = c.reach;
+            c.list.push(b);
+            for (const v of b.v) for (const [x, z] of v.pts) { R[0] = Math.min(R[0], x); R[1] = Math.min(R[1], z); R[2] = Math.max(R[2], x); R[3] = Math.max(R[3], z); }
         }
-        for (const [key, c] of this.chunks) {
-            this.group.add(c.group);
-            this.buildChunk(key);
-        }
-        this.strings();
+        for (const c of this.chunks.values()) this.group.add(c.group);      // still empty: see prepare() in main.js
     }
 
     // What the house looks like before anybody changes it in the editor.
@@ -159,36 +157,42 @@ export class Houses {
         return edge;
     }
 
-    rebuild(b) { this.buildChunk(b.chunk); this.strings(); }
+    rebuild(b) { for (const _ of this.building(b.chunk)); for (const _ of this.strings()); }
 
-    // The cables from house to house
-    strings() {
-        for (const c of this.chunks.values()) if (c.wires) { c.group.remove(c.wires); c.wires.geometry.dispose(); c.fine = c.fine.filter(m => m !== c.wires); c.wires = null; }
-        for (const [key, M] of cables(this, this.world, PLAIN_HALLS)) {
+    // The cables from house to house, in steps; `keys`: only in these blocks
+    *strings(keys) {
+        const wires = new Map();
+        for (const [key, M] of yield* cables(this, this.world, PLAIN_HALLS, keys)) { yield; wires.set(key, M.mesh(this.materials.plain, false)); }
+        for (const [key, c] of this.chunks) if (c.wires && (!keys || keys.has(key))) { c.group.remove(c.wires); c.wires.geometry.dispose(); c.fine = c.fine.filter(m => m !== c.wires); c.wires = null; }
+        for (const [key, mesh] of wires) {
             const c = this.chunks.get(key);
-            c.wires = M.mesh(this.materials.plain, false);
-            c.fine.push(c.wires); c.group.add(c.wires);
+            c.wires = mesh;
+            c.fine.push(mesh); c.group.add(mesh); c.box = null;
         }
     }
 
-    buildChunk(key) {
-        const c = this.chunks.get(key);
-        for (const m of c.group.children) m.geometry.dispose();
-        c.group.clear();
-        c.fine = [];                               // small parts, left out from far away
+    // One block of houses, in steps: it appears when all of it is ready
+    *building(key) {
+        const c = this.chunks.get(key), all = [], fine = [];       // fine: small parts, left out from far away
         const ground = (x, z) => this.world.height(x, z);
         const out = { stone: new Mesher(), rubble: new Mesher(), plaster: new Mesher(), roofs: new Mesher(), terrace: new Mesher(), openings: new Mesher(), eaves: new Mesher(), sills: new Mesher(), leaves: new Mesher() };
         out.taken = [];                            // places along the walls where there is a door or window
-        for (const b of c.list) { out.taken.length = 0; this.house(b, this.style(b), out); }
+        for (const b of c.list) { out.taken.length = 0; this.house(b, this.style(b), out); yield; }
         delete out.taken;
         for (const k in out) {
             if (out[k].empty) continue;
             const m = out[k].mesh(this.materials[{ eaves: 'edges', sills: 'plaster', leaves: 'openings' }[k] || k], true, true);
             m.userData.houses = true;
             if (k === 'stone' || k === 'rubble' || k === 'plaster') m.geometry.setAttribute('wear', out[k].wearAbove(ground));
-            if (k === 'leaves' || k === 'eaves' || k === 'sills') c.fine.push(m);
-            c.group.add(m);
+            if (k === 'leaves' || k === 'eaves' || k === 'sills') fine.push(m);
+            all.push(m);
+            yield;
         }
+        for (const m of c.group.children) m.geometry.dispose();
+        c.group.clear();
+        if (all.length) c.group.add(...all);
+        c.fine = fine;
+        c.wires = c.box = null;
     }
 
     house(b, st, out) {

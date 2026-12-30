@@ -18,13 +18,14 @@ export function openConvent(world, convent) {
     world.cuts.push([[WEST - 0.4, CZ - HALF - DEEP - 0.2], [EAST + 0.2, CZ - HALF - DEEP - 0.2], [EAST + 0.2, CZ + HALF + DEEP + 0.2], [WEST - 0.4, CZ + HALF + DEEP + 0.2]].map(p => g.out(...p)));
 }
 
-export function buildConventInside(world, convent, outside) {
+export function* buildConventInside(world, convent, outside) {
     const R = new Interior(outside), g = ground(world, convent), floor = convent.userData.floor;
 
     // --- barrel vault on a strong cornice with a dark marbled frieze below it
     const cuts = [WEST, CHANCEL, mid(0) + BAY / 2, mid(1) + BAY / 2, CHOIR, EAST];
     for (let i = 0; i + 1 < cuts.length; i++) R.patch('stone', (u, v) => { const a = v * Math.PI; return [cuts[i] + (cuts[i + 1] - cuts[i]) * u, SPRING + Math.sin(a) * CROWN, CZ + Math.cos(a) * HALF]; }, 6, 18, vault, [20, SPRING, CZ], 3);
     for (const x of cuts) R.arch('stone', [x, S], [x, N], SPRING, CROWN, [[-0.42, -0.05], [-0.42, 0.14], [-0.3, 0.2], [0.3, 0.2], [0.42, 0.14], [0.42, -0.05]], pale, [x, SPRING, CZ], 12);
+    yield;
     for (const s of [1, -1]) {
         const turn = s > 0 ? Math.PI : 0, z = CZ + s * HALF, L = EAST - WEST, x = (EAST + WEST) / 2;
         R.frame(x, 0, z, turn);
@@ -62,10 +63,12 @@ export function buildConventInside(world, convent, outside) {
     }
 
     // --- west wall with the altarpiece
+    yield;
     R.frame(WEST, 0, CZ, Math.PI / 2);
     R.plate('plaster', [[-HALF, 0], [HALF, 0], ...arched(0, HALF + 0.15, SPRING, SPRING, CROWN + 0.15, 12).reverse().slice(1, -1)], 0, cream);
     R.frame(WEST + 0.03, 0.45, CZ, Math.PI / 2);
     const brown = rgb('#5a3f2c'), habit = rgb('#6b5038');
+    yield;
     R.retable({
         base: 2.4, h: 4.4, d: 0.75, r: 0.2, twist: 5, main: GOLD, field: 'gold', plinth: 'goldred', col: rgb('#b98a3a'), cap: rgb('#dcb35c'),
         lanes: [{ w: 2.1, niche: rgb('#7a5527'), robe: [brown, habit], foot: 0.4, h: 3.7 }, { w: 2.7, niche: rgb('#f0d48a'), robe: [rgb('#f0e8da'), rgb('#3a6fae')], foot: 0.3, h: 3.9 }, { w: 2.1, niche: rgb('#7a5527'), robe: [habit, brown], foot: 0.4, h: 3.7 }],
@@ -78,11 +81,13 @@ export function buildConventInside(world, convent, outside) {
     R.box('plain', 0, 1.0, 1.0, 1.0, 1.25, 0.5, GOLD); R.pic('gold', 0, 1.05, 1.26, 0.8, 1.1); R.ball(0, 2.35, 1.0, 0.3, rgb('#dcb35c'), 1, 0.8, 1);     // tabernacle
     R.lamp(WEST + 1.4, 5.2, CZ, [1, 0.8, 0.45], 2.2, 1.3);
     // free-standing altar, chairs, font
+    yield;
     R.frame(6.2, 0.45, CZ, Math.PI / 2);
     R.box('stone', 0, 0, 0, 1.7, 0.95, 0.7, pale); R.box('plain', 0, 0.95, 0, 2.3, 0.05, 0.95, CLOTH); R.box('plain', 0, 0.4, 0.48, 2.3, 0.57, 0.02, CLOTH); for (const s of [-1, 1]) R.candle(s * 0.95, 1, 0, 0.45);
     for (const x of [-0.75, 0, 0.75]) { R.box('plain', x, 0, -1.7, 0.55, 0.48, 0.5, WOOD); R.box('plain', x, 0.48, -1.95, 0.55, 0.75, 0.07, rgb('#8c2f28')); }
 
     // --- floor: yellow-ochre tiles with grey bands, three steps to the chancel, the slab of the crypt
+    yield;
     R.frame().box('ochre', (WEST + EAST) / 2, -0.1, CZ, EAST - WEST, 0.1, 2 * HALF, white, 0, 1.6);
     for (const z of [-1.0, 1.0]) R.box('plain', (CHANCEL + 1 + EAST) / 2, -0.095, CZ + z, EAST - CHANCEL - 1, 0.1, 0.3, rgb('#8d877c'));
     for (let i = 0; i <= 3; i++) R.box('plain', CHANCEL + BAY * i + (i ? 0 : 1.6), -0.0945, CZ, 0.3, 0.1, 2 * HALF, rgb('#8d877c'));
@@ -90,6 +95,7 @@ export function buildConventInside(world, convent, outside) {
     R.box('plain', mid(1), -0.09, CZ, 1.9, 0.1, 1.0, rgb('#b9b3a6')); for (const q of [-1, 1]) R.ball(mid(1) + q * 0.75, 0.01, CZ, 0.06, BLACK, 1, 0.3, 1);
 
     // --- the two galleries over the first arches: a tray with a coffered underside, lattice and painted panels
+    yield;
     for (const s of [1, -1]) {
         R.frame(mid(0), 0, CZ + s * HALF, s > 0 ? Math.PI : 0);
         const w = 5.0, y = 5.75, paint = s < 0;
@@ -104,6 +110,7 @@ export function buildConventInside(world, convent, outside) {
         R.pic('pipes', 0, y + 0.2, 0.02, 2.4, 1.4);
     }
     // pulpit with its sounding board, and the small organ on the left as one comes in
+    yield;
     {
         const x = mid(0) + BAY / 2, z = S - 0.95;
         for (let i = 0; i < 8; i++) R.frame(x, 0, z, i * Math.PI / 4).pic('carve', 0, 2.3, 0.72, 0.6, 1.05);
@@ -115,15 +122,18 @@ export function buildConventInside(world, convent, outside) {
     }
 
     // --- entrance: low arch, flat vault, the choir with its rail, the round window
+    yield;
     R.frame();
     const soffit = z => 3.3 + rise(HALF, 1.0, 1 - Math.abs(z - CZ) / HALF), top = 4.95;
     R.patch('stone', (u, v) => { const z = N + v * 2 * HALF; return [CHOIR + u * (EAST - CHOIR), soffit(z), z]; }, 6, 14, vault, [36, 1, CZ]);
     for (const x of [CHOIR + 0.2, CHOIR + 3.5, CHOIR + 6.8, EAST - 0.2]) R.arch('stone', [x, S], [x, N], 3.3, 1.0, [[-0.28, -0.05], [-0.28, 0.12], [0.28, 0.12], [0.28, -0.05]], pale, [x, 1, CZ], 10);
     R.box('stone', (CHOIR + EAST) / 2, top - 0.1, CZ, EAST - CHOIR, 0.1, 2 * HALF, pale);
+    yield;
     R.frame(CHOIR, 0, CZ, -Math.PI / 2);
     R.plate('plaster', [[-HALF, top], ...arched(0, HALF, 3.3, 3.3, 1.0, 12).slice(1, -1), [HALF, top]].reverse(), 0, cream);
     R.box('stone', 0, top - 0.05, 0.06, 2 * HALF, 0.18, 0.3, pale); R.box('plain', 0, top + 1.0, 0.02, 2 * HALF, 0.1, 0.2, WOOD);
     for (let i = 0; i < 37; i++) R.rod('plain', (i - 18) * 0.25, top + 0.13, 0.02, 0.045, 0.03, 0.88, WOOD, 6);
+    yield;
     R.frame(EAST, 0, CZ, -Math.PI / 2);
     const RY = 12.5 - 0.64, ring = Array.from({ length: 28 }, (_, i) => new THREE.Vector2(Math.cos(i / 14 * Math.PI) * 1.1, RY + Math.sin(i / 14 * Math.PI) * 1.1));
     const door = [[-1.22, 0.001], [1.22, 0.001], [1.22, 3.7], [-1.22, 3.7]];
@@ -134,6 +144,7 @@ export function buildConventInside(world, convent, outside) {
     R.frame();
 
     // --- plain brown benches
+    yield;
     for (const s of [1, -1]) for (let x = CHANCEL + 3; x < CHOIR - 0.6; x += 0.95) bench(R, x, CZ + s * 2.25);
     for (const s of [1, -1]) g.rect(CHANCEL + 2.75, CHOIR - 0.5, CZ + s * 2.25 - 1.1, CZ + s * 2.25 + 1.1);
 
@@ -144,6 +155,7 @@ export function buildConventInside(world, convent, outside) {
     R.lamp(36.5, 2.6, CZ, [1, 0.85, 0.62], 4, 0.4);
 
     // --- where feet go
+    yield;
     for (const s of [1, -1]) {
         const z = CZ + s * HALF, out = z + s * (DEEP - 1.5);
         const p = [WEST + 2, z, CHANCEL, z];
@@ -161,6 +173,7 @@ export function buildConventInside(world, convent, outside) {
         return floor + (x < CHANCEL + 0.18 ? 0.45 : x < CHANCEL + 0.54 ? 0.3 : x < CHANCEL + 0.9 ? 0.15 : 0);
     });
 
+    yield;
     const group = R.finish([0.36, 0.33, 0.28]);
     group.position.y = floor;
     group.userData = { room: R, middle: g.out(24, CZ), reach: 60, name: 'Convent de Sant Bernadí', inside: (x, z) => { const [u, v] = g.back(x, z); return u > WEST && u < 41.7 && Math.abs(v - CZ) < HALF + DEEP; } };

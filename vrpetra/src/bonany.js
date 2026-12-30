@@ -17,19 +17,23 @@ const BROWN = rgb('#4e3024'), IRON = [0.03, 0.03, 0.032], CLAY = rgb('#b5603a'),
 const SHUTTER = [0.3, 0.165, 0.115];
 const HALF = 5.9, EDGE = 12.3, HOME = -17;                        // sides of the front, of the hermits' wing and of the old house
 
-export function buildBonany(world, materials) {
+export function* buildBonany(world, materials) {
     const group = new THREE.Group(), M = {}, foot = world.height(...at(0, 0.6));
     group.position.set(DOOR[0], foot, DOOR[1]);
     group.rotation.y = TURN;
     for (const k of ['stone', 'plaster', 'rubble', 'tiles', 'plain', 'dark', 'openings']) M[k] = new Mesher();
     const land = (x, z) => world.height(...at(x, z)) - foot;
-    front(M); towers(M); church(M); wing(M); house(M); rear(M); terrace(M, land); court(M, land); gate(M, land); fences(M, land);
+    front(M); yield; towers(M); yield; church(M); yield; wing(M); house(M); yield; rear(M); terrace(M, land); court(M, land); gate(M, land); fences(M, land);
+    yield;
     for (const k in M) if (!M[k].empty) group.add(M[k].mesh(materials[k], k !== 'dark'));
+    yield;
     group.add(tiles(land));
+    yield;
     group.updateMatrixWorld(true);
     group.traverse(o => { if (o !== group) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
     const all = new THREE.Group();
     all.name = 'bonany';
+    yield;
     all.add(group, cross(world, materials), ...green(world, materials));
     all.userData = { front: group, foot };
     borders(world);

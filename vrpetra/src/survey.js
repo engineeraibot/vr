@@ -130,6 +130,7 @@ export class Survey {
         this.peel('mesh');
         this.mapTint = null;
         if (!on) return;
+        this.app.finish();
         const W = this.app.world, list = this.walls();
         const map = this.mapTint = document.createElement('canvas'), { cx, cz, half } = W.plan, k = this.app.map.width / (2 * half), g = map.getContext('2d');
         map.width = map.height = this.app.map.width;
