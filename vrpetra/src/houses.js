@@ -183,7 +183,7 @@ export class Houses {
         delete out.taken;
         for (const k in out) {
             if (out[k].empty) continue;
-            const m = out[k].mesh(this.materials[{ eaves: 'edges', sills: 'plaster', leaves: 'openings' }[k] || k]);
+            const m = out[k].mesh(this.materials[{ eaves: 'edges', sills: 'plaster', leaves: 'openings' }[k] || k], true, true);
             m.userData.houses = true;
             if (k === 'stone' || k === 'rubble' || k === 'plaster') m.geometry.setAttribute('wear', out[k].wearAbove(ground));
             if (k === 'leaves' || k === 'eaves' || k === 'sills') c.fine.push(m);

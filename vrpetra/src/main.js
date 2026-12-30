@@ -156,6 +156,7 @@ class App {
         if (!this.fromHash()) this.goTo(0);
         this.onResize();
         this.survey.restore();
+        this.comeBack();
         r.setAnimationLoop((t, frame) => this.frame(frame));
     }
 
@@ -288,6 +289,30 @@ class App {
         this.started = true;
         this.showTitle(false);
         if (!this.isTouch) this.lock();
+    }
+
+    // A phone that runs short of memory closes a page in the background, or takes back only what the graphics card holds.
+    // Then the visitor finds the village again as it was: in the same place, with the same light, without the first page.
+    comeBack() {
+        const canvas = this.renderer.domElement, read = k => { try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } };
+        const write = (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
+        const leave = () => { if (this.started) this.saveHash(); write('petra-left', this.started ? { at: Date.now(), light: this.sky.index } : null); };
+        addEventListener('pagehide', leave);
+        const left = read('petra-left');
+        if (left && this.isTouch && Date.now() - left.at < 12 * 3600e3 && !this.started) { if (left.light !== this.sky.index) this.sky.set(left.light); this.start(); }
+
+        let lost = false, timer = 0;
+        // not given back within a few seconds: load the page again, but not over and over
+        const wait = () => {
+            clearTimeout(timer);
+            if (lost && !document.hidden) timer = setTimeout(() => {
+                if (!lost || document.hidden || Date.now() - (read('petra-again') || 0) < 60e3) return;
+                write('petra-again', Date.now()); leave(); location.reload();
+            }, 3000);
+        };
+        canvas.addEventListener('webglcontextlost', () => { lost = true; wait(); });
+        canvas.addEventListener('webglcontextrestored', () => { lost = false; this.sky.redraw(); });
+        document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); wait(); });
     }
 
     showTitle(on) {
