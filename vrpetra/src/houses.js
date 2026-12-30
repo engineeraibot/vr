@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { mill } from './mills.js';
 import { Mesher, rgb } from './build.js';
+import { cables } from './cables.js';
 import { rng, toPoints } from './world.js';
 import { AVERAGE, tileRect } from './textures.js';
 import { Facade, PAINT, opening } from './openings.js';
@@ -119,6 +120,7 @@ export class Houses {
             this.group.add(c.group);
             this.buildChunk(key);
         }
+        this.strings();
     }
 
     // What the house looks like before anybody changes it in the editor.
@@ -156,7 +158,17 @@ export class Houses {
         return edge;
     }
 
-    rebuild(b) { this.buildChunk(b.chunk); }
+    rebuild(b) { this.buildChunk(b.chunk); this.strings(); }
+
+    // The cables from house to house
+    strings() {
+        for (const c of this.chunks.values()) if (c.wires) { c.group.remove(c.wires); c.wires.geometry.dispose(); c.fine = c.fine.filter(m => m !== c.wires); c.wires = null; }
+        for (const [key, M] of cables(this, this.world, PLAIN_HALLS)) {
+            const c = this.chunks.get(key);
+            c.wires = M.mesh(this.materials.plain, false);
+            c.fine.push(c.wires); c.group.add(c.wires);
+        }
+    }
 
     buildChunk(key) {
         const c = this.chunks.get(key);
@@ -342,8 +354,8 @@ export class Houses {
             }
             if (v.e[i] === 's' && l > 3) this.meter(out, P, i, l, ux, uz, r);
             const known = v.e[i] === 's' && this.plans.wall(b.id, part, i);
-            if (known && known.front.u !== undefined) this.wires(out, known, p, l, ux, uz, nx, nz, t => roofY([p[0] + ux * l * t, p[1] + uz * l * t]));
-            else if (v.e[i] === 's' && l > 3 && H - g0 > 4.4) this.cable(out, p, l, ux, uz, nx, nz, roofY(p), r, !W.cutouts.has(`${b.id}/${part}/${i}`));
+            if (known && known.front.u !== undefined) this.pipes(out, known, p, l, ux, uz, nx, nz, t => roofY([p[0] + ux * l * t, p[1] + uz * l * t]));
+            else if (v.e[i] === 's' && l > 3 && H - g0 > 4.4) this.drain(out, p, ux, uz, nx, nz, roofY(p), r, !W.cutouts.has(`${b.id}/${part}/${i}`));
             if (!flat && !parallel) this.verge(out, p, q, nx, nz, roofY, mid, depth, edge);
         }
     }
@@ -438,17 +450,9 @@ export class Houses {
         out.sills.box(x, this.world.height(x, z) + 0.42 + r() * 0.35, z, w, w * 0.72, 0.05, 3, c, Math.atan2(-uz, ux));
     }
 
-    // The electricity cable every street front carries, and now and then a downpipe.
-    cable(out, p, l, ux, uz, nx, nz, top, r, pipe) {
-        const W = this.world, M = out.sills, dark = [0.13, 0.13, 0.13], n = Math.ceil(l / 5);
-        const y = t => W.height(p[0] + ux * l * t, p[1] + uz * l * t) + 3.05;
-        const at = (t, sag, up, o) => [p[0] + ux * l * t + nx * o, y(t) - sag + up, p[1] + uz * l * t + nz * o];
-        for (let i = 0; i < n * 2; i++) {
-            const a = i / (n * 2), b = (i + 1) / (n * 2), s0 = i % 2 ? 0.07 : 0, s1 = i % 2 ? 0 : 0.07;
-            for (const [y0, y1] of [[-0.017, 0.017], [-0.07, -0.05]]) {
-                M.quad(at(a, s0, y0, 0.05), at(b, s1, y0, 0.05), at(b, s1, y1, 0.05), at(a, s0, y1, 0.05), [0, 0], [0.1, 0], [0.1, 0.1], [0, 0.1], dark);
-            }
-        }
+    // Now and then a downpipe. The cables come at the end, when all fronts stand, see cables.js.
+    drain(out, p, ux, uz, nx, nz, top, r, pipe) {
+        const W = this.world, M = out.sills;
         if (r() < 0.45 && pipe) {
             const s = 0.18, x = p[0] + ux * s + nx * 0.07, z = p[1] + uz * s + nz * 0.07, g = W.height(x, z);
             const c = r() < 0.5 ? [0.62, 0.36, 0.24] : [0.5, 0.5, 0.48];
@@ -456,19 +460,9 @@ export class Houses {
         }
     }
 
-    // Cables and rain pipes where the photo of the front shows them, see tools/cables.txt.
-    wires(out, { front, at }, p, l, ux, uz, nx, nz, roof) {
-        if (front.step === undefined) this.plans.measure(front);
-        const M = out.sills, dark = [0.13, 0.13, 0.13], n = Math.max(2, Math.ceil(l / 1.6));
-        for (const line of front.u ? front.u.split('/') : []) {
-            const h = line.split(' ').map(v => v / 100);
-            const y = s => { const t = Math.min(Math.max((at + s) / front.l, 0), 1) * 4, i = Math.min(3, Math.floor(t)); return h[i] + (h[i + 1] - h[i]) * (t - i); };
-            const P = (i, up, o) => { const s = l * i / n; return [p[0] + ux * s + nx * o, front.ground + y(s) + up - (i % 2 ? 0.03 : 0), p[1] + uz * s + nz * o]; };
-            for (let i = 0; i < n; i++) {
-                if (front.ground + y(l * (i + 0.5) / n) > roof((i + 0.5) / n) - 0.15) continue;       // a lower part of the house
-                for (const [a, b] of [[-0.03, 0.03], [-0.085, -0.055]]) M.quad(P(i, a, 0.06), P(i + 1, a, 0.06), P(i + 1, b, 0.05), P(i, b, 0.05), [0, 0], [0.1, 0], [0.1, 0.1], [0, 0.1], dark);
-            }
-        }
+    // Rain pipes where the photo of the front shows them, see tools/cables.txt.
+    pipes(out, { front, at }, p, l, ux, uz, nx, nz, roof) {
+        const M = out.sills;
         for (const pipe of front.o ? front.o.split(' ') : []) {
             const [s0, c] = pipe.split(':'), s = Math.min(Math.max(s0 / 100 - at, 0.06), l - 0.06);
             if (s0 / 100 < at - 0.05 || s0 / 100 > at + l + 0.05) continue;
