@@ -118,6 +118,7 @@ export class World {
         this.cuts = [];                // four corners of every place where the terrain is left out, under such a floor
         this.cutouts = new Map();      // 'house/part/wall' of the walls with an open door in them: (facade, low) => its openings
         this.bare = new Set();         // those that get no eaves, cables or pipes of their own
+        this.exact = new Set();        // the same, where that module also puts the small things on the wall
         this.handmade = new Set();     // 'house/part/wall' of the walls that a module of their own finishes, from a photo
         const kept = w => !toPoints(w.slice(0, 2)).some(p => NO_FENCE.some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.3));
         if (data.wallHeights) data.wallHeights = data.wallHeights.filter((_, i) => kept(data.walls[i]));
