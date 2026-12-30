@@ -186,6 +186,7 @@ python facades.py          (writes facades.json from readings.txt and videos.txt
 python routes.py           (writes routes.json and leaves the streets of the map in tools/cache)
 python setts.py            (adds the streets paved with setts to petra.json)
 python railbed.py          (adds the measured ground of the old railway bed and its ramps to petra.json)
+python corrections.py      (last: takes away or adds what a check against the aerial photo and the laser survey showed, see corrections.json)
 ```
 
 **Code**
@@ -196,6 +197,7 @@ python railbed.py          (adds the measured ground of the old railway bed and 
 - `tools/aerial.py` colours of roofs, yards and streets, without the shadows, trees and cars of the photo
 - `src/world.js` map data, terrain height, collisions, street names, places to jump to
 - `src/houses.js` houses from their measured parts: walls, roofs, doors, windows, cables
+- `src/touches.js` pedestrian crossings, stop lines and the planting of the islands in the roads
 - `src/plans.js` fronts read from photos: what stands where on each wall
 - `src/openings.js` walls cut around doors and windows, shutters, balconies
 - `src/church.js` Sant Pere church, measured from photos of its front, south side and tower and from the laser survey
