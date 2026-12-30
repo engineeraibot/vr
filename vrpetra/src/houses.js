@@ -294,8 +294,8 @@ export class Houses {
             const y = W.height((p[0] + q[0]) / 2, (p[1] + q[1]) / 2);
             for (const [m, c, from, to, y0, y1, d = 0] of BANDS[`${b.id}/${part}/${i}`] || []) F.band(out[m], from, Math.min(to, l), y + y0, y1 === null ? null : y + y1, d, size[m] || 4, rgb(c), holes);
             for (const h of holes) {
-                if (h.through) continue;          // the module that opened it draws the rest
                 if (h.y0 < g0 + 1.4) out.taken.push({ wall: p, x0: h.a, x1: h.b });
+                if (h.through) continue;          // the module that opened it draws the rest
                 F.back(out.openings, h, col);
                 F.detail(out.sills, out.leaves, h, col, r, frames(mat), mat !== 'plaster' && !(b.y >= 1960), this.plans.wall(b.id, part, i)?.front.q);
             }

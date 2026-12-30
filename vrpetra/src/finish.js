@@ -5,6 +5,8 @@
 // seen from the street and metres above the street; without a top it reaches the roof. Openings stay open.
 const ROCK = '#f2d0ae', BLOCKS = '#9a9da0', CEMENT = '#a9a59c';
 export const BANDS = {
+    // The supermarket on the corner of Carrer de Ciutat: rough stone as high as the chest
+    '441adc3b-f33a/9/0': [['rubble', '#c4b8a6', 0, 3.37, -0.5, 1.35]], '441adc3b-f33a/9/1': [['rubble', '#c4b8a6', 0, 3.24, -0.5, 1.35]], '441adc3b-f33a/10/0': [['rubble', '#c4b8a6', 0, 4.86, -0.5, 1.35]],
     // Carrer del Pare Miquel de Petra, west side
     '18ea23dd-977c/0/4': [['plaster', '#d9cdb8', 0, 7.98, 4.75, 5.0, 0.12], ['sills', '#2b3038', 0.1, 3.4, 2.12, 2.42, 0.45], ['sills', '#2b3038', 0.5, 3.2, 2.98, 3.02, 0.03]],
     'v900010/0/3': [['rubble', ROCK, 0, 9.3, 3.05, 4.35], ['rubble', ROCK, 0, 0.2, -0.5, 3.05], ['rubble', ROCK, 9.0, 9.3, -0.5, 3.05], ['rubble', ROCK, 2.05, 6.9, -0.5, 1.05],

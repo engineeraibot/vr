@@ -219,6 +219,7 @@ python corrections.py      (last: takes away or adds what a check against the ae
 - `src/site.js` the ground of that hill, from `data/bonany.json`, which `tools/bonany.py` makes from the terrain model, the aerial photo and the 1:5000 base map
 - `src/finish.js` bands of stone, cement and other colours on the walls, and garden walls that are not of dry stone, from photos taken in the street
 - `src/corners.js` houses that need more than doors and windows: the porch and gallery of Ca na Mulineta, the top floor of the yellow house opposite Es Casino
+- `src/escine.js` the supermarket on the corner of Carrer de Ciutat: narrow front with an iron balcony and a panel in the old doorway, the open door round the corner under its sign
 - `src/pots.js` plants in pots along Carrer des Sol and Carrer del Sol
 - `src/sports.js` the sports ground Na Capitana: pitches, tennis and padel courts, pool, mini field, hall, changing rooms, playground and bar, from the survey and the aerial photos; the playground and the front of the bar follow photos, the other doors, windows and the cladding are a guess; the walls of the padel hall as seen in a news film of IB3 of March 2024
 - `src/station_square.js` the square of the old station with its sculpture, the bank of blocks and the beds, the exercise park, the bed of the old railway to the end of the village with its retaining walls and the four ramps up to the street (heights from the PNOA-LiDAR survey of 2024), and the setts of the paved streets

@@ -20,7 +20,7 @@
 {"kind": "eat", "name": "Na Capitana", "what": "Bar and restaurant at the sports ground", "where": "Avinguda del Rei Jaume II", "x": 587, "n": 137},
 {"kind": "bank", "name": "CaixaBank", "what": "Bank, cash machine day and night", "where": "Carrer Major, 31", "x": -54, "n": -116},
 {"kind": "bank", "name": "Banca March", "what": "Bank", "where": "Plaça de Ramon Llull, 1", "x": 14, "n": -41},
-{"kind": "shop", "name": "Idò Es Cine", "what": "Supermarket", "where": "Carrer de Ciutat, 32", "x": 71, "n": 40},
+{"kind": "shop", "name": "Idò Es Cine", "what": "Supermarket", "where": "Carrer de Ciutat, 32", "x": 54, "n": 40},
 {"kind": "shop", "name": "Aprop Eroski", "what": "Supermarket, also open on Sunday morning", "where": "Carrer de Miquel Ramis i Moragues, 4", "x": 269, "n": 124},
 {"kind": "shop", "name": "Spar", "what": "Supermarket", "where": "Carrer de ses Parres, 2", "x": 113, "n": -243},
 {"kind": "shop", "name": "Can Munar", "what": "Fruit, vegetables and bread", "where": "Carrer de Monterrei", "x": 196, "n": 154},
