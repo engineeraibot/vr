@@ -57,6 +57,17 @@ export function buildProps(world, materials, tex) {
         g.userData = { x: (+i + 0.5) * 160, z: (+j + 0.5) * 160 };
         group.add(g);
     }
+    // tall cypresses in rows, as the laser survey has them; one group for each row
+    const lines = new Map();
+    for (const [x, n, w, h] of D.cypresses || []) {
+        const key = Math.floor(x / 120) + ',' + Math.floor(n / 120);
+        if (!lines.has(key)) lines.set(key, []);
+        lines.get(key).push([x, -n, w, h]); world.addCircle(x, -n, 0.4);
+    }
+    for (const list of lines.values()) {
+        const g = cypresses(world, list, materials), m = i => list.reduce((s, t) => s + t[i], 0) / list.length;
+        g.name = 'trees'; g.userData = { x: m(0), z: m(1) }; group.add(g);
+    }
     for (const [x, z, h, w] of cypress) {
         G.prism(x, y(x, z) + 0.8, z, w * 0.55, w, h * 0.3, 9, 1.5, rgb('#3f5c30'));
         G.prism(x, y(x, z) + 0.8 + h * 0.3, z, w, w * 0.62, h * 0.35, 9, 1.5, rgb('#46653a'), 0, false);

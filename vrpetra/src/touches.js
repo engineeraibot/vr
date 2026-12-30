@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Mesher, rgb } from './build.js';
 import { evenly } from './textures.js';
 import { lay } from './station_square.js';
-import { rng } from './world.js';
+import { shrubs } from './props.js';
 
 // Pedestrian crossings: middle [x, north], the way people walk in degrees from east, stripes, metres from the first to the last
 // stripe, length of a stripe
@@ -16,10 +16,8 @@ const CROSSINGS = [
 // Lines where cars stop: middle, direction, length
 const STOPS = [[-36.9, -645.6, 156, 2.6], [-37.9, -656.6, 156, 2.6], [-98.2, -803.2, 156, 2.6], [-98.8, -814.3, 156, 2.2], [-19.8, 140.8, 111, 3.2], [-23.6, 130.2, 111, 4]];
 
-const shaded = (col, k) => rgb(col).map(v => v * k);
-
 export function buildTouches(world, materials, tex, shade) {
-    const group = new THREE.Group(), P = new Mesher(), E = new Mesher(), L = new Mesher(), white = rgb('#e6e4dc');
+    const group = new THREE.Group(), P = new Mesher(), E = new Mesher(), white = rgb('#e6e4dc');
     if (!world.data.streets.length) return group;
     const bar = (x, n, deg, l, w, k = 0) => {            // a painted bar: middle, direction, length, width, and a shift across it
         const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
@@ -41,20 +39,17 @@ export function buildTouches(world, materials, tex, shade) {
         isle.push([-11.2 + u * 0.69 - v * 0.724, 596.6 - u * 0.724 - v * 0.69]);
     }
     lay(world, E, isle, rgb('#8d7a5c'), 3, 0.4, 0.17);
-    const r = rng('islands'), bush = (x, n, w, h, col) => {      // a clipped or a loose bush from a few round lumps
-        const y = world.height(x, -n);
-        for (let i = 0; i < 7; i++) {
-            const a = i * 2.4, d = i ? w * 0.42 : 0, q = new THREE.IcosahedronGeometry(1, 2), at = q.attributes.position;
-            for (let k = 0; k < at.count; k++) { const f = 0.93 + 0.14 * Math.abs(Math.sin(at.getX(k) * 9 + at.getY(k) * 7 + at.getZ(k) * 8)); at.setXYZ(k, at.getX(k) * f, at.getY(k) * f, at.getZ(k) * f); }
-            q.computeVertexNormals();
-            L.add(q, new THREE.Matrix4().compose(new THREE.Vector3(x + d * Math.cos(a), y + 0.1 + h * (i ? 0.42 : 0.52), -n + d * Math.sin(a)), new THREE.Quaternion(), new THREE.Vector3(w * 0.6, h * 0.48, w * 0.6)), shaded(col, 0.85 + r() * 0.3));
-        }
-        world.addCircle(x, -n, w * 0.8);
-    };
-    bush(-14.9, -600, 0.95, 1.3, '#5c6e35'); bush(-13.4, -598.6, 0.8, 1, '#66783c'); bush(-8.9, -594.9, 0.8, 0.9, '#5f7038');
-    bush(-0.7, 142.8, 1.1, 1.7, '#4d5a33'); bush(5.3, 145.2, 1.15, 1.8, '#566438');         // the middle of Carrer Ample
+    const bushes = [], bush = (x, n, w) => { bushes.push([x, -n, w]); world.addCircle(x, -n, w * 0.8); };
+    bush(-14.9, -600, 0.95); bush(-13.4, -598.6, 0.8); bush(-8.9, -594.9, 0.8);
+    bush(-0.7, 142.8, 1.1); bush(5.3, 145.2, 1.15);         // the middle of Carrer Ample
+
+    // Camí de Bonany: a patch of earth with low bushes between the road and the lane, and the white lines beside it
+    lay(world, E, [[-175.7, 670], [-172.3, 665.7], [-170, 663.7], [-167.8, 666], [-171, 667.8], [-174.3, 670.3]], rgb('#8c8271'), 3, 0.4, 0.05);
+    for (const [x, n, w] of [[-173, -668.3, 0.8], [-171.7, -667.4, 0.7], [-170.4, -666.6, 0.8], [-169.2, -665.9, 0.6]]) bush(x, n, w);
+    bar(-167.5, -665.9, 21, 6, 0.2); bar(-165.7, -663.4, 124, 3.5, 0.2);
+    for (const k of [0, 1, 2]) bar(-180.6 + k * 2.3, -672.5 + k * 1.15, 27, 1.2, 0.2);
 
     const layer = (map, k) => shade(new THREE.MeshLambertMaterial({ map, color: evenly('asphalt'), vertexColors: true, polygonOffset: true, polygonOffsetFactor: k, polygonOffsetUnits: k }));
-    group.add(P.mesh(layer(tex.asphalt, -4), false), E.mesh(layer(tex.asphalt, -3), false), L.mesh(materials.plain, true));
+    group.add(P.mesh(layer(tex.asphalt, -4), false), E.mesh(layer(tex.asphalt, -3), false), shrubs(world, bushes, materials));
     return group;
 }

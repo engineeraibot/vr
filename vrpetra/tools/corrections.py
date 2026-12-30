@@ -11,7 +11,7 @@ import math
 import os
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 from scipy.ndimage import distance_transform_edt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -50,6 +50,18 @@ if gone:
     ground[:, :, 0] = np.round((street + 4) / 8 * 255)
     Image.fromarray(ground).save(os.path.join(DATA, 'ground.png'))
     d['streets'] = [s for s in d['streets'] if s not in gone]
+    # the grey of the road on the picture of the ground gives way to the field beside it
+    with Image.open(os.path.join(DATA, 'aerial.jpg')) as im:
+        photo = im.convert('RGB')
+    k = photo.width / (EAST - WEST)
+    for s in C['soil']:
+        mask = Image.new('L', photo.size)
+        ImageDraw.Draw(mask).polygon([((x - WEST) * k, (NORTH - n) * k) for x, n in s['at']], fill=255)
+        box = mask.getbbox()
+        box = box[0] - 8, box[1] - 8, box[2] + 8, box[3] + 8
+        dx, dy = round(s['from'][0] * k), round(-s['from'][1] * k)
+        photo.paste(photo.crop((box[0] + dx, box[1] + dy, box[2] + dx, box[3] + dy)), box[:2], mask.crop(box).filter(ImageFilter.GaussianBlur(2.5)))
+    photo.save(os.path.join(DATA, 'aerial.jpg'), quality=78)
 
 # --- kerb.png is the distance to the edge of the blocks, pavement included; outside them is the roadway
 with Image.open(os.path.join(DATA, 'kerb.png')) as im:
@@ -78,6 +90,7 @@ for x, n, r, t in C['trees']:
     if not near((x * 10, n * 10), trees, 25):
         trees.append([round(x * 10), round(n * 10), round(r * 10), round(t * 10)])
 d['trees'], d['tall'] = [v for t in trees for v in t[:3]], [t[3] for t in trees]
+d['cypresses'] = C['cypresses']      # rows of tall cypresses: x, north, radius, height
 palms = [(d['palms'][i] / 100, d['palms'][i + 1] / 100) for i in range(0, len(d['palms']), 2)]
 palms = [p for p in palms if not near(p, C['no_palms'], 0.8)]
 for p in C['palms']:
@@ -87,6 +100,8 @@ for p in C['palms']:
 d['palms'] = [round(v * 100) for p in palms for v in p]
 posts = [(d['posts'][i] / 100, d['posts'][i + 1] / 100) for i in range(0, len(d['posts']), 2)]
 posts = [aside(*p, 0.3) if near(p, C['posts_in_road'], 0.5) else p for p in posts]
+for x, n, *to in C['posts_moved']:
+    posts = [to if near(p, [(x, n)], 0.5) else p for p in posts]
 d['posts'] = [round(v * 100) for p in posts for v in p]
 
 # --- houses that the maps do not have yet

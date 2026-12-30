@@ -35,7 +35,7 @@ const BASES = {
     tan: { mat: 'plaster', color: '#a98a68' }, cream: { mat: 'plaster', color: '#eadcbb' }, white: { mat: 'plaster', color: '#efece2' },
 };
 // Large halls without rows of windows; their colour is a guess
-const PLAIN_HALLS = ['b547baac-dbfb', 'v910057'];
+const PLAIN_HALLS = ['b547baac-dbfb', 'v910057', '3db828a5-05d1', '46090b6d-47fc', 'v910006', 'v910008', 'v910015', 'v911001'];
 export const FLOOR_H = 3.15;
 const CHUNK = 120;
 const FAR_CHUNK = 320;
