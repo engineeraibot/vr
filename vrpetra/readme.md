@@ -196,6 +196,7 @@ python corrections.py      (last: takes away or adds what a check against the ae
 - `tools/around.py` the land outside the village: run it after `build_data.py`; it writes `around.json`, `around.jpg` and `hills.jpg`
 - `tools/aerial.py` colours of roofs, yards and streets, without the shadows, trees and cars of the photo
 - `src/world.js` map data, terrain height, collisions, street names, places to jump to
+- `src/canvas.js` keeps a compressed copy of every drawn picture and paints it back when a phone has taken its graphics memory away
 - `src/houses.js` houses from their measured parts: walls, roofs, doors, windows, cables
 - `src/touches.js` pedestrian crossings, stop lines and the planting of the islands in the roads
 - `src/cables.js` the electricity cables along the fronts, running on from house to house
