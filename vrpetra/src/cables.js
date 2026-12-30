@@ -1,13 +1,20 @@
 // The electricity cables along the street fronts. Photos give the height on many houses (tools/cables.txt); the houses between
-// them get the usual height. A cable runs on from house to house, round corners and past houses whose own height differs.
+// them get the usual height. One thin bundle runs on from house to house and round the corners. It keeps close to the measured
+// heights, rises and falls slowly, and passes above or below doors, windows and balconies.
 import { Mesher } from './build.js';
 
-const DARK = [0.045, 0.045, 0.045], USUAL = 3.05, RAMP = 1.8, O = [0, 0];
+const DARK = [0.055, 0.055, 0.058], BOX = [0.62, 0.62, 0.6], USUAL = 3.05, O = [0, 0];
+const STEP = 0.4, LOW = 2.1, GRID = 0.08, LEVELS = 46, STEEP = 0.35, STIFF = 9;
 
-// Every wall on a street with the cables it carries: { p, q, l, u, n, cap, lines: [{ y, seen }] }, where y(s) is the height at s
+// Every wall on a street with the cables it carries: { p, q, l, u, n, cap, lines: [{ y, seen }], holes }, where y(s) is the height at s
 // metres from the left end and cap(s) the highest place for a cable
 function walls(houses, W, skip) {
     const list = [];
+    // the doors, windows and balconies that a cable has to pass by
+    const blocks = (id, part, i) => (houses.holes.get(`${id}/${part}/${i}`) || []).map(h => {
+        const slab = h.balcony || h.kind === 'persiana' && h.y1 - h.y0 > 1.7, wide = h.balcony ? 0.6 : 0.12;
+        return [h.a - wide, h.b + wide, h.y0 - (slab ? 0.3 : 0.14), h.y1 + 0.07];
+    });
     for (const b of W.data.buildings) {
         if (b.k || skip.includes(b.id)) continue;
         b.v.forEach((v, part) => {
@@ -18,7 +25,7 @@ function walls(houses, W, skip) {
                 if (l < 0.25) return;
                 const u = [(q[0] - p[0]) / l, (q[1] - p[1]) / l], [t0, t1] = v.tops[i], cap = s => t0 + (t1 - t0) * s / l - 0.2;
                 const ground = s => W.height(p[0] + u[0] * s, p[1] + u[1] * s);
-                const w = { p, q, l, u, n: [-u[1], u[0]], cap, ground, lines: [], chunk: b.chunk, shift: [0, 0], next: null, last: null };
+                const w = { p, q, l, u, n: [-u[1], u[0]], cap, ground, lines: [], chunk: b.chunk, next: null, last: null, holes: blocks(b.id, part, i) };
                 const known = houses.plans.wall(b.id, part, i);
                 if (known && known.front.u !== undefined) {
                     const { front, at } = known;
@@ -37,7 +44,7 @@ function walls(houses, W, skip) {
 }
 
 function usual(w) {
-    w.lines.push({ y: s => Math.min(w.ground(s) + USUAL + w.shift[0] + (w.shift[1] - w.shift[0]) * s / w.l, w.cap(s)) });
+    w.lines.push({ y: s => Math.min(w.ground(s) + USUAL, w.cap(s)) });
 }
 
 // The wall that carries on where each one ends: at the same corner, or set back or forward a little
@@ -53,6 +60,93 @@ function chain(list) {
     for (const [, w, o] of pairs.sort((a, b) => a[0] - b[0])) if (!w.next && !o.last) { w.next = o; o.last = w; }
 }
 
+const carries = w => w.lines.length > 0 && w.cap(w.l / 2) - w.ground(w.l / 2) > LOW + 0.2;
+
+// The walls in the order in which the cable passes them; a gap in the row of up to 14 m is crossed in the air
+function rows(list) {
+    const rows = [], done = new Set();
+    const follow = first => {
+        let row = [], w = first;
+        const end = () => { if (row.length) rows.push(row); row = []; };
+        while (w && !done.has(w)) {
+            done.add(w);
+            if (carries(w)) {
+                const last = row.at(-1);
+                if (last && last.next !== w) {
+                    const dx = w.p[0] - last.q[0], dz = w.p[1] - last.q[1], d = Math.hypot(dx, dz), along = o => (dx * o.u[0] + dz * o.u[1]) / d;
+                    if (d > 14 || d > 0.4 && Math.min(along(w), along(last)) < 0.9) end();
+                }
+                row.push(w);
+            }
+            w = w.next;
+        }
+        if (row.length > 2 && row.at(-1).next === row[0]) row.closed = true;
+        end();
+    };
+    for (const w of list) if (!w.last) follow(w);
+    for (const w of list) if (!done.has(w)) {                 // all round a block: begin where nothing is in the way
+        let o = w;
+        for (let k = 0; k < 200 && o.next && !(carries(o) && o.holes.length === 0 && o.l > 2); k++) { o = o.next; if (o === w) break; }
+        follow(o);
+    }
+    return rows;
+}
+
+// The places along a row where the height is chosen: at = [x, z] on the wall, n = outwards, d = distance from the one before
+function places(row) {
+    const list = [];
+    row.forEach((w, k) => {
+        const n = Math.max(1, Math.round(w.l / STEP)), before = row[k - 1] || row.closed && row.at(-1), after = row[k + 1] || row.closed && row[0];
+        const bend = (o, a, b) => {                       // both walls share this corner: outwards for both
+            const c = o ? 1 + w.n[0] * o.n[0] + w.n[1] * o.n[1] : 0;
+            return o && c > 0.5 && Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.06 ? [(w.n[0] + o.n[0]) / c, (w.n[1] + o.n[1]) / c] : null;
+        };
+        const start = bend(before, before && before.q, w.p), end = bend(after, after && after.p, w.q);
+        for (let i = start && k ? 1 : 0; i <= n; i++) {
+            const t = i / n, at = [w.p[0] + (w.q[0] - w.p[0]) * t, w.p[1] + (w.q[1] - w.p[1]) * t], last = list.at(-1);
+            list.push({ w, s: w.l * t, at, n: i === 0 && start || i === n && end || w.n, ground: w.ground(w.l * t), d: last ? Math.max(0.05, Math.hypot(at[0] - last.at[0], at[1] - last.at[1])) : 0, free: i === 0 });
+        }
+    });
+    return list;
+}
+
+const blocked = (p, y) => {
+    let c = y > p.w.cap(p.s) + 0.02 ? 30 : 0;
+    for (const [a, b, y0, y1] of p.w.holes) if (p.s > a && p.s < b && y > y0 && y < y1) c += 3 + 14 * Math.min(y - y0, y1 - y);
+    return c;
+};
+
+// The heights: the cheapest way through all places, where it costs to leave the measured height, to climb and to cross a window
+function heights(list, closed) {
+    const N = list.length, from = new Uint8Array(N * LEVELS), y = (p, k) => p.ground + LOW + k * GRID;
+    let cost = new Float64Array(LEVELS), next = new Float64Array(LEVELS);
+    for (let i = 0; i < N; i++) {
+        const p = list[i], o = list[i - 1], lines = p.w.lines.map(l => [l.y(p.s), l.seen ? 1 : 0.15]);
+        const reach = i ? Math.min(LEVELS, Math.ceil(STEEP * p.d / GRID) + 1) : 0, rise = i ? p.ground - o.ground : 0;
+        for (let k = 0; k < LEVELS; k++) {
+            const h = y(p, k);
+            let own = Infinity;
+            for (const [at, sure] of lines) { const e = (h - at) ** 2; own = Math.min(own, sure * e / (1 + e)); }
+            if (closed && (i === 0 || i === N - 1)) own = Math.abs(h - lines[0][0]) < GRID ? 0 : 50;
+            own = own * STEP + blocked(p, h) * STEP;
+            let best = i ? Infinity : 0;
+            if (i) for (let m = Math.max(0, k - reach); m <= Math.min(LEVELS - 1, k + reach); m++) {
+                const e = rise + (k - m) * GRID, c = cost[m] + STIFF * e * e / p.d;
+                if (c < best) { best = c; from[i * LEVELS + k] = m; }
+            }
+            next[k] = best + own;
+        }
+        [cost, next] = [next, cost];
+    }
+    let k = cost.indexOf(Math.min(...cost));
+    for (let i = N - 1; i >= 0; i--) { list[i].y = y(list[i], k); k = from[i * LEVELS + k]; }
+    // round off the steps of the grid
+    for (let turn = 0; turn < 12; turn++) for (let i = 1; i + 1 < N; i++) {
+        const [a, p, b] = [list[i - 1], list[i], list[i + 1]], h = (a.y * b.d + b.y * p.d) / (p.d + b.d), m = p.y + (h - p.y) * 0.7;
+        if (blocked(p, m) <= blocked(p, p.y)) p.y = m;
+    }
+}
+
 export function cables(houses, W, skip) {
     const list = walls(houses, W, skip);
     chain(list);
@@ -61,64 +155,46 @@ export function cables(houses, W, skip) {
         if (!w.lines.length || !w.next || w.next.lines.length) continue;
         const gap = [];
         let o = w.next, far = 0;
-        while (o && !o.lines.length && o !== w && far < 40 && o.cap(o.l / 2) - o.ground(o.l / 2) > 2.1) { gap.push(o); far += o.l; o = o.next; }
+        while (o && !o.lines.length && o !== w && far < 40 && o.cap(o.l / 2) - o.ground(o.l / 2) > LOW) { gap.push(o); far += o.l; o = o.next; }
         if (o && o.lines.length && o !== w) gap.forEach(usual);
     }
-    // the joints: each with the two cables that lie closest there
-    const joints = [];
-    for (const w of list) {
-        const o = w.next;
-        if (!o || !w.lines.length || !o.lines.length) continue;
-        let best = null;
-        for (const a of w.lines) for (const b of o.lines) { const d = Math.abs(a.y(w.l) - b.y(0)); if (!best || d < best.d) best = { w, o, a, b, d }; }
-        joints.push(best); w.joint1 = best; o.joint0 = best;
-    }
-    // the usual cables rise or fall slowly to the height of the measured ones
-    const wish = (y, g) => Math.max(-0.45, Math.min(0.75, y - g - USUAL));
-    for (const j of joints) j.fix = j.a.seen === j.b.seen ? null : j.a.seen ? wish(j.a.y(j.w.l), j.o.ground(0)) : wish(j.b.y(0), j.w.ground(j.w.l));
-    for (const j of joints) j.shift = j.fix ?? 0;
-    for (let k = 0; k < 60; k++) for (const j of joints) {
-        if (j.fix !== null || j.a.seen) continue;
-        const l = j.w.joint0, r = j.o.joint1, a = l ? l.shift : j.shift, b = r ? r.shift : j.shift;
-        j.shift = (a / j.w.l + b / j.o.l) / (1 / j.w.l + 1 / j.o.l);
-    }
-    for (const w of list) w.shift = [w.joint0 ? w.joint0.shift : w.joint1 ? w.joint1.shift : 0, w.joint1 ? w.joint1.shift : w.joint0 ? w.joint0.shift : 0];
-    // the height at which both meet; a big step goes straight up the wall
-    for (const j of joints) { const y0 = j.a.y(j.w.l), y1 = j.b.y(0); j.step = Math.abs(y0 - y1) > 0.7; j.ends = j.step ? [y0, y1] : [(y0 + y1) / 2, (y0 + y1) / 2]; }
-
-    const out = new Map(), stats = { walls: list.length, joints: joints.length, steps: 0, open: 0 };
-    for (const w of list) {
-        if (!w.lines.length) continue;
-        if (!out.has(w.chunk)) out.set(w.chunk, new Mesher());
-        const M = out.get(w.chunk), J0 = w.joint0, J1 = w.joint1;
-        const off = o => [0, 1].map(e => {                  // the corner that the cable goes round
-            const m = e ? w.next : w.last, v = e ? w.q : w.p, to = m && (e ? m.p : m.q), c = m ? 1 + w.n[0] * m.n[0] + w.n[1] * m.n[1] : 2;
-            if (!m || c < 0.5 || Math.hypot(to[0] - v[0], to[1] - v[1]) > 0.06) return [v[0] + w.n[0] * o, v[1] + w.n[1] * o];
-            return [(v[0] + to[0]) / 2 + (w.n[0] + m.n[0]) / c * o, (v[1] + to[1]) / 2 + (w.n[1] + m.n[1]) / c * o];
-        });
-        const [E, D] = [off(0.05), off(0.06)], n = Math.max(2, Math.ceil(w.l / 1.6)), mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-        const strip = (A, B, ya, yb, C = A, F = B) => { for (const [lo, hi] of [[-0.03, 0.03], [-0.085, -0.055]]) M.quad([A[0], ya + lo, A[1]], [B[0], yb + lo, B[1]], [F[0], yb + hi, F[1]], [C[0], ya + hi, C[1]], O, O, O, O, DARK); };
-        const rise = (e, y0, y1) => {                       // straight up beside the end of the wall
-            if (Math.abs(y1 - y0) < 0.05) return;
-            const s = e ? w.l - 0.08 : 0.04, lo = Math.min(y0, y1) - 0.085, hi = Math.max(y0, y1) + 0.03, at = (d, y) => { const c = mix(D[0], D[1], (s + d) / w.l); return [c[0], y, c[1]]; };
-            for (const d of [0, 0.045]) M.quad(at(d, lo), at(d + 0.022, lo), at(d + 0.022, hi), at(d, hi), O, O, O, O, DARK);
-        };
-        for (const line of w.lines) {
-            const h0 = J0 && J0.b === line ? J0.ends[1] - line.y(0) : 0, h1 = J1 && J1.a === line ? J1.ends[0] - line.y(w.l) : 0, r = Math.min(RAMP, w.l / 2);
-            const y = s => line.y(s) + h0 * Math.max(0, 1 - s / r) + h1 * Math.max(0, 1 - (w.l - s) / r);
-            for (let i = 0; i < n; i++) {
-                const a = i / n, b = (i + 1) / n, sag = k => k % 2 && k < n ? 0.03 : 0;
-                strip(mix(D[0], D[1], a), mix(D[0], D[1], b), y(a * w.l) - sag(i), y(b * w.l) - sag(i + 1), mix(E[0], E[1], a), mix(E[0], E[1], b));
+    const out = new Map(), stats = { walls: list.length, rows: 0, ends: 0, crossed: 0, metres: 0 };
+    for (const row of rows(list)) {
+        const P = places(row), length = P.reduce((a, p) => a + p.d, 0);
+        if (length < 5) continue;                              // no loose pieces
+        heights(P, row.closed);
+        stats.rows++; stats.metres += length;
+        const put = (p, o, y) => [p.at[0] + p.n[0] * o, y, p.at[1] + p.n[1] * o];
+        let far = 0;
+        // the second, thinner cable hangs a little lower between the clamps
+        const loose = s => 0.034 + 0.03 * Math.sin(s / 1.7 * Math.PI) ** 2 + 0.012 * Math.sin(s * 0.9);
+        for (let i = 1; i < P.length; i++) {
+            const a = P[i - 1], b = P[i];
+            if (!out.has(b.w.chunk)) out.set(b.w.chunk, new Mesher());
+            const M = out.get(b.w.chunk);
+            if (blocked(b, b.y)) stats.crossed++;
+            for (const [h, down] of [[0.017, () => 0], [0.009, loose]]) {
+                const ya = a.y - down(far), yb = b.y - down(far + b.d);
+                if (b.free && b.d > 0.06) {                      // to a house set back or forward, or through the air
+                    const n = b.d > 2 ? 8 : 1, sag = b.d > 2 ? b.d * 0.018 : 0, A = put(a, 0.03, ya), B = put(b, 0.03, yb);
+                    const mid = (t, e) => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t - sag * 4 * t * (1 - t) + e, A[2] + (B[2] - A[2]) * t];
+                    for (let k = 0; k < n; k++) {
+                        const q = [mid(k / n, -h), mid((k + 1) / n, -h), mid((k + 1) / n, h), mid(k / n, h)];
+                        M.quad(...q, O, O, O, O, DARK); M.quad(q[1], q[0], q[3], q[2], O, O, O, O, DARK);
+                    }
+                    continue;
+                }
+                const f = 0.012 + h * 1.6;                      // a rod: one side looks up, one looks down
+                M.quad(put(a, f, ya), put(b, f, yb), put(b, 0.01, yb + h), put(a, 0.01, ya + h), O, O, O, O, DARK);
+                M.quad(put(a, 0.01, ya - h), put(b, 0.01, yb - h), put(b, f, yb), put(a, f, ya), O, O, O, O, DARK);
             }
-            // another cable of this house that does not go on next door joins the one that does
-            if (J0 && J0.b !== line) rise(0, line.y(0), J0.ends[1]);
-            if (J1 && J1.a !== line) rise(1, line.y(w.l), J1.ends[0]);
+            far += b.d;
         }
-        if (J1?.step) { rise(1, ...J1.ends); stats.steps++; }
-        if (!J1) stats.open++;
-        if (J1 && Math.hypot(J1.o.p[0] - w.q[0], J1.o.p[1] - w.q[1]) > 0.06) {       // to a house set back or forward
-            const o = J1.o, B = [o.p[0] + o.n[0] * 0.06, o.p[1] + o.n[1] * 0.06];
-            strip(D[1], B, J1.ends[1], J1.ends[1]); strip(B, D[1], J1.ends[1], J1.ends[1]);
+        if (row.closed) continue;
+        for (const p of [P[0], P.at(-1)]) {                         // both ends go into a small box on the wall
+            const u = p.w.u, s = p === P[0] ? 0.09 : -0.09;
+            out.get(p.w.chunk)?.box(p.at[0] + u[0] * s + p.w.n[0] * 0.05, p.y - 0.13, p.at[1] + u[1] * s + p.w.n[1] * 0.05, 0.16, 0.22, 0.1, 3, BOX, Math.atan2(-u[1], u[0]));
+            stats.ends++;
         }
     }
     cables.stats = stats;

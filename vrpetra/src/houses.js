@@ -85,6 +85,7 @@ export class Houses {
         this.materials = materials;
         this.group = new THREE.Group();
         this.chunks = new Map();
+        this.holes = new Map();       // the openings of each wall on a street, for the cables
         this.byId = new Map();
         this.plans = new FacadePlans(world);
         for (const b of world.data.buildings) {
@@ -286,6 +287,7 @@ export class Houses {
             (v.tops ||= [])[i] = [roofY(p) + over, roofY(q) + over];
             const cut = W.cutouts.get(`${b.id}/${part}/${i}`);
             const holes = cut ? cut(F, low) : detailed && open(i) && (v.e[i] === 's' ? l > (seenIn(this.plans.wall(b.id, part, i)) ? 1.2 : 1.9) : l > 3.2) ? this.openings(b, v, face.st, floors, i, F, H, g0, i === door, out) : [];
+            if (v.e[i] === 's') this.holes.set(`${b.id}/${part}/${i}`, holes);
             // Party walls too start at the ground: the map leaves slits between some houses.
             // A darker band at the foot of the others: rising damp and dust.
             const band = detailed && v.e[i] !== 'p';
