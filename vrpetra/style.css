@@ -70,7 +70,8 @@ kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; 
 #title { position: fixed; inset: 0; z-index: 30; display: grid; align-items: end; padding: clamp(20px, 5vw, 64px); padding-bottom: calc(clamp(24px, 5vw, 60px) + var(--safe)); color: #fff; background: linear-gradient(to top, rgba(16, 28, 22, 0.86), rgba(16, 28, 22, 0.3) 55%, rgba(16, 28, 22, 0.16)); overflow: hidden; transition-duration: 0.7s; }
 #plan { position: absolute; right: max(-12vmin, calc(50vw - 95vmin)); top: 50%; width: 112vmin; height: 112vmin; translate: 0 -50%; opacity: 0; transition: opacity 0.9s; pointer-events: none; }
 body.loading #plan { opacity: 0.34; }
-#title > .langs { position: absolute; right: clamp(16px, 3vw, 32px); top: clamp(16px, 3vw, 32px); background: rgba(16, 28, 22, 0.42); }
+#title > .langs { position: absolute; right: clamp(16px, 3vw, 32px); top: clamp(16px, 3vw, 32px); background: rgba(16, 28, 22, 0.42); transition: opacity 0.6s; }
+body.loading #title > .langs { opacity: 0; visibility: hidden; }      /* building the village leaves no time to answer a tap */
 #title > .langs button { color: rgba(255, 255, 255, 0.82); }
 #title > .langs button.on { color: var(--ink); }
 #hero { position: relative; max-width: 620px; }
