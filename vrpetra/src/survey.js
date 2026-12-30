@@ -2,7 +2,7 @@
 // guessed, stand where you are, and take photos of the houses that are wrong. The photos stay on the phone, in the
 // storage of the browser, until they are packed into a zip file to send.
 import * as THREE from 'three';
-import { onLanguage, t } from './lang.js';
+import { label, onLanguage, t } from './lang.js';
 import { zip } from './zip.js';
 
 const LAT0 = 39.6143884, LON0 = 3.1121998;      // the monument, as in tools/build_data.py
@@ -76,6 +76,7 @@ export class Survey {
         this.ready = this.store.all().then(list => { this.fixes = list; this.changed(); }).catch(() => {});
 
         $('s-real').onclick = () => this.tint();
+        $('legend-off').onclick = () => this.tint(false);
         $('s-gps').onclick = () => this.locate();
         $('s-fix').onclick = () => this.fix();
         $('s-send').onclick = () => this.open('send');
@@ -124,7 +125,7 @@ export class Survey {
 
     tint(on = !this.tinted) {
         this.tinted = on;
-        $('s-real').classList.toggle('on', on);
+        $('s-real').setAttribute('aria-checked', on);
         $('legend').hidden = !on;
         this.peel('mesh');
         this.mapTint = null;
@@ -257,6 +258,7 @@ export class Survey {
     open(view) {
         const app = this.app;
         if (app.editor.active) app.editor.toggle(false);
+        app.clear();
         document.exitPointerLock?.();
         app.input.releaseSticks();
         this.active = true;
@@ -370,7 +372,9 @@ export class Survey {
     changed() {
         const n = this.fixes.filter(f => !f.sent).length;
         $('s-send').hidden = !this.fixes.length;
-        $('s-send').textContent = n ? t('Send ({n})', { n }) : t('Sent');
+        label($('s-send'), n ? t('Send ({n})', { n }) : t('Sent'));
+        $('more-count').hidden = !n;
+        $('more-count').textContent = n;
         if (this.tinted) this.tint(true);
     }
 

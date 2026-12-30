@@ -45,6 +45,9 @@ import { onLanguage, put, t } from './lang.js';
 import { Tours } from './tours.js';
 import { Festivals } from './festivals.js';
 import { Input } from './input.js';
+import { Interface } from './ui.js';
+import { Journey } from './journey.js';
+import { MapView } from './mapview.js';
 import { BodyMotion } from './motion.js';
 import { PhoneHead, StereoView } from './cardboard.js';
 
@@ -146,10 +149,13 @@ class App {
 
         this.label = this.makeLabel();
         this.map = drawMap(world, 1400);
+        this.journey = new Journey(this);
+        this.ui = new Interface(this);
         this.survey = new Survey(this);
         this.crossing = new Crossing(this, PLACES.findIndex(p => world.site.covers(p.x, p.z)), 0);
         this.shops = new Shops(this, './data/');
         this.routes = new Routes(this, './data/');
+        this.atlas = new MapView(this);
         this.cinema = new Cinema(this, this.rooms.find(g => g.userData.screen).userData.screen, './data/');
         this.tours = new Tours(this, './data/');
         this.festivals = new Festivals(this, './data/');
@@ -186,12 +192,13 @@ class App {
         if (this.isPhone) {
             enter.onclick = () => this.enterPhoneVR();
             xr.onclick = startXR;
+            $('b-vr').hidden = false;
             check.then(ok => { xr.hidden = !ok; });
             if (!isSecureContext) put(status, 'Looking around needs the https address.');
         } else {
             enter.onclick = startXR;
             check.then(ok => {
-                enter.disabled = !ok;
+                enter.disabled = $('b-vr').hidden = !ok;
                 if (!ok) put(status, 'To try it in VR, open this page on your phone or headset.');
             });
         }
@@ -215,14 +222,14 @@ class App {
             const away = p => Math.hypot(p.u - u, p.v - v), pin = this.pins().filter(p => away(p) < 0.035).sort((a, c) => away(a) - away(c))[0];
             if (this.shops.tap(u, v, pin ? away(pin) * b.width : Infinity)) return;
             const { cx, cz, half, site } = this.mapped();
-            if (pin) this.goTo(pin.i);
+            this.toggleMap(false);
+            if (pin) this.visit(pin.i);
             else {
                 const at = [cx + (2 * u - 1) * half, cz + (2 * v - 1) * half], [x, z] = site ? site.spot(...at) : this.world.freeSpot(...at);
-                this.moveTo(x, z, this.yaw);
+                this.journey.go(() => this.moveTo(x, z, this.yaw));
             }
-            this.toggleMap(false);
         };
-        for (const [id, f] of [['b-map', () => this.toggleMap()], ['b-fly', () => this.toggleFly()], ['b-light', () => this.nextLight()], ['b-edit', () => this.editor.toggle()], ['b-help', () => this.showTitle(true)]]) {
+        for (const [id, f] of [['b-map', () => this.toggleMap()], ['b-fly', () => this.toggleFly()], ['b-edit', () => this.editor.toggle()], ['b-help', () => this.help()]]) {
             $(id).onclick = f;
         }
 
@@ -236,14 +243,17 @@ class App {
             return !!tool || this.festivals.pick(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2) || this.tours.pick(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2) || !this.tours.touring && this.crossing.pick(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2);
         };
         canvas.addEventListener('click', e => {
-            if (!this.started || this.inVR) return;
+            if (!this.started || this.inVR || dragged > 6) return;
             const held = document.pointerLockElement === canvas;        // then the cross in the middle points
             if (!point(held ? innerWidth / 2 : e.clientX, held ? innerHeight / 2 : e.clientY) && !this.isTouch) this.lock();
         });
         this.input.onTap = (x, y) => { if (this.started && !this.inVR) point(x, y); };
-        // While editing the pointer is free: drag to look around.
+        // While the pointer is free: drag to look around. What was dragged is not a click.
+        let dragged = 0;
+        canvas.addEventListener('pointerdown', () => { dragged = 0; });
         canvas.addEventListener('pointermove', e => {
-            if ((this.editor.active || this.survey.active) && e.pointerType === 'mouse' && e.buttons & 3) {
+            if (this.started && document.pointerLockElement !== canvas && e.pointerType === 'mouse' && e.buttons & 3) {
+                dragged += Math.abs(e.movementX) + Math.abs(e.movementY);
                 this.input.lookX -= e.movementX * 0.004;
                 this.input.lookY -= e.movementY * 0.004;
             }
@@ -268,6 +278,8 @@ class App {
     key(code) {
         if (this.started && (this.festivals.key(code) || this.tours.key(code))) return;
         if (code === 'Escape') {
+            if (!this.started) { this.ui.how(false); return; }
+            if (this.ui.opened) { this.ui.open(null); return; }
             if (this.bigMap && this.routes.on) this.routes.show(false);
             else if (this.bigMap) this.toggleMap(false);
             else if (this.editor.active) this.editor.toggle(false);
@@ -275,13 +287,13 @@ class App {
             return;
         }
         if (!this.started) { if (code === 'Enter') this.start(); return; }
-        if (/^Digit[1-9]$/.test(code) && PLACES[+code[5] - 1]) this.goTo(+code[5] - 1);
+        if (/^Digit[1-9]$/.test(code) && PLACES[+code[5] - 1]) this.visit(+code[5] - 1);
         else if (code === 'KeyF') this.toggleFly();
         else if (code === 'KeyM') this.toggleMap();
         else if (code === 'KeyT') this.nextLight();
         else if (code === 'KeyE') { if (this.survey.active) this.survey.close(); this.editor.toggle(); }
         else if (code === 'KeyG') this.survey.tint();
-        else if (code === 'KeyH') this.showTitle(true);
+        else if (code === 'KeyH') this.help();
         else if (code === 'KeyR') this.needRecenter = true;
         else if (code === 'KeyP') this.cinema.next();
     }
@@ -289,6 +301,8 @@ class App {
     start() {
         this.started = true;
         this.showTitle(false);
+        this.journey.land();
+        this.ui.hint();
         if (!this.isTouch) this.lock();
     }
 
@@ -335,7 +349,22 @@ class App {
     showTitle(on) {
         $('title').hidden = !on;
         $('hud').hidden = on;
+        this.ui.how(false);
         if (on) { this.started = false; document.exitPointerLock?.(); }
+    }
+
+    help() {
+        this.clear();
+        this.showTitle(true);
+        this.ui.how(true);
+    }
+
+    // Closes what lies over the picture
+    clear() {
+        this.ui.open(null);
+        this.tours.shut();
+        this.festivals.show(false);
+        if (this.bigMap) this.toggleMap(false);
     }
 
     lock() {
@@ -348,20 +377,32 @@ class App {
         this.fly = !this.fly;
         this.flySpeed = 1;
         if (this.fly) this.feet += 0.5;
+        this.flying();
+    }
+
+    flying() {
         $('b-fly').classList.toggle('on', this.fly);
+        $('b-fly').setAttribute('aria-pressed', this.fly);
+        this.where = null;
     }
 
     toggleMap(on = !this.bigMap) {
         this.bigMap = on;
         $('minimap').classList.toggle('big', on);
-        $('m-wide').hidden = $('m-close').hidden = !on;
-        if (on) { this.wide = this.crossing.away; this.crossing.words(); }
+        if (on) {
+            this.wide = this.crossing.away;
+            this.tours.shut();
+            this.festivals.show(false);
+            this.ui.open(null);
+            this.ui.quiet();
+        }
         this.routes.show(false);
+        this.ui.sync();
         if (on) document.exitPointerLock?.();
         this.mapDirty = true;
     }
 
-    nextLight() { this.toast(t(this.sky.set(this.sky.index + 1))); }
+    nextLight() { this.ui.light(this.sky.index + 1); }
 
     toast(text, ms = 1600) {
         $('toast').textContent = text;
@@ -371,6 +412,11 @@ class App {
     }
 
     // ------------------------------------------------------------ places
+    visit(i) {
+        this.ui.sign(null);
+        this.journey.go(() => this.goTo(i));
+    }
+
     goTo(i) {
         this.place = i;
         const p = PLACES[i];
@@ -379,10 +425,11 @@ class App {
     }
 
     moveTo(x, z, yaw) {
+        this.journey.cancel();
         this.pos.set(x, 0, z);
         this.feet = this.world.floor(x, z);
         this.fly = false;
-        $('b-fly').classList.remove('on');
+        this.flying();
         this.vel.set(0, 0, 0);
         this.yaw = yaw;
         this.pitch = 0.08;
@@ -396,7 +443,7 @@ class App {
         const p = { x: m[0], z: -m[1] };
         this.world.keep(p);
         this.moveTo(p.x, p.z, -m[2] * Math.PI / 180);
-        if (m[3] > 0.5) { this.fly = true; this.feet += m[3]; $('b-fly').classList.add('on'); }
+        if (m[3] > 0.5) { this.fly = true; this.feet += m[3]; this.flying(); }
         if (Number.isFinite(m[4])) this.pitch = m[4] * Math.PI / 180;
         return true;
     }
@@ -529,9 +576,11 @@ class App {
         this.input.holdWalks = vr || !this.isTouch;
         const inp = this.input.poll(dt, xr ? this.renderer.xr.getSession() : null, vr);
         if (this.started && !vr) this.survey.update(dt, inp);
-        if (this.started) this.step(inp, dt, vr);
+        this.journey.update(dt);
+        if (this.started && !this.journey.busy) this.step(inp, dt, vr);
         this.placeCamera(dt, vr, phone);
         this.updateHud(dt, vr);
+        this.ui.update(dt, vr);
         this.tours.update(dt, vr);
         this.festivals.update(dt, vr);
         this.cinema.update(dt, vr);
@@ -544,6 +593,7 @@ class App {
         this.showRooms(this.pos.x, this.pos.z, 5);
         this.sky.follow(this.rig.position.lengthSq() ? this.rig.position : this.camera.position);
 
+        if (this.bigMap && this.isPhone && !vr) return;           // the map covers all of it
         if (this.holding) return;
         if (phone) this.stereo.render(this.scene, this.camera);
         else this.renderer.render(this.scene, this.camera);
@@ -630,6 +680,7 @@ class App {
         } else {
             this.rig.position.set(0, 0, 0);
             this.rig.rotation.set(0, 0, 0);
+            if (this.journey.circle(dt, this.camera)) return;
             this.camera.position.set(this.pos.x, y, this.pos.z);
             this.camera.quaternion.copy(_q.setFromEuler(_e.set(this.pitch, this.yaw, 0, 'YXZ')));
         }
@@ -646,13 +697,15 @@ class App {
         this.saveTime = (this.saveTime || 0) + this.hudTime;
         this.hudTime = 0;
         const name = this.rooms.find(g => g.userData.inside(this.pos.x, this.pos.z))?.userData.name || this.world.streetAt(this.pos.x, this.pos.z);
-        if (name && name !== this.street) {
+        if (name && name !== this.street && !this.journey.busy) {
             this.street = name;
             $('street').textContent = t(name);
             if (this.started && !this.tours.touring) this.showLabel(t(name));
         }
         if (vr) return;
-        if (this.saveTime > 0.6 && this.started) { this.saveTime = 0; this.saveHash(); }
+        const where = this.fly ? t('Flying, {n} m up', { n: Math.max(0, Math.round(this.feet - this.world.height(this.pos.x, this.pos.z))) }) : this.crossing.away ? 'Bonany, Petra' : 'Petra, Mallorca';
+        if (where !== this.where) $('where').textContent = this.where = where;
+        if (this.saveTime > 0.6 && this.started && !this.journey.busy) { this.saveTime = 0; this.saveHash(); }
         this.drawMinimap();
     }
 
@@ -672,6 +725,9 @@ class App {
             .map(p => (p.u > 0.82 && p.v < 0.18 ? { ...p, v: 0.22 } : p));         // clear of the cross that closes the map
     }
 
+    // Radius of the numbers on the map, for a map this wide on the screen
+    pinSize(wide) { return Math.max(wide / 62, 8.5); }
+
     drawMinimap() {
         const c = $('minimap'), g = c.getContext('2d'), M = this.map, P = this.world.plan, far = this.bigMap && this.routes.on && this.routes, wide = far || this.bigMap && this.wide && this.crossing, on = wide ? wide.area : this.mapped();
         const size = Math.round(c.clientWidth * Math.min(devicePixelRatio, 2));
@@ -680,7 +736,7 @@ class App {
         const k = M.width / (2 * P.half);
         const view = this.bigMap ? 2 * on.half : on.site ? 120 : 190;            // metres across
         const cx = this.bigMap ? on.cx : this.pos.x, cz = this.bigMap ? on.cz : this.pos.z;
-        g.fillStyle = '#c9cfa0';
+        g.fillStyle = '#dde4d1';
         g.fillRect(0, 0, size, size);
         const S = size / view;
         if (on.site) on.site.plan(g, x => (x - cx) * S + size / 2, z => (z - cz) * S + size / 2, S);
@@ -692,14 +748,15 @@ class App {
         if (this.shops.on) this.shops.draw(g, size, c.clientWidth);
         else if (!this.bigMap && !on.site) this.shops.dots(g, x => (x - cx) * S + size / 2, z => (z - cz) * S + size / 2, size);
         if (this.bigMap && !wide) {
-            g.font = `700 ${size / 48}px system-ui, sans-serif`;
+            const r = this.pinSize(c.clientWidth) * size / c.clientWidth;
+            g.font = `650 ${r * 1.2}px 'Instrument Sans', sans-serif`;
             g.textAlign = 'center';
             g.textBaseline = 'middle';
             this.pins().forEach(({ i, u, v }) => {
                 const x = u * size, y = v * size;
                 g.beginPath();
-                g.arc(x, y, size / 62, 0, 7);
-                g.fillStyle = '#2c6b48';
+                g.arc(x, y, r, 0, 7);
+                g.fillStyle = '#1b2b24';
                 g.fill();
                 g.fillStyle = '#fff';
                 g.fillText(i + 1, x, y);
@@ -716,7 +773,13 @@ class App {
         g.save();
         g.translate(X, Y);
         g.rotate(-this.yaw);
-        const s = size * (this.bigMap ? 0.016 : 0.055);
+        const s = this.bigMap ? Math.max(size * 0.016, 9 * size / c.clientWidth) : size * 0.06;
+        if (!wide) {                                       // what one sees from here
+            const far = s * 5, look = g.createRadialGradient(0, 0, 0, 0, 0, far);
+            look.addColorStop(0, 'rgba(214,51,28,0.42)'); look.addColorStop(1, 'rgba(214,51,28,0)');
+            g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, far, -Math.PI / 2 - 0.55, -Math.PI / 2 + 0.55); g.closePath();
+            g.fillStyle = look; g.fill();
+        }
         g.beginPath();
         g.moveTo(0, -s); g.lineTo(s * 0.7, s * 0.8); g.lineTo(0, s * 0.45); g.lineTo(-s * 0.7, s * 0.8);
         g.closePath();
@@ -735,6 +798,7 @@ World.load().then(async world => {
     await new Promise(r => setTimeout(r, 30));
     window.petra = new App(world);
     $('loading').hidden = true;
+    document.body.classList.remove('loading');
     $('buttons').hidden = false;
 }).catch(e => {
     console.error(e);

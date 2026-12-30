@@ -388,19 +388,19 @@ export function drawMap(world, size, { cx, cz, half } = world.plan) {
     const k = size / (2 * half);
     const X = x => (x - cx + half) * k, Y = z => (z - cz + half) * k;
     const path = p => { g.beginPath(); p.forEach(([x, z], i) => (i ? g.lineTo(X(x), Y(z)) : g.moveTo(X(x), Y(z)))); };
-    g.fillStyle = '#c9cfa0';
+    g.fillStyle = '#dde4d1';
     g.fillRect(0, 0, size, size);
     g.lineCap = g.lineJoin = 'round';
-    g.strokeStyle = '#fffaf0';
+    g.strokeStyle = '#ffffff';
     for (const s of world.streets) {
         path(s.pts);
         g.lineWidth = (/track|path|foot/.test(s.kind) ? 3 : 8) * k;
         g.stroke();
     }
-    g.fillStyle = '#f3e3bd';
+    g.fillStyle = '#f2e8d3';
     for (const p of [...world.data.plazas, world.data.churchyard]) { path(toPoints(p)); g.fill(); }
     for (const b of world.data.buildings) {
-        g.fillStyle = b.k ? '#a5502f' : b.c ? '#cf9a66' : '#c3a688';
+        g.fillStyle = b.k ? '#a5502f' : b.c ? '#d9b893' : '#cfc3b2';
         for (const v of b.v) if (Math.abs(v.pts[0][0] - cx) < half + 60 && Math.abs(v.pts[0][1] - cz) < half + 60) { path(v.pts); g.fill(); }
     }
     return c;

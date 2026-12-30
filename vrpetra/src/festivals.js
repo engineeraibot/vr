@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { About } from './about.js';
 import { Life } from './life.js';
 import { Dimoni } from './dimoni.js';
+import { label } from './lang.js';
 
 const $ = id => document.getElementById(id);
 const BESIDE = 5.5, _p = new THREE.Vector3();
@@ -89,7 +90,7 @@ export class Festivals {
         const far = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' });
         const list = data.festivals.map(f => ({ f, t: nextOf(f.when, now), weekly: f.when.weekly !== undefined })).sort((a, b) => a.weekly - b.weekly || a.t - b.t);
         $('festivals').lang = lang;
-        $('b-fest').querySelector('span').textContent = this.word('title');
+        label($('b-fest'), this.word('title'));
         $('f-title').textContent = this.word('head');
         const tab = (k, name) => { $('f-tabs').querySelector(`[data-tab=${k}]`).textContent = name; };
         this.about.words(lang);
@@ -170,6 +171,7 @@ export class Festivals {
         }
         this.open = on;
         $('festivals').hidden = !on;
+        app.ui.sync();
         if (on) $('festivals').scrollTop = 0;
     }
 
@@ -178,7 +180,7 @@ export class Festivals {
         const { app } = this;
         this.show(false);
         app.tours.end(false);
-        if (f.at) { const [x, z] = f.at, [a, b] = f.look; app.moveTo(...app.world.freeSpot(x, z), Math.atan2(x - a, z - b)); } else app.goTo(f.place);
+        app.journey.go(() => { if (f.at) { const [x, z] = f.at, [a, b] = f.look; app.moveTo(...app.world.freeSpot(x, z), Math.atan2(x - a, z - b)); } else app.goTo(f.place); });
         app.toast(f.name[this.lang], 2600);
         app.lock();
     }

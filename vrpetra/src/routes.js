@@ -7,6 +7,8 @@ const $ = id => document.getElementById(id);
 const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const WALK = svg('M13 4.5v.1M9 21l2.5-6L10 12l1-4 3 2 3 1M11 8l-3 2-1 3M11.5 15l3 2 1 4'), BIKE = svg('M6 13a3.5 3.5 0 1 0 .1 0M18 13a3.5 3.5 0 1 0 .1 0M6 16.5l4-7h5l3 7M10 9.5l3 7M15 9.5l-1-3h2.5M8.5 7h3');
 
+const number = v => new Intl.NumberFormat(language(), { maximumFractionDigits: 1 }).format(v);
+
 export class Routes {
     constructor(app, base) {
         Object.assign(this, { app, base, list: [], on: false, chosen: null });
@@ -15,14 +17,14 @@ export class Routes {
             this.photo = photo;
             this.words();
             onLanguage(() => this.words());
-            app.shops.words();
+            app.atlas?.sync();
         }).catch(e => console.warn('no routes', e));
-        $('m-routes').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.id) this.choose(this.list.find(r => r.id === b.dataset.id)); else this.show(false); };
+        $('m-routes').onclick = e => { const b = e.target.closest('button'); if (b) this.choose(this.list.find(r => r.id === b.dataset.id)); };
         $('r-gpx').onclick = () => this.save();
     }
 
     words() {
-        $('m-routes').innerHTML = `<button data-id="">← ${t('Village')}</button>` + this.list.map(r => `<button data-id="${r.id}" style="--c:${r.color}"><i>${r.kind === 'bike' ? BIKE : WALK}</i>${r.name[language()]}</button>`).join('');
+        $('m-routes').innerHTML = this.list.map(r => `<button data-id="${r.id}" style="--c:${r.color}"><i>${r.kind === 'bike' ? BIKE : WALK}</i><span>${r.name[language()]}<small>${number(r.km)} km</small></span></button>`).join('');
         this.sync();
     }
 
@@ -44,7 +46,6 @@ export class Routes {
         $('r-card').hidden = !r;
         for (const b of $('m-routes').children) { const mine = !!r && b.dataset.id === r.id; b.classList.toggle('on', mine); b.setAttribute('aria-pressed', mine); }
         if (!r) return;
-        const number = v => new Intl.NumberFormat(language(), { maximumFractionDigits: 1 }).format(v);
         const long = h => { const m = Math.round(h * 60), a = Math.floor(m / 60), b = m % 60; return [a && `${a} h`, b && `${b} min`].filter(Boolean).join(' '); };
         const [foot, bike] = r.time;
         $('r-name').textContent = r.name[language()];
@@ -77,7 +78,7 @@ export class Routes {
         }
         g.globalAlpha = 1;
         const f = Math.max(size / 30, 13);
-        g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `600 ${f}px Georgia, serif`; g.lineWidth = f / 4; g.strokeStyle = 'rgba(40,25,10,0.75)'; g.fillStyle = '#fffaf0';
+        g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `600 ${f}px 'Instrument Sans', sans-serif`; g.lineWidth = f / 4; g.strokeStyle = 'rgba(40,25,10,0.75)'; g.fillStyle = '#fffaf0';
         for (const [name, x, z] of [['Petra', 60, 330], ['Bonany', -2130, 2480], ['Ariany', 30, -4330], ['Maria', -3180, -5930], ['Sa Valleta', 3560, 560]]) {
             const [a, b] = at([x, z]);
             if (a < f || b < f || a > size - f || b > size - f) continue;

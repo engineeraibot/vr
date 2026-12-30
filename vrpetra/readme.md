@@ -15,7 +15,7 @@ show walls from the side. About 84% of the length of the street fronts follows s
 shows another side, or it does not fit the house. That neighbour has a similar wall height, width and age. The church,
 the convent and the monument were modelled one by one.
 
-The hermitage of Bonany stands at its real place and height on its hill, almost 3 km south-west. The button **Go to Bonany** goes there and
+The hermitage of Bonany stands at its real place and height on its hill, almost 3 km south-west. The button **Go to Bonany**, under the name of the street, goes there and
 back, and so do the signposts (in VR, look at the green line beside one), the map of both places and the fourth tour; the road in between is not modelled.
 
 ## Run
@@ -48,10 +48,15 @@ ngrok http 8000          (only needed for the phone or headset)
 
 The address bar keeps your position, so reloading after a change brings you back to the same spot.
 
+On the screen the picture comes first and the controls stay at its edges: where you are at the top left, the map and how you look at
+it (**Where I am**, **Light**, **Fly**) at the top right, and what there is to discover (**Map**, **Guided tours**, **Traditions**,
+**More**) at the bottom. On a computer a click on the picture lets the mouse steer the view, and the buttons then show their
+keys; Esc brings the mouse back. Without that, drag to look around.
+
 Phone on screen: the left joystick walks and the right one turns the view. Slide your thumb past the edge of the left
 one to run. Dragging on the picture also turns the view.
 
-Buttons to correct the village while you walk through the real one with the phone:
+To correct the village while you walk through the real one with the phone. All but **Where I am**, the arrow beside the small map, are under **More**:
 
 - **Real or guessed** colours the fronts, also on the map: green follows a photo, orange is guessed, blue is one you reported
 - **Where I am** moves you to the position of the phone and follows it until you use the left joystick. A phone is easily
@@ -67,6 +72,12 @@ button twice quickly to jump to the next place. If the two images don't line up,
 VR controllers: left stick moves, right stick turns, A or X jumps to the next place.
 
 ## Working on it
+
+**Change the interface.** `index.html` has the parts of the page and the icons, `style.css` how they look, with the colours and
+sizes as variables at the top. `src/ui.js` runs the dock, what opens from it and the time of day, `src/mapview.js` the large map,
+and `src/journey.js` moves the camera from one place to another. Texts are in `src/words.js`. The font is Instrument Sans (`data/font`,
+SIL Open Font License) and the icons come from Lucide (ISC). `tools/plan.py` draws `data/plan.svg`, the plan on the first screen.
+Phones get plain surfaces and a short fade instead of the flight over the roofs, to save memory and battery.
 
 **Correct a house.** Press E, click the house, and set its floors, wall, shutters, door and roof. Changes stay in
 your browser. **Download changes** saves `overrides.json`; put it in `vrpetra/data/` to make them part of the project.

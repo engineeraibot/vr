@@ -15,6 +15,9 @@ export function t(text, values) {
     return values ? said.replace(/\{(\w+)\}/g, (_, k) => values[k]) : said;
 }
 
+// The words of a button that may also carry a sign
+export function label(el, text) { (el.querySelector('.label') || el).textContent = text; }
+
 // Plain text that follows the language
 export function put(el, text, values) {
     texts.set(el, { text, values });
@@ -32,7 +35,7 @@ function write() {
         if (!names.has(el)) names.set(el, Object.fromEntries(el.dataset.ta.split(' ').map(a => [a, el.getAttribute(a)])));
         for (const [a, text] of Object.entries(names.get(el))) el.setAttribute(a, t(text));
     }
-    for (const b of document.querySelectorAll('#langs button')) { b.classList.toggle('on', b.dataset.lang === lang); b.setAttribute('aria-pressed', b.dataset.lang === lang); }
+    for (const b of document.querySelectorAll('.langs button')) { b.classList.toggle('on', b.dataset.lang === lang); b.setAttribute('aria-pressed', b.dataset.lang === lang); }
 }
 
 export function setLanguage(l) {
@@ -46,7 +49,8 @@ export function setLanguage(l) {
 let kept = null;
 try { kept = localStorage.getItem(STORE); } catch { /* private mode */ }
 lang = [kept, ...(navigator.languages || [navigator.language])].map(l => (l || '').slice(0, 2)).find(l => LANGUAGES[l]) || 'en';
-const box = document.getElementById('langs');
-box.innerHTML = Object.entries(LANGUAGES).map(([k, v]) => `<button data-lang="${k}" lang="${k}">${v}</button>`).join('');
-box.onclick = e => { const b = e.target.closest('button'); if (b) setLanguage(b.dataset.lang); };
+for (const box of document.querySelectorAll('.langs')) {
+    box.innerHTML = Object.entries(LANGUAGES).map(([k, v]) => `<button data-lang="${k}" lang="${k}">${v}</button>`).join('');
+    box.onclick = e => { const b = e.target.closest('button'); if (b) setLanguage(b.dataset.lang); };
+}
 write();
