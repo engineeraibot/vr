@@ -6,7 +6,7 @@ import { signAtlas } from './textures.js';
 import { GARDENS } from './finish.js';
 import { COURT_TREES, onCourt } from './sports.js';
 import { YARD_PINES, YARD_TREES, YARD_PALMS, POLE, inYard } from './kids.js';
-import { PLANES, STATION_LAMPS, nearStation } from './station_square.js';
+import { PLANES, STATION_LAMPS, nearStation, toVerge } from './station_square.js';
 
 const STONE = rgb('#e6d2ab'), PALE = rgb('#efe0bf'), WOOD = rgb('#6b4a2e'), IRON = [0.03, 0.045, 0.04], GREEN = rgb('#2f5247'), CAST = rgb('#26352f');
 
@@ -42,9 +42,13 @@ export function buildProps(world, materials, tex) {
     for (const [x, z] of PLANES) world.addCircle(x, z, 0.6);
     group.add(palmTrees(world, palms, materials), crowns(world, broad, '#6f9440', materials), crowns(world, olives, '#93a083', materials), crowns(world, byChurch, '#6f9440', materials), crowns(world, COURT_TREES, '#647f48', materials), pines(world, pine, materials), planeTrees(world, PLANES, materials));
     // the rest in blocks of 160 m, so that only the blocks in view are drawn
-    const blocks = new Map();
+    const blocks = new Map(), inRow = [];
     for (const t of trees) {
-        if (inSquare(t) || clear(t) || plane(t) || onCourt(...t) || inYard(...t) || !offStreet(world, t)) continue;
+        if (inSquare(t) || clear(t) || plane(t) || onCourt(...t) || inYard(...t)) continue;
+        if (toVerge(world, t)) {
+            if (inRow.some(o => Math.hypot(o[0] - t[0], o[1] - t[1]) < 2.5)) continue;       // one crown, seen twice
+            inRow.push(t);
+        } else if (!offStreet(world, t)) continue;
         offRails(t);
         if (t[2] > 1.5) world.addCircle(t[0], t[1], 0.3);
         const key = Math.floor(t[0] / 160) + ',' + Math.floor(t[1] / 160);

@@ -149,10 +149,11 @@ function railbed(world, B, R, E, S, pink, grey, steel) {
     S.box(x, zero - 0.25, z, 0.5, 3.15, 0.42, 4, rgb('#d8c6a6'), TURN); world.addCircle(x, z, 0.3);
 }
 
-// The promenade towards the west: worn asphalt between verges of grass, up to every street that crosses it
-function walk(world, group, E, tex, shade) {
-    const way = world.streets.find(s => s.name === 'Passeig del tren' && s.pts.length > 9), A = new Mesher(), col = evenly('asphalt').multiply(new THREE.Color(0.33, 0.295, 0.265)).toArray();
-    if (!way) return;
+// The line of the promenade in short steps, from the west to Bar Stop: a point i steps along and d to its south side, and the
+// steps that lie between two crossing streets
+function promenade(world) {
+    const way = world.streets.find(s => s.name === 'Passeig del tren' && s.pts.length > 9);
+    if (!way) return null;
     const cars = world.streets.filter(s => s.kind !== 'pedestrian' && s.kind !== 'footway' && s.kind !== 'path');
     const far = (x, z) => cars.every(({ pts }) => pts.slice(1).every((q, i) => {
         const p = pts[i], dx = q[0] - p[0], dz = q[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz || 1)));
@@ -166,11 +167,34 @@ function walk(world, group, E, tex, shade) {
     const last = line.findIndex(p => p[0] > 314.5);
     const side = line.map((p, i) => { const a = line[Math.max(0, i - 2)], b = line[Math.min(line.length - 1, i + 2)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; });
     const at = (i, d) => [line[i][0] + side[i][0] * d, line[i][1] + side[i][1] * d];
-    for (let i = 0; i < last; i++) {
-        if (!far(...line[i]) || !far(...line[i + 1])) continue;
+    const steps = [];
+    for (let i = 0; i < last; i++) if (far(...line[i]) && far(...line[i + 1])) steps.push(i);
+    return { line, at, steps, edge: i => line[i][0] > 242 && line[i][0] < 297 ? 4.6 : 3.7 };       // how far the grass reaches
+}
+
+// Trees on the promenade and the pavement beside it stand in its grass. Moves the tree [x, z] there; false if it stands elsewhere.
+let grass;
+export function toVerge(world, t) {
+    grass ??= (p => p ? p.steps.filter(i => p.line[i][0] < 306).flatMap(i => [-1, 1].map(s => { const d = s * (2.3 + p.edge(i)) / 2; return [p.at(i, d), p.at(i + 1, d)]; })) : [])(promenade(world));
+    if (world.ground(t[0], t[1]).street < -0.4) return false;
+    let best = 6.5, spot = null;
+    for (const [a, b] of grass) {
+        const dx = b[0] - a[0], dz = b[1] - a[1], f = Math.max(0, Math.min(1, ((t[0] - a[0]) * dx + (t[1] - a[1]) * dz) / (dx * dx + dz * dz))), x = a[0] + dx * f, z = a[1] + dz * f, l = Math.hypot(x - t[0], z - t[1]);
+        if (l < best) { best = l; spot = [x, z]; }
+    }
+    if (spot) [t[0], t[1]] = spot;
+    return !!spot;
+}
+
+// The promenade towards the west: worn asphalt between verges of grass, up to every street that crosses it
+function walk(world, group, E, tex, shade) {
+    const way = promenade(world), A = new Mesher(), col = evenly('asphalt').multiply(new THREE.Color(0.33, 0.295, 0.265)).toArray();
+    if (!way) return;
+    const { line, at, steps, edge } = way;
+    for (const i of steps) {
         const strip = (M, d, e, c, size, lift) => lay(world, M, [at(i, d), at(i + 1, d), at(i + 1, e), at(i, e)], c, size, 0, lift);
         strip(A, -2.3, 2.3, col, 4.5, 0.035);
-        if (line[i][0] < 306) for (const s of [-1, 1]) strip(E, s * 2.3, s * (line[i][0] > 242 && line[i][0] < 297 ? 4.6 : 3.7), rgb('#7f9468'), 3.7, 0.02);
+        if (line[i][0] < 306) for (const s of [-1, 1]) strip(E, s * 2.3, s * edge(i), rgb('#7f9468'), 3.7, 0.02);
     }
     if (!A.empty) group.add(A.mesh(shade(new THREE.MeshLambertMaterial({ map: tex.asphalt, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), false));
 }
