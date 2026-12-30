@@ -1,5 +1,5 @@
 // The playground behind the municipal offices (Ses Escoles Velles), after photographs of 2024 and 2025 that were only looked at. The laser survey
-// of 2024 gives the place of the towers, the swings, the see-saw, the duck, the little tower and the bars; the
+// of 2024 gives the place of the towers, the swings, the see-saw, the little tower and the bars; the
 // aerial photo the edge of the green, which is artificial, with blue soft ground around everything to play on.
 import * as THREE from 'three';
 import { Mesher, rgb } from './build.js';
@@ -177,16 +177,6 @@ export function buildKids(world, materials, tex, shade) {
         box(x, n, h + 0.4, 0.95, 0.07, 0.34, teal, a); box(x, n, h + 0.5, 2.9, 0.05, 0.2, rgb('#7d7467'), a);
         for (const d of [-1.05, 1.05]) { box(...p(d), h + 0.42, 0.34, 0.34, 0.05, leaf, a); box(...p(d * 0.9), h + 0.7, 0.2, 0.26, 0.05, leaf, a); box(...p(d * 0.9), h + 0.76, 0.05, 0.05, 0.36, leaf, a); box(...p(d), h + 0.52, 0.12, 0.12, 0.07, rgb('#e9ece8'), a); }
         line(...p(-1.45), ...p(1.45));
-    }
-    const spring = (x, n, h) => { for (let k = 0; k < 7; k++) M.prism(x, h + 0.03 + k * 0.055, -n, 0.1, 0.1, 0.025, 10, 1, k % 2 ? steel : dark); world.addCircle(x, -n, 0.4); };
-    {   // a white duck on a spring
-        const [x, n, h] = [62.1, 271.5, g(62.1, 271.5)], white = rgb('#e9e8e2'), a = 0.5, p = d => [x + Math.cos(a) * d, n + Math.sin(a) * d];
-        spring(x, n, h); for (const e of [-0.13, 0.13]) { const o = [Math.sin(a) * e, -Math.cos(a) * e]; const q = d => { const [u, v] = p(d); return [u + o[0], v + o[1]]; }; box(...q(0), h + 0.38, 0.72, 0.26, 0.03, white, a); box(...q(0.03), h + 0.64, 0.5, 0.1, 0.03, white, a); box(...q(-0.34), h + 0.55, 0.16, 0.2, 0.03, white, a); box(...q(0.28), h + 0.64, 0.2, 0.32, 0.03, white, a); box(...q(0.42), h + 0.78, 0.12, 0.07, 0.03, rgb('#e2b52c'), a); }
-        box(x, n, h + 0.5, 0.3, 0.05, 0.3, dark, a); box(...p(0.2), h + 0.78, 0.03, 0.03, 0.5, dark, a);
-    }
-    {   // one in black and white with a red ball
-        const [x, n, h] = [63.8, 268.9, g(63.8, 268.9)];
-        spring(x, n, h); box(x, n, h + 0.42, 0.75, 0.05, 0.24, rgb('#e9e8e2'), -0.4); box(x, n, h + 0.47, 0.4, 0.2, 0.05, dark, -0.4); beam([x + 0.15, n, h + 0.45], [x + 0.38, n - 0.1, h + 1], 0.03, dark); M.prism(x + 0.38, h + 0.98, -(n - 0.1), 0.07, 0.07, 0.12, 10, 1, rgb('#c5283a'));
     }
     {   // a tower for the little ones: a bridge between grey boards and a gable of dark boards
         const [a, b, c, d] = [65.7, 66.55, 270.4, 271.25], h = g(66, 270.8), box4 = (x, n, t) => box(x, n, h - 0.1, 0.09, t + 0.1, 0.09, wood);
