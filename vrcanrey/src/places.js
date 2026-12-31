@@ -1,5 +1,5 @@
 // Places to jump to, and the names of the rooms
-import { DINING, F1, G, HALL, KITCHEN, LOBBY, LOGGIA, PANTRY, PATIO, POOL, PORTAL, RIM, SALON, STAIRS, YARD, YOGA, at, back } from './frame.js';
+import { DINING, F1, G, GALLERY, HALL, KITCHEN, LOBBY, LOGGIA, PANTRY, PATIO, POOL, PORTAL, RIM, SALON, STAIRS, YARD, YOGA, at, back } from './frame.js';
 
 const spot = (name, x, z, lx, lz, y, more) => { const [X, Z] = at(x, z); return { name, x: X, z: Z, look: at(lx, lz), y, ...more }; };
 export const PLACES = [
@@ -18,6 +18,7 @@ const box = ([x0, x1, z0, z1], e = 0.3) => (x, z) => x > x0 - e && x < x1 + e &&
 // [name, lowest and highest height of the feet, where]
 const ZONES = [
     ['First floor', F1 - 0.3, F1 + 1, box([7, 16.6, -10.1, -5.3])],
+    ['Gallery', F1 - 0.3, F1 + 1, box(GALLERY, 0.4)],
     ['Entrance hall', G - 0.3, G + 2, box(HALL, 0.28)],
     ['Lobby', G - 0.3, G + 2, box(LOBBY, 0.28)],
     ['Stairs', G - 0.3, F1 + 1, box(STAIRS)],

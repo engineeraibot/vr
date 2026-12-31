@@ -1,7 +1,9 @@
-// The controls round the picture, after ../vrpetra/src/ui.js: the dock, what opens from it, the time of day and short hints.
+// The controls round the picture, after ../vrpetra/src/ui.js: the dock, what opens from it, the time of day, short hints and
+// the sheet with the rooms.
 import * as THREE from 'three';
 import { HOURS } from '../../vrpetra/src/ground.js';
 import { onLanguage, t } from '../../vrpetra/src/lang.js';
+import { ROOMS } from './rooms.js';
 
 const $ = id => document.getElementById(id), HINT = 'canrey-hint', PANELS = [['b-more', 'more'], ['b-light', 'hours']];
 
@@ -18,13 +20,20 @@ export class Interface {
         $('hour-list').onclick = e => { const i = e.target.closest('button')?.dataset.i; if (i !== undefined) this.light(+i); };
         $('b-how').onclick = () => this.how($('how').hidden);
         $('how-close').onclick = () => this.how(false);
+        // the choice of the room
+        $('b-room').onclick = () => this.room($('room').hidden);
+        $('find').onclick = () => { app.start(false); this.room(true); };
+        $('room-close').onclick = () => this.room(false);
+        $('room-list').onclick = e => { const id = e.target.closest('button')?.dataset.room; if (id) this.find(id); };
+        $('room').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); this.room(false); $('b-room').focus(); } });
         this.words();
         onLanguage(() => this.words());
-        if (app.isTouch) this.pull($('more'), () => this.open(null));
+        if (app.isTouch) for (const [id, close] of [['more', () => this.open(null)], ['room', () => this.room(false)]]) this.pull($(id), close);
     }
 
     words() {
         $('hour-list').innerHTML = HOURS.map((h, i) => `<button data-i="${i}">${t(h.name)}</button>`).join('');
+        $('room-list').innerHTML = Object.entries(ROOMS).map(([id, r]) => `<button data-room="${id}"><svg class="i" aria-hidden="true"><use href="#i-bed"/></svg><span><b>${t(r.name)}</b><small>${r.size} m² · ${t(r.where)}</small></span></button>`).join('');
         this.hours();
     }
 
@@ -36,7 +45,7 @@ export class Interface {
             $(button).setAttribute('aria-expanded', panel === id);
         }
         clearTimeout(this.timer);
-        if (id) $('toast').classList.remove('on');
+        if (id) { $('toast').classList.remove('on'); this.room(false); }
         if (id === 'hours') this.hours();
     }
 
@@ -44,6 +53,19 @@ export class Interface {
 
     // The help on the first page
     how(on) { $('how').hidden = !on; $('b-how').setAttribute('aria-expanded', on); }
+
+    // The sheet with the rooms. A room starts the film of the way to its door
+    room(on) {
+        if (on === !$('room').hidden) return;
+        if (on) { this.app.plan.show(false); this.app.guide.stop(); this.open(null); $('toast').classList.remove('on'); document.exitPointerLock?.(); }
+        $('room').hidden = !on;
+        $('b-room').classList.toggle('on', on);
+        $('b-room').setAttribute('aria-expanded', on);
+        document.body.classList.toggle('reading', on);
+        if (on && !this.app.isTouch) setTimeout(() => $('room-list').querySelector('button').focus(), 60);
+    }
+
+    find(id) { if (!ROOMS[id]) return; this.room(false); this.app.guide.start(id); }
 
     // Pulling a sheet down by its upper part closes it
     pull(sheet, close) {
@@ -98,7 +120,7 @@ export class Interface {
             [sun.intensity, hemi.intensity] = from.powers.map((p, i) => THREE.MathUtils.lerp(p, to.powers[i], k));
             if (k === 1) this.fade = null;
         }
-        const walks = app.started && Math.hypot(app.vel.x, app.vel.z) > 0.8;
+        const walks = app.started && !app.guide.on && Math.hypot(app.vel.x, app.vel.z) > 0.8;
         this.moved = walks ? this.moved + dt : 0;
         const away = this.moved > 1.2;
         if (away !== this.away) { this.away = away; document.body.classList.toggle('walking', away); }
