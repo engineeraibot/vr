@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Hotel Bytra, Petra - VR</title>
+<link rel="icon" href="data:,">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#2b221d">
+    <link rel="stylesheet" href="style.css?v=67442e11">
+<!-- stamp -->
+<script type="application/json" id="marks">{"data/aerial.jpg": "82049e9e", "data/bytra.json": "f347123f", "data/facades.json": "0e64223e", "data/fronts.json": "97d170e1", "data/ground.webp": "93d66534", "data/kerb.webp": "7c25c024", "data/overrides.json": "bf21a9e8"}</script>
+<link rel="preload" href="data/aerial.jpg?v=82049e9e" as="image">
+<link rel="preload" href="data/bytra.json?v=f347123f" as="fetch" crossorigin>
+<link rel="preload" href="data/facades.json?v=0e64223e" as="fetch" crossorigin>
+<link rel="preload" href="data/fronts.json?v=97d170e1" as="fetch" crossorigin>
+<link rel="preload" href="data/ground.webp?v=93d66534" as="image">
+<link rel="preload" href="data/kerb.webp?v=7c25c024" as="image">
+<link rel="preload" href="data/overrides.json?v=bf21a9e8" as="fetch" crossorigin>
+<!-- /stamp -->
+<script type="importmap">
+  { "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160/build/three.module.js",
+    "../vrpetra/src/build.js": "../vrpetra/src/build.js?v=0cb6e6d9",
+    "../vrpetra/src/cables.js": "../vrpetra/src/cables.js?v=affb8f7c",
+    "../vrpetra/src/cardboard.js": "../vrpetra/src/cardboard.js?v=ed5f478b",
+    "../vrpetra/src/church.js": "../vrpetra/src/church.js?v=89d5b02c",
+    "../vrpetra/src/church_inside.js": "../vrpetra/src/church_inside.js?v=def662ac",
+    "../vrpetra/src/enclosures.js": "../vrpetra/src/enclosures.js?v=be4c4ba3",
+    "../vrpetra/src/files.js": "../vrpetra/src/files.js?v=33740698",
+    "../vrpetra/src/finish.js": "../vrpetra/src/finish.js?v=0395b27f",
+    "../vrpetra/src/ground.js": "../vrpetra/src/ground.js?v=d7f3fb29",
+    "../vrpetra/src/houses.js": "../vrpetra/src/houses.js?v=0db0fef2",
+    "../vrpetra/src/input.js": "../vrpetra/src/input.js?v=bc982536",
+    "../vrpetra/src/inside.js": "../vrpetra/src/inside.js?v=06f41c62",
+    "../vrpetra/src/kids.js": "../vrpetra/src/kids.js?v=37f3f16b",
+    "../vrpetra/src/lang.js": "../vrpetra/src/lang.js?v=495d0a74",
+    "../vrpetra/src/light.js": "../vrpetra/src/light.js?v=c1a221a3",
+    "../vrpetra/src/mills.js": "../vrpetra/src/mills.js?v=a7cc934b",
+    "../vrpetra/src/motion.js": "../vrpetra/src/motion.js?v=0dea1485",
+    "../vrpetra/src/openings.js": "../vrpetra/src/openings.js?v=1bfa0d2a",
+    "../vrpetra/src/plans.js": "../vrpetra/src/plans.js?v=133072ba",
+    "../vrpetra/src/props.js": "../vrpetra/src/props.js?v=e2371c14",
+    "../vrpetra/src/schoolyard.js": "../vrpetra/src/schoolyard.js?v=7e5a056a",
+    "../vrpetra/src/shapes.js": "../vrpetra/src/shapes.js?v=a0495c26",
+    "../vrpetra/src/site.js": "../vrpetra/src/site.js?v=735a2e02",
+    "../vrpetra/src/sports.js": "../vrpetra/src/sports.js?v=7ab904bd",
+    "../vrpetra/src/station_square.js": "../vrpetra/src/station_square.js?v=8e3a530d",
+    "../vrpetra/src/textures.js": "../vrpetra/src/textures.js?v=e6cab2d2",
+    "../vrpetra/src/words.js": "../vrpetra/src/words.js?v=a584d891",
+    "../vrpetra/src/world.js": "../vrpetra/src/world.js?v=d1abe19a",
+    "./src/finishes.js": "./src/finishes.js?v=a2171f06",
+    "./src/frame.js": "./src/frame.js?v=225c3092",
+    "./src/furniture.js": "./src/furniture.js?v=bb94861b",
+    "./src/hotel.js": "./src/hotel.js?v=c08e9413",
+    "./src/inside.js": "./src/inside.js?v=11992e1a",
+    "./src/lobby.js": "./src/lobby.js?v=bedf9e85",
+    "./src/places.js": "./src/places.js?v=acf8f5c6",
+    "./src/setting.js": "./src/setting.js?v=c35be2dd",
+    "./src/stairs.js": "./src/stairs.js?v=1b1aef9f",
+    "./src/upstairs.js": "./src/upstairs.js?v=54f4df5c",
+    "./src/words.js": "./src/words.js?v=e4f33c56"
+  } }
+</script>
+</head>
+<body class="loading">
+
+<div id="hud" hidden>
+    <header id="here" class="glass"><b id="street"></b><small id="where"></small></header>
+    <nav id="dock" class="glass">
+        <button id="b-places" aria-expanded="false" aria-controls="places"><span data-t>Places</span><kbd>M</kbd></button>
+        <button id="b-light"><span data-t>Light</span><kbd>T</kbd></button>
+        <button id="b-fly" aria-pressed="false"><span data-t>Fly</span><kbd>F</kbd></button>
+        <button id="b-help"><span data-t>Help</span><kbd>H</kbd></button>
+    </nav>
+    <section id="places" class="glass" aria-label="Places" data-ta="aria-label" hidden></section>
+    <div id="toast" role="status"></div>
+    <div id="stick-move" class="stick" role="img" aria-label="Joystick to walk" data-ta="aria-label"><span data-t>Move</span></div>
+    <div id="stick-look" class="stick" role="img" aria-label="Joystick to turn the view" data-ta="aria-label"><span data-t>Turn</span></div>
+</div>
+<div id="veil"></div>
+
+<main id="title">
+    <div class="card glass">
+        <h1>Hotel Bytra</h1>
+        <p data-t>The hotel, the parish church and the houses next to them, in Petra, Mallorca. Walk in through the front door.</p>
+        <div class="row">
+            <button id="walk" class="main" disabled data-t>Loading…</button>
+            <button id="enterVR" class="soft" hidden data-t>Enter VR</button>
+            <button id="webxr" class="soft" hidden data-t>VR headset</button>
+        </div>
+        <p id="status" class="fine" role="status"></p>
+        <p id="keys" class="fine" data-t>W A S D to walk, mouse to look, Shift to run, F to fly, 1 to 9 for the places, T for the light.</p>
+        <p id="touchkeys" class="fine" data-t>Left pad to walk, right pad to look. Push the left one past its rim to run.</p>
+        <label id="viewerBox" class="fine" hidden><span data-t>Phone holder</span> <select id="viewer"></select></label>
+        <div class="langs" role="group" aria-label="Language" data-ta="aria-label"></div>
+        <p class="fine" data-t>Made by hand after photos and films of the hotel. The guest rooms are left out. Sizes inside are estimates, not a survey.</p>
+        <p id="credits" class="fine"></p>
+    </div>
+</main>
+<script type="module" src="src/main.js?v=bb241c2f"></script>
+</body>
+</html>
