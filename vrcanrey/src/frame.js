@@ -21,4 +21,5 @@ export const sol = z => { const d = -z; for (let i = 1; i < SOL.length; i++) if 
 // Plan of the ground floor: [x0, x1, z0, z1], z0 is the deeper end. Read from the photos of the hotel's website between the measured walls
 export const HALL = [5.4, 10.4, -4.72, -0.45], LOBBY = [4.6, 12.2, -10.1, -5.3], STAIRS = [12.55, 16.6, -10.1, -5.3], LOGGIA = [4.3, 14.05, -13.9, -10.5], PATIO = [4.3, 14.05, -23.9, -13.9];
 export const DINING = [14.5, 18.75, -15.95, -10.55], KITCHEN = [14.5, 17.95, -23.4, -16.4], PANTRY = [17.05, 21.2, -9.55, -6.6], SALON = [0, 4.15, -12, -5.7], YOGA = [4.7, 17.95, -31.1, -24.35], POOL = [19.2, 27, -15.95, -10], BASIN = [21.35, 26.55, -15.25, -11.5];
+export const GALLERY = [4.7, 13.7, -13.42, -10.5];               // first floor, above the arches: an estimate
 export const PORTAL = -19.8;                                        // the arch in Carrer des Sol

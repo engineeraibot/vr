@@ -136,17 +136,17 @@ function roofs(H) {
     roof(T, [-e, y, e], R, [4.5, RIDGE, -15.24], [S(-15.24), y, -15.24]);
     const ridge = 11.35, b = 10.5; roof(T, [S(-15.24), y, -15.2], [1.5, ridge, -15.2], [1.5, ridge, DEEP], [S(DEEP), y, DEEP]); roof(T, [1.5, ridge, -15.2], [4.62, b, -15.2], [4.62, b, DEEP], [1.5, ridge, DEEP]);
     const [ye, yr, yb] = EASTY; roof(T, [4.3, ye, -23.55], [18.5, ye, -23.55], [18.5, yr, -26], [4.3, yr, -26]); roof(T, [4.3, yr, -26], [18.5, yr, -26], [18.5, yb, -31.75], [4.3, yb, -31.75]);
-    roof(T, [13.72, SOUTH[0] - 0.08, -10], [19.5, SOUTH[1], -10], [19.5, SOUTH[1], -16.2], [13.72, SOUTH[0] - 0.08, -16.2]); roof(T, [13.72, SOUTH[0] - 0.08, -16.1], [18.7, 9.62, -16.1], [18.7, 9.62, -24.3], [13.72, SOUTH[0] - 0.08, -24.3]);
+    roof(T, [13.72, SOUTH[0] - 0.08, -10.4], [19.5, SOUTH[1], -10.4], [19.5, SOUTH[1], -16.2], [13.72, SOUTH[0] - 0.08, -16.2]); roof(T, [13.72, SOUTH[0] - 0.08, -16.1], [18.7, 9.62, -16.1], [18.7, 9.62, -24.3], [13.72, SOUTH[0] - 0.08, -24.3]);
     // caps along ridges and hips; gutters
     for (const [a, c] of [[R, [LEN, RIDGE, -5.1]], [[-e, y, e], R], [[1.5, ridge, -15.2], [1.5, ridge, DEEP]], [[4.3, yr, -26], [18.5, yr, -26]]]) rod(T, [a[0], a[1] + 0.02, a[2]], [c[0], c[1] + 0.02, c[2]], 0.17, [1, 0.92, 0.86]);
     for (const [a, c] of [[[-e, y, e], [LEN, y, e]], [[-e, y, e], [S(DEEP), y, DEEP]], [[14.2, LOW, BACK], [4.4, LOW, BACK]], [[13.72, 8.47, -13.9], [13.72, 8.47, -23.6]], [[4.4, 10.15, -23.5], [13.8, 10.15, -23.5]], [[4.66, b, -14.2], [4.66, b, -23.6]], [[14.05, y, -10.32], [LEN, y, -10.32]]]) rod(M.plain, [a[0], a[1] - 0.04, a[2]], [c[0], c[1] - 0.04, c[2]], 0.12, PIPE);
     // white cornice in a hollow curve under the eaves of the streets
     for (const [m, l] of [[facing([0, 0], [LEN, 0]), LEN], [facing([sol(DEEP), DEEP], [0, 0]), 31.35]]) for (let i = 0; i < 4; i++) box(M.plain, m, l / 2, EAVE - 0.34 + i * 0.075, 0.03 + i * i * 0.012, l + 0.02 * i, 0.08, 0.06 + i * i * 0.025, LIME);
     const poly = (m, p, col = LIME, k = 'plain') => plate(M[k], m, new THREE.Shape(p.map(q => V(...q))), -0.3, 0.3, col, 3);
-    poly(facing([14.08, -5.1], [14.08, -14]), [[0, 8], [8.9, 8], [8.9, LOW], [0, RIDGE]], PLASTER.map(v => v * 0.92), 'plaster');
+    poly(facing([14.08, -5.1], [14.08, -14]), [[0, 10.42], [5.05, 10.42], [5.05, 8], [8.9, 8], [8.9, LOW], [0, RIDGE]], PLASTER.map(v => v * 0.92), 'plaster');
     poly(facing([4.35, -15.24], [4.35, -5.1]), [[0, 9.8], [10.1, 9.8], [10.1, RIDGE - 0.14], [0, RIDGE - 0.14]], PLASTER, 'plaster');
     poly(facing([4.5, -15.26], [sol(-15.26), -15.26]), [[0, 9.8], [5.4, 9.8], [5.4, EAVE - 0.1], [0, RIDGE - 0.12]], PLASTER, 'plaster');
-    poly(facing([14.05, -10], [LEN, -10]).multiply(new THREE.Matrix4().makeRotationY(Math.PI)), [[-5.4, 8.4], [0, 8.4], [0, EAVE], [-5.4, EAVE]], LIME);
+    poly(facing([14.05, -10.42], [LEN, -10.42]).multiply(new THREE.Matrix4().makeRotationY(Math.PI)), [[-5.4, 8.4], [0, 8.4], [0, EAVE], [-5.4, EAVE]], LIME);
     const end = facing([18.35, DEEP - 0.35], [sol(DEEP), DEEP]); poly(end, [[0, 1.5], [20.2, 1.5], [20.2, EAVE], [16.85, ridge], [14, b], [14, yb], [0, yb]], RUBBLE, 'rubble');
     poly(facing([18.38, -24.3], [18.38, -31.7]), [[0, 1.5], [7.4, 1.5], [7.4, yb], [1.7, yr], [0, ye]], RUBBLE, 'rubble'); poly(facing([18.38, -16.05], [18.38, -24.4]), [[0, 1.5], [8.35, 1.5], [8.35, 9.6], [0, 9.6]], RUBBLE, 'rubble');
     poly(facing([4.32, DEEP], [4.32, -23.9]), [[0, 9], [7.4, 9], [7.4, b], [0, b]], LIME); poly(facing([4.32, -23.9], [4.32, DEEP]), [[0, 9], [7.4, 9], [7.4, b], [0, b]], LIME);

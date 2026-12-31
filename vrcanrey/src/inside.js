@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { rgb } from '../../vrpetra/src/build.js';
 import { BLACK, CREAM, OAK, Rooms, WALNUT, WHITE } from './finishes.js';
-import { DINING, F1, FROM, G, HALL, KITCHEN, LOBBY, PANTRY, PATIO, SALON, STAIRS, TURN, YARD, YOGA, at, sol } from './frame.js';
+import { DINING, F1, FROM, G, GALLERY, HALL, KITCHEN, LOBBY, PANTRY, PATIO, SALON, STAIRS, TURN, YARD, YOGA, at, sol } from './frame.js';
 import { DININGDOOR, DOORX, EASTDOORS, KITCHENDOORS, LOBBYDOOR, PANTRYDOOR, POOLDOOR } from './hotel.js';
 import { TERRA, basket, bench, bigPalm, bistro, blade, cabinet, chandelier, clothTable, cupboard, curtain, desk, drum, pot, rattanChair, sewing, sofa, stove, teaTable, tucked, wallLamp, yogaMat } from './furniture.js';
 import { archway, flight, moulding, railing } from './stairs.js';
@@ -13,12 +13,12 @@ import { archway, flight, moulding, railing } from './stairs.js';
 const W = [1, 1, 1], WARM = rgb('#f3ead9'), DAY = [0.86, 0.95, 1.05], GLOW = [1, 0.72, 0.4], P = Math.PI;
 const C = G + 3.72, TOP = F1 + 2.95, RISE = (F1 - G) / 25, L1 = G + 9 * RISE, L2 = G + 17 * RISE;
 // the three flights: first step, turn, landing, last step; the well between them
-const S = { x0: 12.95, x1: 15.4, z1: -6.5, z2: -8.95, end: 13.3 }, UPX = 7.2;
+const S = { x0: 12.95, x1: 15.4, z1: -6.5, z2: -8.95, end: 13.3 }, UPX = 7.2, OPEN = 8.6;
 const SALOND = -7.75, STAIRD = 15.0, PANTRYD = 17.6, KITD = 15.25, WOOD = rgb('#6b3f28'), RED = rgb('#a93f22');
 
 export function buildInside(world, hotel, materials) {
     const R = new Rooms(materials, 0.26);
-    hall(R); lobby(R); stairs(R); salon(R); dining(R); pantry(R); kitchen(R); yoga(R);
+    hall(R); lobby(R); stairs(R); gallery(R); salon(R); dining(R); pantry(R); kitchen(R); yoga(R);
     feet(world); walls(world);
     const g = R.finish([0.44, 0.42, 0.385]);
     g.position.set(FROM[0], 0, FROM[1]); g.rotation.y = TURN;
@@ -113,10 +113,21 @@ function stairs(R) {
     // under the stairs: two palms and a lamp of woven sticks
     R.frame(); R.put(13.75, G, -9.45, 0, () => tucked(R, [-0.9, 0.7, -0.55, 1.0], () => bigPalm(R, 1.75, 0.95, 0.23))); R.put(15.95, G, -7.15, 0, () => tucked(R, [-0.75, 0.5, -0.8, 0.45], () => bigPalm(R, 1.15, 0.8, 0.2))); R.put(16.1, G, -8.2, 0, () => basket(R, 0.15, 0.46)); R.lamp(16.0, G + 0.45, -8.2, [1, 0.6, 0.25], 0.8, 1.1);
     R.lamp(14.6, TOP - 1.2, -7.8, DAY, 3.4, 1.5); R.add('glowplain', new THREE.CircleGeometry(0.6, 28).rotateX(P / 2).translate(14.7, TOP - 0.006, -7.9), [0.9, 0.96, 1]); R.add('wall', new THREE.TorusGeometry(0.62, 0.03, 6, 30).rotateX(P / 2).translate(14.7, TOP - 0.01, -7.9), WHITE);
-    // first floor: a plain hall with closed doors, where the photos end
+    // first floor: a plain hall with closed doors, where the photos end; an opening leads to the gallery
     R.level('floor', UPX, end, z0, z1, F1, W, 2.4); R.level('wall', UPX, x1, z0, z1, TOP, WHITE, 1, true); R.frame(); R.box('wall', (x0 + end) / 2, F1 - 0.2, (z0 + z1) / 2, end - x0, 0.19, z1 - z0, WHITE);
     R.wall('wall', [x0, z1], [UPX, z1], F1, TOP, WARM, { skirt: CREAM }); shut(R, 1.4, F1, 0.88, 2.15); shut(R, 4.1, F1, 0.88, 2.15); R.wall('wall', [UPX, z1], [UPX, z0], F1, TOP, WARM, { skirt: CREAM }); shut(R, 2.4, F1, 0.88, 2.15);
-    R.wall('wall', [UPX, z0], [x0, z0], F1, TOP, WARM, { skirt: CREAM }); shut(R, 1.4, F1, 0.88, 2.15); wallLamp(R, 3.4, F1 + 1.9); R.lamp(9.6, F1 + 2.2, -7.7, [0.5, 0.45, 0.36], 3, 0.9);
+    R.wall('wall', [UPX, z0], [x0, z0], F1, TOP, WARM, { skirt: CREAM, holes: [[OPEN - UPX, F1, 1.4, 2.4]] }); opening(R, OPEN - UPX, F1, 1.4, 2.4, 0.4); wallLamp(R, 3.4, F1 + 1.9); R.lamp(9.6, F1 + 2.2, -7.7, [0.5, 0.45, 0.36], 3, 0.9);
+}
+
+// ------------------------------------------------------------ the gallery above the arches, with its five tall windows to the courtyard
+function gallery(R) {
+    const [x0, x1, z0, z1] = GALLERY, l = x1 - x0; R.level('floor', x0, x1, z0, z1, F1, W, 2.4); R.level('wall', x0, x1, z0, z1, TOP, WHITE, 1, true);
+    R.wall('wall', [x0, z0], [x1, z0], F1, TOP, WARM, { skirt: CREAM });
+    for (let i = 0; i < 5; i++) { const x = 14.05 - x0 - 1.05 - i * 1.92; R.box('glowplain', x, F1 + 0.5, 0.01, 1.06, 2.0, 0.01, [0.95, 0.97, 1]); R.box('wall', x, F1 + 0.5, 0.02, 0.05, 2.0, 0.03, WHITE); R.box('wall', x, F1 + 1.48, 0.02, 1.06, 0.04, 0.03, WHITE); for (const e of [-1, 1]) curtain(R, x + e * 0.5 - 0.17, x + e * 0.5 + 0.17, F1 + 0.02, F1 + 2.72, 0.1, WHITE); R.lamp(x0 + x, F1 + 1.7, z0 + 0.7, DAY, 1.8, 0.75); }
+    R.bar([0.5, F1 + 2.75, 0.1], [l - 0.4, F1 + 2.75, 0.1], 0.012, WHITE);
+    R.wall('wall', [x1, z1], [x0, z1], F1, TOP, WARM, { skirt: CREAM, holes: [[x1 - OPEN, F1, 1.4, 2.4]] }); for (const x of [2.2, 7.4]) wallLamp(R, x, F1 + 1.9);
+    R.wall('wall', [x1, z0], [x1, z1], F1, TOP, WARM, { skirt: CREAM }); R.wall('wall', [x0, z1], [x0, z0], F1, TOP, WARM, { skirt: CREAM }); shut(R, 1.5, F1, 0.88, 2.15);
+    R.frame(); R.put(13.0, F1, -12.0, 0, () => tucked(R, [-0.9, 0.6, -0.9, 0.9], () => bigPalm(R, 1.5, 0.85, 0.22))); R.box('jute', 9.0, F1, -12.0, 5.6, 0.014, 1.3, W, 0, 1);
 }
 
 // ------------------------------------------------------------ the room with the old cabinet, on Carrer des Sol
@@ -207,7 +218,7 @@ function feet(world) {
     const up = (n, y, run, d) => Math.min(y + n * RISE, y + RISE * (1 + Math.floor(d / (run / (n - 1))))), [x0, x1, z0, z1] = STAIRS, { x1: X, z1: A, z2: B, end } = S;
     world.levels.push(
         box(LOBBY[0], 21.3, -10.6, 0.05, G), box(-1, 4.65, SALON[2], SALON[3], G), box(14, 18.8, -23.5, -10.1, G), box(YOGA[0], YOGA[1], YOGA[2], PATIO[2] + 0.02, G),
-        box(S.x0, X, A, z1, x => up(9, G, X - S.x0, x - S.x0)), box(X, x1, A, z1, L1), box(X, x1, B, A, (x, z) => up(8, L1, A - B, A - z)), box(X, x1, z0, B, L2), box(end, X, z0, B, x => up(8, L2, X - end, X - x)), box(UPX, end, z0, z1, F1));
+        box(S.x0, X, A, z1, x => up(9, G, X - S.x0, x - S.x0)), box(X, x1, A, z1, L1), box(X, x1, B, A, (x, z) => up(8, L1, A - B, A - z)), box(X, x1, z0, B, L2), box(end, X, z0, B, x => up(8, L2, X - end, X - x)), box(UPX, end, z0, z1, F1), box(GALLERY[0], GALLERY[1], GALLERY[2], z0 + 0.02, F1));
 }
 
 // What stops the feet, storey by storey. A path [x, z], [x, z] ... for feet between two heights
@@ -221,7 +232,8 @@ function walls(world) {
     sides(HALL, { w: [[D - 0.65, D + 0.65]], e: [ARCH] }); jamb(HALL[3], 0, 0, D - 0.65, D + 0.65); jamb(HALL[2], LOBBY[3], 0, ...ARCH);
     sides(LOBBY, { w: [ARCH], n: [sl], e: [ld], s: [[LOBBY[2] + 0.2, LOBBY[3] - 0.2]] }); jamb(LOBBY[0], SALON[1], 1, ...sl); jamb(LOBBY[2], -10.5, 0, ...ld); jamb(LOBBY[1], STAIRS[0], 1, LOBBY[2] + 0.2, LOBBY[3] - 0.2);
     const [x0, x1, z0, z1] = STAIRS, { x1: X, z1: A, z2: B, end } = S, T = 20;
-    run(O, H, [x0, z1], [S.x0, z1]); run(O, T, [S.x0, z1], [x1, z1], [x1, z0], [st[1], z0]); run(O, G + 1.4, [x0, z0], [st[0], z0]); run(G + 1.4, T, [UPX, z0], [st[1], z0]); jamb(z0, DINING[3], 0, ...st);
+    run(O, H, [x0, z1], [S.x0, z1]); run(O, T, [S.x0, z1], [x1, z1], [x1, z0], [st[1], z0]); run(O, G + 1.4, [x0, z0], [st[0], z0]); run(G + 1.4, H, [UPX, z0], [st[1], z0]); run(H, T, [UPX, z0], [OPEN - 0.7, z0]); run(H, T, [OPEN + 0.7, z0], [st[1], z0]); for (const v of [OPEN - 0.7, OPEN + 0.7]) run(H, T, [v, z0], [v, GALLERY[3]]);
+    { const [a, b, c, d] = GALLERY; run(H, T, [OPEN + 0.7, d], [b, d], [b, c], [a, c], [a, d], [OPEN - 0.7, d]); block(13.0, -12, 0.6, 0.6, H, T); } jamb(z0, DINING[3], 0, ...st);
     run(O, T, [S.x0 + 0.05, A], [X, A]); run(G + 0.8, T, [X, A], [X, B]); run(L2 - 0.4, T, [X, B], [end, B]); run(H, T, [end, B], [end, z1]); run(O, G + 0.7, [X, A], [X, -8.55], [x1, -8.55]);
     run(H, T, [end, z1], [UPX, z1], [UPX, z0]);
     block(13.75, -9.55, 0.5, 0.6);

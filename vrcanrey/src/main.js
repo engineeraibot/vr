@@ -14,10 +14,12 @@ import { Journey } from '../../vrpetra/src/journey.js';
 import { json, marked } from '../../vrpetra/src/files.js';
 import { language, onLanguage, setLanguage, t } from '../../vrpetra/src/lang.js';
 import { at } from './frame.js';
+import { Guide } from './guide.js';
 import { buildHotel } from './hotel.js';
 import { buildInside } from './inside.js';
 import { PLACES, zone } from './places.js';
 import { FLOORS, floorAt, Plan } from './plan.js';
+import { ROOMS } from './rooms.js';
 import { buildHorizon, buildSetting, buildVillage } from './setting.js';
 import { Interface } from './ui.js';
 
@@ -107,11 +109,14 @@ class App {
         this.clock = new THREE.Clock();
         this.rooms[0].userData.inside = (x, z) => !!zone(x, z, this.feet);
         this.journey = new Trip(this);
+        this.guide = new Guide(this);
         this.plan = new Plan(this);
         this.ui = new Interface(this);
         this.setupUI();
-        if (!this.fromHash()) this.goTo(0);
+        const wanted = this.wanted();
+        if (wanted || !this.fromHash()) this.goTo(0);
         this.onResize();
+        if (wanted) { this.start(false); this.ui.find(wanted); }
         r.setAnimationLoop(() => this.frame());
     }
 
@@ -136,41 +141,48 @@ class App {
             dragged += Math.abs(e.movementX) + Math.abs(e.movementY);
             this.input.lookX -= e.movementX * 0.004; this.input.lookY -= e.movementY * 0.004;
         });
-        canvas.addEventListener('click', () => { if (this.started && dragged < 6) this.lock(); });
+        canvas.addEventListener('click', () => { if (this.started && dragged < 6) { this.ui.room(false); this.lock(); } });
+        this.input.onTap = () => this.ui.room(false);
         canvas.addEventListener('contextmenu', e => e.preventDefault());
         addEventListener('resize', () => this.onResize());
         matchMedia('(orientation: portrait)').addEventListener('change', () => { this.input.releaseSticks(); setTimeout(() => this.onResize(), 400); });
-        addEventListener('hashchange', () => { if (location.hash !== this.hash) this.fromHash(); });
-        addEventListener('pagehide', () => { if (this.started) this.saveHash(); });
+        addEventListener('hashchange', () => {
+            const id = this.wanted();
+            if (id) { if (!this.started) this.start(false); this.ui.find(id); } else if (location.hash !== this.hash) { this.guide.stop(); this.fromHash(); }
+        });
+        addEventListener('pagehide', () => { if (this.started && !this.guide.on) this.saveHash(); });
         canvas.addEventListener('webglcontextrestored', () => location.reload());
     }
 
     key(code) {
         if (!this.started) { if (code === 'Escape') this.ui.how(false); else if (code === 'Enter' && document.activeElement?.tagName !== 'BUTTON') this.start(); return; }
-        if (code === 'Escape') { if (this.ui.opened) this.ui.open(null); else if (this.plan.big) this.plan.show(false); return; }
+        if (this.guide.key(code)) return;
+        if (code === 'Escape') { if (this.ui.opened) this.ui.open(null); else if (this.plan.big) this.plan.show(false); else this.ui.room(false); return; }
         if (/^Digit[1-9]$/.test(code) && PLACES[+code[5] - 1]) this.visit(+code[5] - 1);
-        else ({ KeyF: () => this.toggleFly(), KeyM: () => this.plan.show(), KeyT: () => this.ui.light(this.sky.index + 1), KeyH: () => this.help() })[code]?.();
+        else ({ KeyF: () => this.toggleFly(), KeyM: () => this.plan.show(), KeyT: () => this.ui.light(this.sky.index + 1), KeyH: () => this.help(), KeyR: () => this.ui.room(true) })[code]?.();
     }
 
-    start() {
+    start(walk = true) {
         this.started = true;
         this.showTitle(false);
         this.journey.land();
-        this.ui.hint();
-        this.lock();
+        if (walk) { this.ui.hint(); this.lock(); }
     }
 
     showTitle(on) { $('title').hidden = !on; $('hud').hidden = on; this.ui.how(false); if (on) { this.started = false; document.exitPointerLock?.(); } }
     help() { this.goodbye(); this.showTitle(true); this.ui.how(true); }
     // Closes what lies over the picture and stops what is on its way
-    goodbye() { this.ui.open(null); this.plan.show(false); this.journey.cancel(); this.toggleFly(false); }
-    lock() { if (this.isTouch || this.plan.big) return; const p = this.renderer.domElement.requestPointerLock?.(); p?.catch?.(() => {}); }
+    goodbye() { this.ui.open(null); this.ui.room(false); this.plan.show(false); this.guide.stop(); this.journey.cancel(); this.toggleFly(false); }
+    lock() { if (this.isTouch || this.guide.on || this.plan.big) return; const p = this.renderer.domElement.requestPointerLock?.(); p?.catch?.(() => {}); }
     toggleFly(on = !this.fly) { if (on && !this.fly) this.feet += 0.4; this.fly = on; this.flySpeed = 1; $('b-fly').classList.toggle('on', on); $('b-fly').setAttribute('aria-pressed', on); }
     toast(text, time = 1600) { $('toast').textContent = text; $('toast').classList.add('on'); clearTimeout(this.toasting); this.toasting = setTimeout(() => $('toast').classList.remove('on'), time); }
 
+    // An address that ends in #room=suite starts with the way to that room
+    wanted() { const id = /^#room=(\w+)$/.exec(location.hash)?.[1]; return Object.hasOwn(ROOMS, id) ? id : null; }
+
     // ------------------------------------------------------------ places
     visit(i) { this.travel(() => this.goTo(i)); }
-    travel(move) { this.plan.show(false); this.journey.go(move); }
+    travel(move) { this.guide.stop(); this.plan.show(false); this.ui.room(false); this.journey.go(move); }
 
     goTo(i) {
         const p = PLACES[i];
@@ -213,7 +225,8 @@ class App {
     frame() {
         const dt = Math.min(this.clock.getDelta(), 0.05), inp = this.input.poll(dt, null, false);
         this.journey.update(dt);
-        if (this.started && !this.journey.busy) this.step(inp, dt);
+        if (this.guide.on) this.guide.update(dt, inp);
+        else if (this.started && !this.journey.busy) this.step(inp, dt);
         this.camera.position.set(this.pos.x, this.feet + EYE, this.pos.z);
         this.camera.quaternion.setFromEuler(_e.set(this.pitch, this.yaw, 0, 'YXZ'));
         this.journey.circle(dt, this.camera);
@@ -288,7 +301,7 @@ class App {
         if (name !== this.name) { this.name = name; $('street').textContent = t(name); }
         if (where !== this.where) $('where').textContent = this.where = where;
         if (this.started) this.plan.draw();
-        if (this.started && !this.journey.busy && (this.saves = (this.saves || 0) + 1) % 8 === 0) this.saveHash();
+        if (this.started && !this.guide.on && !this.journey.busy && (this.saves = (this.saves || 0) + 1) % 8 === 0) this.saveHash();
     }
 }
 
