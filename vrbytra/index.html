@@ -2,28 +2,217 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>Hotel Bytra, Petra - VR</title>
+    <title>Hotel Bytra, Petra</title>
 <link rel="icon" href="data:,">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="theme-color" content="#2b221d">
-    <link rel="stylesheet" href="style.css?v=67442e11">
+    <meta name="theme-color" content="#16110d">
+    <link rel="preload" href="../vrpetra/data/font/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="brand/cormorant-garamond.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="../vrpetra/style.css?v=f1030d27">
+    <link rel="stylesheet" href="style.css?v=24bb3da4">
 <!-- stamp -->
-<script type="application/json" id="marks">{"data/aerial.jpg": "82049e9e", "data/bytra.json": "f347123f", "data/facades.json": "0e64223e", "data/fronts.json": "97d170e1", "data/ground.webp": "93d66534", "data/kerb.webp": "7c25c024", "data/overrides.json": "bf21a9e8"}</script>
-<link rel="preload" href="data/aerial.jpg?v=82049e9e" as="image">
-<link rel="preload" href="data/bytra.json?v=f347123f" as="fetch" crossorigin>
-<link rel="preload" href="data/facades.json?v=0e64223e" as="fetch" crossorigin>
+<script type="application/json" id="marks">{"data/aerial.jpg": "fbd9823b", "data/bytra.json": "327e7b10", "data/facades.json": "c44468ca", "data/fronts.json": "97d170e1", "data/ground.webp": "40430fd1", "data/kerb.webp": "97edc0c8", "data/overrides.json": "bf21a9e8", "data/village.jpg": "7f619dda", "data/village.json": "2f8c0067"}</script>
+<link rel="preload" href="data/aerial.jpg?v=fbd9823b" as="image">
+<link rel="preload" href="data/bytra.json?v=327e7b10" as="fetch" crossorigin>
+<link rel="preload" href="data/facades.json?v=c44468ca" as="fetch" crossorigin>
 <link rel="preload" href="data/fronts.json?v=97d170e1" as="fetch" crossorigin>
-<link rel="preload" href="data/ground.webp?v=93d66534" as="image">
-<link rel="preload" href="data/kerb.webp?v=7c25c024" as="image">
+<link rel="preload" href="data/ground.webp?v=40430fd1" as="image">
+<link rel="preload" href="data/kerb.webp?v=97edc0c8" as="image">
 <link rel="preload" href="data/overrides.json?v=bf21a9e8" as="fetch" crossorigin>
+<link rel="preload" href="data/village.jpg?v=7f619dda" as="image">
+<link rel="preload" href="data/village.json?v=2f8c0067" as="fetch" crossorigin>
 <!-- /stamp -->
+</head>
+<body class="loading">
+
+<!-- Icons: Lucide, ISC licence, https://lucide.dev -->
+<svg hidden>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" /><path d="M15 5.764v15" /><path d="M9 3.236v15" /></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></symbol>
+    <symbol id="i-fly" viewBox="0 0 24 24"><path d="M16 7h.01" /><path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20" /><path d="m20 7 2 .5-2 .5" /><path d="M10 18v3" /><path d="M14 17.75V21" /><path d="M7 18a6 6 0 0 0 3.84-10.61" /></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5" /><path d="M12 17h.01" /></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></symbol>
+    <symbol id="i-again" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></symbol>
+    <symbol id="i-bed" viewBox="0 0 24 24"><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8" /><path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4" /><path d="M12 4v6" /><path d="M2 18h20" /></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" /><rect x="5" y="3" width="5" height="18" rx="1" /></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></symbol>
+    <symbol id="i-lift" viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M12 2.5v19"/><path d="m6.5 11 1.5-2 1.5 2"/><path d="m14.5 13 1.5 2 1.5-2"/></symbol>
+    <symbol id="i-stairs" viewBox="0 0 24 24"><path d="M3 20h4.5v-4.5H12V11h4.5V6.5H21"/></symbol>
+</svg>
+
+<div id="hud" hidden>
+    <!-- where you are -->
+    <header id="here" class="glass"><div id="street"></div><div id="where"></div></header>
+
+    <!-- the map: small in the corner, or large on the plate behind it (src/plan.js) -->
+    <section id="atlas" aria-label="Map" data-ta="aria-label" hidden>
+        <div id="atlas-side">
+            <div id="m-modes" class="segments" role="group" aria-label="What the map shows" data-ta="aria-label"></div>
+            <p id="m-hint"></p>
+            <div id="m-list" class="rows"></div>
+        </div>
+    </section>
+    <canvas id="minimap" title="Click to open the map" data-ta="title"></canvas>
+    <div id="m-over" hidden><button id="m-close" class="icon glass" aria-label="Close the map" title="Close the map (Esc)" data-ta="aria-label title"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+
+    <!-- how you look at it -->
+    <div id="rail" class="glass" role="group" aria-label="View" data-ta="aria-label">
+        <button id="b-light" class="icon" aria-label="Light" data-ta="aria-label" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg><kbd>T</kbd><span class="tip" data-t>Light</span></button>
+        <button id="b-fly" class="icon" aria-label="Fly" data-ta="aria-label" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-fly"/></svg><kbd>F</kbd><span class="tip" data-t>Fly</span></button>
+    </div>
+    <div id="hours" class="glass panel" role="group" aria-label="Light" data-ta="aria-label" hidden>
+        <svg viewBox="0 0 200 74" aria-hidden="true"><path d="M4 70H196"/><path d="M14 70A86 60 0 0 1 186 70"/></svg><i></i>
+        <div id="hour-list"></div>
+    </div>
+
+    <nav id="dock" class="glass">
+        <button id="b-room" aria-expanded="false" aria-controls="room"><svg class="i" aria-hidden="true"><use href="#i-bed"/></svg><kbd>R</kbd><span class="label" data-t>My room</span></button>
+        <button id="b-map"><svg class="i" aria-hidden="true"><use href="#i-map"/></svg><kbd>M</kbd><span class="label" data-t>Map</span></button>
+        <button id="b-more" aria-expanded="false" aria-controls="more"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg><kbd>Esc</kbd><span class="label" data-t>More</span></button>
+    </nav>
+    <section id="more" class="glass panel" aria-label="More" data-ta="aria-label" hidden>
+        <h3 data-t>This visit</h3>
+        <button id="b-help"><svg class="i" aria-hidden="true"><use href="#i-help"/></svg><span><b data-t>Help and settings</b></span><kbd>H</kbd></button>
+        <a href="https://bytrahotel.com/" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-out"/></svg><span><b data-t>Website of the hotel</b><small>bytrahotel.com</small></span></a>
+        <div class="langs segments" role="group" aria-label="Language" data-ta="aria-label"></div>
+    </section>
+
+    <div id="cross"></div>
+    <div id="toast" role="status"></div>
+
+    <!-- the way to a room (src/guide.js) -->
+    <section id="room" class="glass panel sheet" role="dialog" aria-labelledby="room-title" hidden>
+        <button id="room-close" class="icon cross" aria-label="Close" data-ta="aria-label"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+        <div id="room-ask">
+            <h2 id="room-title" data-t>Find my room</h2>
+            <p data-t>Type the number of your room and watch the way from the street to your door.</p>
+            <form id="room-form" novalidate>
+                <input id="room-number" type="text" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="204" aria-label="Room number" data-ta="aria-label" aria-describedby="room-error">
+                <button class="main"><span data-t>Show the way</span></button>
+            </form>
+            <p id="room-error" role="alert"></p>
+            <div id="room-list"></div>
+        </div>
+        <div id="room-up" hidden>
+            <h2 id="room-name"></h2>
+            <p data-t>How would you like to go up?</p>
+            <div id="room-ways">
+                <button data-by="elevator"><svg class="i" aria-hidden="true"><use href="#i-lift"/></svg><b data-t>By elevator</b></button>
+                <button data-by="stairs"><svg class="i" aria-hidden="true"><use href="#i-stairs"/></svg><b data-t>By stairs</b></button>
+            </div>
+            <p id="room-note"></p>
+            <button id="room-back" class="quiet"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg><span data-t>Another room</span></button>
+        </div>
+    </section>
+    <section id="guide" class="glass panel" aria-label="The way to your room" data-ta="aria-label" hidden>
+        <div id="g-steps" aria-hidden="true"></div>
+        <p id="g-text" aria-live="polite"></p>
+        <div class="row">
+            <span id="g-count"></span>
+            <button id="g-end" class="quiet"></button>
+            <button id="g-again" class="icon"><svg class="i" aria-hidden="true"><use href="#i-again"/></svg></button>
+            <button id="g-back" class="icon"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg></button>
+            <button id="g-play" class="icon"><svg class="i" aria-hidden="true"><use href="#i-pause"/></svg></button>
+            <button id="g-next" class="icon"><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></button>
+        </div>
+    </section>
+
+    <div id="stick-move" class="stick" role="img" aria-label="Joystick to walk" data-ta="aria-label"><span data-t>Move</span></div>
+    <div id="stick-look" class="stick" role="img" aria-label="Joystick to turn the view" data-ta="aria-label"><span data-t>Turn</span></div>
+</div>
+
+<div id="veil"></div>
+
+<div id="title">
+    <img id="plan" src="../vrpetra/data/plan.svg" alt="">
+    <div class="langs segments" role="group" aria-label="Language" data-ta="aria-label"></div>
+    <div id="hero">
+        <h1><img id="brand" src="brand/logo-white.svg" alt="Bytra Boutique Hotel" width="526" height="484"></h1>
+        <p id="stars"><span role="img" aria-label="Four stars" data-ta="aria-label">★★★★</span> Superior<small data-t>Boutique hotel in Petra, Mallorca</small></p>
+        <p class="lead" data-t>Walk through the hotel and the streets around it, or let us show you the way to your room.</p>
+        <p id="loading" data-t>Loading the hotel…</p>
+        <div id="stuck" role="alert" hidden><p id="stuck-text"></p><button id="stuck-again"></button></div>
+        <div id="buttons" hidden>
+            <button id="walk" class="main"><span data-t>Look around</span><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></button>
+            <button id="find"><svg class="i" aria-hidden="true"><use href="#i-bed"/></svg><span data-t>Find my room</span></button>
+            <button id="b-how" aria-expanded="false" aria-controls="how"><svg class="i" aria-hidden="true"><use href="#i-help"/></svg><span data-t>Help and settings</span></button>
+        </div>
+    </div>
+    <section id="how" class="glass panel" aria-label="Help and settings" data-ta="aria-label" hidden>
+        <button id="how-close" class="icon cross" aria-label="Close" data-ta="aria-label"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+        <h2 data-t>Help and settings</h2>
+        <ul class="keys">
+            <li data-t><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk, mouse to look</li>
+            <li data-t><kbd>Shift</kbd> run, <kbd>Esc</kbd> free the mouse</li>
+            <li data-t><kbd>1</kbd> to <kbd>9</kbd> jump to a place</li>
+            <li data-t><kbd>R</kbd> find my room, <kbd>M</kbd> map and floor plans</li>
+            <li data-t><kbd>F</kbd> fly, <kbd>Space</kbd> up, <kbd>C</kbd> down, wheel for speed</li>
+            <li data-t><kbd>T</kbd> time of day</li>
+        </ul>
+        <div id="phoneBox" hidden>
+            <p data-t>On screen, the left joystick walks and the right one turns the view. Slide your thumb past the edge of the left one to run.</p>
+        </div>
+        <p class="fine" data-t>Made by hand after photos and films of the hotel. The guest rooms are left out. Sizes inside are estimates, not a survey.</p>
+        <p id="credits" class="fine"></p>
+    </section>
+</div>
+
+<!-- When the page cannot start: once it gets all files anew by itself, after that it says so -->
+<script>
+(function () {
+    var AGAIN = 'bytra-files', over = false, slow = setTimeout(function () { say(1); }, 40000);
+    var WORDS = {
+        en: ['The hotel could not start.', 'This is taking long.', 'Load again'], de: ['Das Hotel konnte nicht geladen werden.', 'Das dauert lange.', 'Neu laden'],
+        es: ['No se ha podido abrir el hotel.', 'Está tardando mucho.', 'Volver a cargar'], ca: ['No s’ha pogut obrir l’hotel.', 'Està tardant molt.', 'Tornar a carregar']
+    };
+    function read(store, key) { try { return window[store].getItem(key); } catch (e) { return null; } }
+    function say(which) {
+        var words = WORDS[(read('localStorage', 'petra-language') || navigator.language || '').slice(0, 2)] || WORDS.en;
+        document.getElementById('stuck').hidden = false;
+        document.getElementById('stuck-text').textContent = words[which];
+        document.getElementById('stuck-again').textContent = words[2];
+        if (!which) document.getElementById('loading').hidden = true;
+    }
+    // Asks the network for every file of the page, past what the browser kept, and opens the page again
+    function anew() {
+        var map = JSON.parse(document.querySelector('script[type=importmap]').textContent).imports, files = ['./', 'style.css', '../vrpetra/style.css', location.href.split('#')[0]];
+        for (var k in map) if (k !== 'three') files.push(k, map[k]);
+        var marks = JSON.parse(document.getElementById('marks').textContent);
+        for (var d in marks) files.push(d + '?v=' + marks[d]);
+        performance.getEntriesByType('resource').forEach(function (r) { var own = r.name.indexOf(location.origin) === 0, short = r.name.slice(document.baseURI.replace(/[^/]*$/, '').length);
+            if (own && files.indexOf(r.name) < 0 && files.indexOf(short) < 0 && files.indexOf('./' + short) < 0) files.push(r.name); });
+        var all = Promise.all(files.map(function (f) { return fetch(f, { cache: 'reload' }).catch(function () {}); }));
+        Promise.race([all, new Promise(function (ok) { setTimeout(ok, 15000); })]).then(function () { location.reload(); });
+    }
+    function failed() {
+        if (over) return;
+        over = true;
+        clearTimeout(slow);
+        var tried = read('sessionStorage', AGAIN), kept = false;
+        try { sessionStorage.setItem(AGAIN, 1); kept = true; } catch (e) { /* private mode: no second try by itself */ }
+        if (tried || !kept || !navigator.onLine) say(0); else anew();
+    }
+    window.bytraStart = {
+        failed: failed,
+        done: function () { over = true; clearTimeout(slow); document.getElementById('stuck').hidden = true; try { sessionStorage.removeItem(AGAIN); } catch (e) { /* private mode */ } }
+    };
+    document.getElementById('stuck-again').onclick = function () { this.disabled = true; anew(); };
+    addEventListener('error', function (e) {
+        var script = e.target && e.target.tagName === 'SCRIPT', own = e.filename && e.filename.indexOf(location.origin) === 0;
+        if (script || own) failed();
+    }, true);
+})();
+</script>
 <script type="importmap">
   { "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.160/build/three.module.js",
     "../vrpetra/src/around.js": "../vrpetra/src/around.js?v=077bbc27",
     "../vrpetra/src/build.js": "../vrpetra/src/build.js?v=0cb6e6d9",
     "../vrpetra/src/cables.js": "../vrpetra/src/cables.js?v=affb8f7c",
-    "../vrpetra/src/cardboard.js": "../vrpetra/src/cardboard.js?v=ed5f478b",
     "../vrpetra/src/church.js": "../vrpetra/src/church.js?v=89d5b02c",
     "../vrpetra/src/church_inside.js": "../vrpetra/src/church_inside.js?v=def662ac",
     "../vrpetra/src/enclosures.js": "../vrpetra/src/enclosures.js?v=be4c4ba3",
@@ -34,11 +223,11 @@
     "../vrpetra/src/houses.js": "../vrpetra/src/houses.js?v=0db0fef2",
     "../vrpetra/src/input.js": "../vrpetra/src/input.js?v=bc982536",
     "../vrpetra/src/inside.js": "../vrpetra/src/inside.js?v=06f41c62",
+    "../vrpetra/src/journey.js": "../vrpetra/src/journey.js?v=08133631",
     "../vrpetra/src/kids.js": "../vrpetra/src/kids.js?v=37f3f16b",
     "../vrpetra/src/lang.js": "../vrpetra/src/lang.js?v=495d0a74",
     "../vrpetra/src/light.js": "../vrpetra/src/light.js?v=c1a221a3",
     "../vrpetra/src/mills.js": "../vrpetra/src/mills.js?v=a7cc934b",
-    "../vrpetra/src/motion.js": "../vrpetra/src/motion.js?v=0dea1485",
     "../vrpetra/src/openings.js": "../vrpetra/src/openings.js?v=1bfa0d2a",
     "../vrpetra/src/plans.js": "../vrpetra/src/plans.js?v=133072ba",
     "../vrpetra/src/pots.js": "../vrpetra/src/pots.js?v=55cc9220",
@@ -55,52 +244,20 @@
     "./src/finishes.js": "./src/finishes.js?v=6ba5f04c",
     "./src/frame.js": "./src/frame.js?v=225c3092",
     "./src/furniture.js": "./src/furniture.js?v=0241923e",
+    "./src/guide.js": "./src/guide.js?v=21bed271",
     "./src/hotel.js": "./src/hotel.js?v=20dcfa9b",
     "./src/inside.js": "./src/inside.js?v=c38a9d15",
     "./src/lobby.js": "./src/lobby.js?v=76a3132a",
-    "./src/places.js": "./src/places.js?v=acf8f5c6",
+    "./src/places.js": "./src/places.js?v=737321f7",
+    "./src/plan.js": "./src/plan.js?v=c5091782",
+    "./src/rooms.js": "./src/rooms.js?v=1b116b84",
     "./src/setting.js": "./src/setting.js?v=9a8cd791",
     "./src/stairs.js": "./src/stairs.js?v=1b1aef9f",
+    "./src/ui.js": "./src/ui.js?v=b4da6fb0",
     "./src/upstairs.js": "./src/upstairs.js?v=d3182327",
-    "./src/words.js": "./src/words.js?v=e4f33c56"
+    "./src/words.js": "./src/words.js?v=431f29ba"
   } }
 </script>
-</head>
-<body class="loading">
-
-<div id="hud" hidden>
-    <header id="here" class="glass"><b id="street"></b><small id="where"></small></header>
-    <nav id="dock" class="glass">
-        <button id="b-places" aria-expanded="false" aria-controls="places"><span data-t>Places</span><kbd>M</kbd></button>
-        <button id="b-light"><span data-t>Light</span><kbd>T</kbd></button>
-        <button id="b-fly" aria-pressed="false"><span data-t>Fly</span><kbd>F</kbd></button>
-        <button id="b-help"><span data-t>Help</span><kbd>H</kbd></button>
-    </nav>
-    <section id="places" class="glass" aria-label="Places" data-ta="aria-label" hidden></section>
-    <div id="toast" role="status"></div>
-    <div id="stick-move" class="stick" role="img" aria-label="Joystick to walk" data-ta="aria-label"><span data-t>Move</span></div>
-    <div id="stick-look" class="stick" role="img" aria-label="Joystick to turn the view" data-ta="aria-label"><span data-t>Turn</span></div>
-</div>
-<div id="veil"></div>
-
-<main id="title">
-    <div class="card glass">
-        <h1>Hotel Bytra</h1>
-        <p data-t>The hotel, the parish church and the houses next to them, in Petra, Mallorca. Walk in through the front door.</p>
-        <div class="row">
-            <button id="walk" class="main" disabled data-t>Loading…</button>
-            <button id="enterVR" class="soft" hidden data-t>Enter VR</button>
-            <button id="webxr" class="soft" hidden data-t>VR headset</button>
-        </div>
-        <p id="status" class="fine" role="status"></p>
-        <p id="keys" class="fine" data-t>W A S D to walk, mouse to look, Shift to run, F to fly, 1 to 9 for the places, T for the light.</p>
-        <p id="touchkeys" class="fine" data-t>Left pad to walk, right pad to look. Push the left one past its rim to run.</p>
-        <label id="viewerBox" class="fine" hidden><span data-t>Phone holder</span> <select id="viewer"></select></label>
-        <div class="langs" role="group" aria-label="Language" data-ta="aria-label"></div>
-        <p class="fine" data-t>Made by hand after photos and films of the hotel. The guest rooms are left out. Sizes inside are estimates, not a survey.</p>
-        <p id="credits" class="fine"></p>
-    </div>
-</main>
-<script type="module" src="src/main.js?v=3b4b00d0"></script>
+<script type="module" src="src/main.js?v=1f333da0"></script>
 </body>
 </html>

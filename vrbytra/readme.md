@@ -1,4 +1,4 @@
-# Hotel Bytra, the church and the houses next to it (VR)
+# Hotel Bytra, the church and the houses next to it
 
 A small, separate piece of the model of Petra in `../vrpetra`: the hotel, the parish church and the houses round them. What is
 new here is that one can walk into the hotel. The common rooms are modelled: entrance hall, lobby, marble stairs, lift, first floor, the
@@ -11,8 +11,14 @@ terrace with the pool follow the same films. The guest rooms are left out on pur
 python serve.py          (in the repository's main folder, then open /vrbytra/)
 ```
 
-W A S D to walk, mouse to look, Shift to run, F to fly, M for the places, T for the light. On a phone there are two sticks, and VR for
-a viewer or a headset. The lift works: stand in it for a moment.
+W A S D to walk, mouse to look, Shift to run, F to fly, R for a room, M for the map and the floor plans, T for the light. On a phone there
+are two sticks. This scene is for computers and phones only, not for VR. The lift works: stand in it for a moment.
+
+## My room
+
+A guest types the number of a room and a film inside the model shows the way from the street to its closed door. Guests of the
+upper floors choose between the elevator and the stairs; the elevator ends on the first floor, so 301 and 302 always end with stairs. An
+address that ends in `#room=204` starts with that room, for a link or a code to scan. The ways are in `src/rooms.js`, the film is in `src/guide.js`.
 
 ## What is measured and what is not
 
@@ -37,8 +43,14 @@ a viewer or a headset. The lift works: stand in it for a moment.
 - `src/setting.js` trees, street furniture and churchyard wall, cut from what `vrpetra` builds, the plain blocks of the village and the horizon. `src/places.js` the places to jump to.
 - Everything else is loaded from `../vrpetra/src`, so that folder has to stay beside this one.
 - `data/bytra.json` the streets and houses near by; `data/village.json` and `data/village.jpg` the rest of the village.
+- `src/ui.js`, `src/plan.js` the controls and the map. The page loads `../vrpetra/style.css` too, so both look the same; `style.css` holds only what is special here.
 - `tools/crop.py` cuts all of them out of the data of `vrpetra`. `tools/stamp.py` writes the marks into `index.html`: run it after every
   change; `--check` tells whether that was forgotten.
+
+## Brand
+
+`brand/logo-white.svg` is the logo of the hotel from bytrahotel.com, with its letters in white for the dark first page. It is used with the owner's
+permission, as told by Joan, and is not free to reuse. The font of the headings is Cormorant Garamond (SIL Open Font License).
 
 ## Sources
 
