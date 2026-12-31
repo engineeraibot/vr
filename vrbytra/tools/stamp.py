@@ -42,7 +42,8 @@ kind = lambda p: 'as="fetch" crossorigin' if p.endswith('.json') else 'as="image
 early = [f'<link rel="preload" href="{p}?v={v}" {kind(p)}>' for p, v in marks.items()]
 new = re.sub(r'(<!-- stamp -->\n).*?(<!-- /stamp -->)', lambda m: f'{m[1]}<script type="application/json" id="marks">{json.dumps(marks)}</script>\n' + '\n'.join(early) + f'\n{m[2]}', new, flags=re.S)
 new = re.sub(r'src/main\.js(\?v=\w+)?"></script>', f'src/main.js?v={mark("src/main.js")}"></script>', new)
-new = re.sub(r'href="style\.css(\?v=\w+)?"', f'href="style.css?v={mark("style.css")}"', new)
+for sheet in ('../vrpetra/style.css', 'style.css'):
+    new = re.sub(rf'"{re.escape(sheet)}(\?v=\w+)?"', f'"{sheet}?v={mark(sheet)}"', new)
 if '--check' in sys.argv:
     print('right' if new == page else 'index.html needs new marks: python tools/stamp.py')
     sys.exit(new != page)
