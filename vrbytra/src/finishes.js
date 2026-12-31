@@ -119,7 +119,16 @@ function sheet() {
     const word = (name, x, y, w, h, text, font, ink, paper) => cell(name, x, y, w, h, () => { if (paper) { g.fillStyle = paper; g.fillRect(0, 0, w, h); } g.fillStyle = ink; g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 2, w - 6); });
     word('bytra', 440, 310, 400, 110, 'BYTRA', '600 84px Georgia, serif', '#2f2820');
     word('private', 740, 140, 220, 50, 'PRIVADO', '600 34px sans-serif', '#4a443a', '#c9c2b4');
-    ['101', '102', '103', '104', '105', '201', '202', '203', '204', '205', '301', '302'].forEach((t, i) => cell(t, 880 + (i % 3) * 46, 200 + (i / 3 | 0) * 110, 40, 104, (w, h) => { g.fillStyle = '#8f887a'; g.fillRect(0, 0, w, h); g.fillStyle = '#efe9dc'; g.font = '600 32px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; [...t].forEach((q, k) => { g.save(); g.translate(w / 2, h / 2 + (k - 1) * 28); g.rotate(-Math.PI / 2); g.fillText(q, 0, 1); g.restore(); }); }));
+    // the numbers of the rooms: strips of brushed steel with the digits cut out one above the other, so that the wall shows through
+    ['101', '102', '103', '104', '105', '201', '202', '203', '204', '205', '301', '302'].forEach((t, i) => cell(t, 280 + i * 60, 858, 36, 162, (w, h) => {
+        const steel = g.createLinearGradient(0, 0, w, h); for (const [k, c] of [[0, '#74716b'], [0.35, '#8d8a84'], [0.6, '#6b6862'], [1, '#7b7871']]) steel.addColorStop(k, c);
+        g.fillStyle = steel; g.beginPath(); g.roundRect(0.5, 0.5, w - 1, h - 1, 4); g.fill();
+        for (let k = 0; k < h; k += 1.5) { g.fillStyle = `rgba(${r() < 0.5 ? '40,38,34' : '255,252,245'},${r() * 0.12})`; g.fillRect(1, k, w - 2, 1); }
+        g.strokeStyle = 'rgba(48,45,40,0.75)'; g.lineWidth = 1.5; g.stroke();
+        g.font = '600 48px "DIN Alternate", Bahnschrift, "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000';
+        [...t].forEach((q, k) => g.fillText(q, w / 2, h / 2 + 2 + (k - 1) * 49, w - 9));
+        g.globalCompositeOperation = 'source-over'; g.fillStyle = steel; [...t].forEach((q, k) => { if (q === '0') g.fillRect(w / 2 - 1.5, h / 2 + (k - 1) * 49 - 24, 3, 48); });
+    }));
     cell('mat', 440, 430, 420, 420, (w, h) => { g.fillStyle = '#c39a63'; g.fillRect(0, 0, w, h); for (let a = w / 2; a > 4; a -= 9) { g.strokeStyle = css([165 + r() * 60, 125 + r() * 45, 75 + r() * 30]); g.lineWidth = 7; g.beginPath(); g.arc(w / 2, h / 2, a, 0, 7); g.stroke(); } });
     cell('drinks', 0, 660, 260, 340, (w, h) => { g.fillStyle = '#16191c'; g.fillRect(0, 0, w, h); for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) { g.fillStyle = ['#3d6b3c', '#9aa03a', '#7e2a28', '#9c9a92', '#34507c', '#9a6a30'][(i + j * 2) % 6]; g.fillRect(24 + i * 37, 40 + j * 74, 24, 46); g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(28 + i * 37, 44 + j * 74, 4, 38); } g.fillStyle = 'rgba(200,215,230,0.12)'; g.fillRect(0, 0, w * 0.4, h); });
     const t = new THREE.CanvasTexture(c);
@@ -149,9 +158,10 @@ export class Rooms extends Interior {
         super(outside, cell);
         if (!made) {
             const basic = o => new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, ...o });
-            made = { wall: basic({}), signs: basic({ map: sheet(), transparent: true }), leaf: basic({ side: THREE.DoubleSide }),
+            made = { signs: basic({ map: sheet(), transparent: true }), leaf: basic({ side: THREE.DoubleSide }),
                 glowbeam: basic({ transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false }), glowglass: basic({ transparent: true, opacity: 0.13, side: THREE.DoubleSide, depthWrite: false }), glowribs: basic({ map: paint(128, 'ribs', (g, r, w, n) => { for (let i = 0; i < n; i += 2) { const v = 190 + r() * 65 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(i, 0, 2, n); } }), transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false }) };
-            for (const [k, f] of Object.entries(PAINT)) made[k] = basic({ map: f(k === 'weave' || k === 'cloth' ? 256 : k === 'rough' ? 1024 : 512) });
+            for (const k of ['wall', 'plain']) made[k] = basic({ side: THREE.DoubleSide });
+            for (const [k, f] of Object.entries(PAINT)) made[k] = basic({ map: f(k === 'weave' || k === 'cloth' ? 256 : k === 'rough' ? 1024 : 512), side: THREE.DoubleSide });
         }
         Object.assign(this.mats, made);
         for (const k in made) this.M[k] = new Mesher();
@@ -190,7 +200,8 @@ export class Rooms extends Interior {
     // The face of a wall. holes: [middle, foot, width, height] or a list of points; top: height at its right end, if it slopes
     wall(m, a, b, y0, y1, col = [1, 1, 1], { holes = [], k = 2.4, top = y1, skirt } = {}) {
         const l = this.on(a, b), s = new THREE.Shape([V(0, y0), V(l, y0), V(l, top), V(0, y1)]);
-        for (const h of holes) s.holes.push(new THREE.Path(Array.isArray(h[0]) || h[0].isVector2 ? h.map(p => p.isVector2 ? p : V(...p)) : [V(h[0] - h[2] / 2, h[1]), V(h[0] - h[2] / 2, h[1] + h[3]), V(h[0] + h[2] / 2, h[1] + h[3]), V(h[0] + h[2] / 2, h[1])]));
+        // a doorway starts a millimetre above the foot of its wall: a hole that touches the edge can come out filled
+        for (const h of holes.map(h => (!Array.isArray(h[0]) && !h[0].isVector2 && h[1] <= y0 ? [h[0], y0 + 0.001, h[2], h[1] + h[3] - y0 - 0.001] : h))) s.holes.push(new THREE.Path(Array.isArray(h[0]) || h[0].isVector2 ? h.map(p => p.isVector2 ? p : V(...p)) : [V(h[0] - h[2] / 2, h[1]), V(h[0] - h[2] / 2, h[1] + h[3]), V(h[0] + h[2] / 2, h[1] + h[3]), V(h[0] + h[2] / 2, h[1])]));
         this.add(m, new THREE.ShapeGeometry(s), col, k);
         if (skirt) {
             let x = 0;
@@ -220,6 +231,9 @@ export class Rooms extends Interior {
         for (let i = 0; i < 4; i++) uv.setXY(i, uv.getX(i) ? u1 : u0, uv.getY(i) ? v1 : v0);
         this.add('signs', g.translate(x, y + h / 2, z), [1, 1, 1]);
     }
+
+    // The steel plate with the number of a room, x and y of its middle
+    number(name, x, y, z = 0.01) { this.sign(name, x, y - 0.1, z, 0.045, 0.2); }
 
     // A thin rod from p to q
     bar(p, q, r, col, m = 'plain', n = 6) {

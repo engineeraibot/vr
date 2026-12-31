@@ -20,13 +20,15 @@ export function buildInside(world, hotel, materials) {
 // Behind the open doorway in the wall of the wing: olive wall, two doors of pine, round mats
 const NOOK = { x0: 0.3, x1: 2.4, z: -2.6, top: G + 2.75 };
 function nook(R) {
+    // 105 has its own glazed door in the courtyard, that hotel.js builds; the plate hangs on the stones to the left of it
+    R.on([8.6, -14.5], [8.6, -9.7]); R.number('105', 1.4 - 0.575 - 0.1, G + 1.56, 0.045); R.box('plain', 1.4 - 0.575 - 0.1, G + 1.465, 0.038, 0.04, 0.19, 0.004, [0.95, 0.9, 0.8]);      // light behind the digits: the stone is dark there
     const { x0, x1, z, top } = NOOK, W = wing, c = DARK.map(v => v * 1.55), l = x1 - x0;
     const P = [W(x0, -0.505), W(x1, -0.505), W(x1, z), W(x0, z)];
     for (const [m, y, down, col] of [['slab', G, false, [1.12, 1.12, 1.12]], ['wall', top, true, WHITE]]) { const q = P.map(([x, Z]) => [x, y, Z]); if (down) q.reverse(); R.M[m].quad(...q, ...q.map(p => [p[0] / 1.8, p[2] / 1.8]), col); }
     R.wall('wall', W(x0, z), W(x1, z), G, top, c, { skirt: CREAM }); R.put(l * 0.45, G, 0.3, 0, () => demijohn(R, 0.21));
     R.shine(0.5, top - 0.5, 0.1, 0.4, 0.8); R.shine(l - 0.5, top - 0.5, 0.1, 0.4, 0.8);
     R.wall('wall', W(x0, -0.505), W(x0, z), G, top, WHITE, { skirt: CREAM }); door(R, 1.1, G, 0.86, 2.15, { kind: 'pine', number: '103', side: 1 });
-    R.wall('wall', W(x1, z), W(x1, -0.505), G, top, WHITE, { skirt: CREAM }); door(R, 1.0, G, 0.86, 2.15, { kind: 'pine', number: '104', side: -1 });
+    R.wall('wall', W(x1, z), W(x1, -0.505), G, top, WHITE, { skirt: CREAM }); door(R, 1.0, G, 0.86, 2.15, { kind: 'pine', number: '104', hand: -1, side: -1 });
     R.wall('wall', W(x1, -0.505), W(x0, -0.505), G, top, WHITE, { holes: [[x1 - 1.35, G, 1.15, 2.3]] });
     for (const x of [x0 + 0.42, x1 - 0.42]) { const [X, Z] = W(x, z / 2 - 0.35); R.at = new THREE.Matrix4().makeRotationX(-Math.PI / 2).setPosition(X, G + 0.012, Z + 0.32); R.sign('mat', 0, 0, 0, 0.62, 0.62); }
     for (const x of [x0 + 0.55, x1 - 0.55]) { const [X, Z] = W(x, z + 0.4); R.spot(X, top, Z, 1); }
@@ -43,7 +45,7 @@ function feet(world) {
         box(STAIR, WELL, -5.85, HALL, x => f1(x)), box(WELL, SIDE, -5.85, HALL, L1), box(WELL, SIDE, -8.1, -5.85, (x, z) => f2(-z)), box(WELL, SIDE, BACK, -8.1, L2), box(STAIR, WELL, BACK, -8.1, x => f3(-x)),
         box(X0, STAIR, BACK, HALL, F1), box(STAIR, LIFT, -5.85, HALL, F1), box(SIDE, LIFT, BACK, HALL, F1), box(1.5, X0, BACK, -7.9, F1),
         box(A.x0, A.x1, HALL, A.turn, (x, z) => a1(z)), box(A.x0, A.x3, A.turn, A.front, y1), box(A.x2 - 0.05, A.x3, A.top, A.turn, (x, z) => a2(-z)), box(A.x0, A.x3, A.back, A.top, DECK),
-        box(H.x0, H.x1, H.z1 - 0.45, H.z0, LOUNGE), box(H.door - 0.6, H.door + 0.6, H.z0, H.z0 + 0.32, (LOUNGE + F1) / 2), box(H.door - 0.6, H.door + 0.6, H.z0 + 0.32, BACK, F1),
+        box(H.x0, H.x1, H.z1 - 0.6, H.z0, LOUNGE), box(H.door - 0.6, H.door + 0.6, H.z0, H.z0 + 0.32, (LOUNGE + F1) / 2), box(H.door - 0.6, H.door + 0.6, H.z0 + 0.32, BACK, F1),
         box(LIFT, LIFT + 1.6, LIFTZ - 0.7, LIFTZ + 0.7, G), box(LIFT, LIFT + 1.6, LIFTZ - 0.7, LIFTZ + 0.7, F1),
         (x, z) => {
             const [a, o] = inWing(x, z), p = PASSAGE;
@@ -61,12 +63,13 @@ function walls(world) {
     const run = (lo, hi, ...p) => { for (let i = 0; i + 1 < p.length; i++) world.addLine(...at(...p[i]), ...at(...p[i + 1]), lo, hi); };
     const block = (lo, hi, x, z, w, d) => run(lo, hi, [x - w / 2, z - d / 2], [x + w / 2, z - d / 2], [x + w / 2, z + d / 2], [x - w / 2, z + d / 2], [x - w / 2, z - d / 2]);
     const O = -9, low = 3.35, A = ATTIC, H = HOUSE, S = [HOUSE.door - HOUSE.w / 2, HOUSE.door + HOUSE.w / 2], LZ = [LIFTZ - 0.45, LIFTZ + 0.45];
-    // hall and lobby
+    // hall and lobby, with the leaves of the front door
+    run(O, low, [6.36, -0.45], [6.4, -1.36]); run(O, low, [8.14, -0.45], [8.1, -1.36]);
     run(O, low, [6.31, 0], [6.31, -0.45], [5.3, -0.45], [5.3, -4.4], [5.72, -4.4], [5.72, HALL], [X0, HALL], [X0, BACK], [6.45, BACK], [6.45, -9.7]);
     run(O, low, [8.19, 0], [8.19, -0.45], [9.2, -0.45], [9.2, -4.4], [8.78, -4.4], [8.78, HALL], [9.2, HALL]); run(O, F1, [STAIR, HALL], [SIDE, HALL]);
     run(O, low, [5.3, -2.2], [6.3, -2.2]); run(O, low, [8.2, -2.2], [9.2, -2.2]); run(O, low, [6.3, -2.2], [6.1, -3.1]); run(O, low, [8.2, -2.2], [8.4, -3.1]);
     run(O, low, [7.95, -9.7], [7.95, BACK], [STAIR, BACK]); run(O, F1 - 0.2, [STAIR, BACK], [SIDE, BACK]);
-    block(O, low, 5.6, -6.65, 1, 3.4); block(O, low, 7.05, -7.15, 0.66, 1.1); block(O, low, 8.52, -9.0, 1, 0.35); block(O, low, 5.6, -8.75, 0.5, 0.5); block(O, low, 10.35, -7.0, 0.8, 1.75);
+    block(O, low, 5.65, -6.55, 1.1, 3.5); block(O, low, 7.05, -7.15, 0.66, 1.1); block(O, low, 8.55, -9.0, 0.9, 0.4); block(O, low, 5.5, -8.88, 0.5, 0.5); block(O, low, 10.35, -7.0, 0.8, 1.75);
     // stairs: walls, the well, and what is too low under them
     run(O, L2 - 0.2, [SIDE, HALL], [SIDE, -8.17]); run(O, L2 - 0.2, [SIDE, -9.08], [SIDE, BACK]); run(1.1, L2 + 1, [SIDE, HALL], [SIDE, BACK]);
     run(O, L1 + 0.3, [STAIR, -5.85], [WELL, -5.85]); run(1.7, L2 + 0.1, [WELL, -5.85], [WELL, -8.1]); run(O, 0.9, [WELL, -5.85], [WELL, -7.3], [SIDE, -7.3]); run(L2 - 0.1, F1 - 0.05, [STAIR, -8.1], [WELL, -8.1]);
