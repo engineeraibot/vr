@@ -1,17 +1,18 @@
-"""Cuts the piece around the hotel out of the data of ../vrpetra: the hotel, the parish church and the houses next to them.
+"""Cuts the piece around the hotel out of the data of ../vrpetra: the hotel, the parish church and all houses round them, and the rest of
+the village near by as plain blocks on coarse terrain.
 Nothing is measured again here, so run it after the data of vrpetra changed:
 python tools/crop.py"""
 import json
 import math
 import os
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FROM, TO = os.path.join(HERE, '..', '..', 'vrpetra', 'data'), os.path.join(HERE, '..', 'data')
-WEST, SOUTH, EAST, NORTH = LIMITS = [-195, -5, -20, 155]        # metres from the monument to Juniper Serra
-HOTEL, CHURCH = 45, 25                                         # houses this near to the hotel or to the church are kept
-BARE = (190, 178, 158)                                         # the ground where a house was left out
+WEST, SOUTH, EAST, NORTH = LIMITS = [-200, -10, -10, 160]        # metres from the monument to Juniper Serra
+OVER = 70                                                      # metres that a house may reach over the edge
+STEP = 10                                                      # the squares of the terrain under the rest of the village
 
 
 def read(name):
@@ -39,17 +40,9 @@ def to_line(p, a, b):
     return math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t)
 
 
-def gap(p, q):
-    sides = lambda o: list(zip(o, o[1:] + o[:1]))
-    return min([to_line(a, *s) for a in p for s in sides(q)] + [to_line(a, *s) for a in q for s in sides(p)])
-
-
 D = read('petra.json')
 outline = lambda b: [p for v in b['v'] for p in pairs(v['p'])]
-one = lambda kind: pairs(next(b for b in D['buildings'] if b.get('k') == kind)['v'][0]['p'])
-hotel, church = one('hotel'), one('church')
-near = lambda b: all(within(*p, -3) for p in outline(b)) and (min(gap(pairs(v['p']), hotel) for v in b['v']) < HOTEL or min(gap(pairs(v['p']), church) for v in b['v']) < CHURCH)
-kept = [b for b in D['buildings'] if near(b)]
+kept = [b for b in D['buildings'] if any(within(*p) for p in outline(b)) and all(within(*p, OVER) for p in outline(b))]
 ids = {b['id'] for b in kept}
 gone = [pairs(v['p']) for b in D['buildings'] if b['id'] not in ids for v in b['v'] if any(within(*p, 5) for p in pairs(v['p']))]
 
@@ -91,6 +84,7 @@ out = {
     'setts': [s for s in D['setts'] if all(within(*p) for p in pairs(s[1:]))], 'settLines': [s for s in D['settLines'] if within(s[2] / 100, s[3] / 100)], 'cypresses': [c for c in D['cypresses'] if within(c[0], c[1])],
 }
 write('bytra.json', out)
+print('made by hand:', [(b['k'], b['id']) for b in kept if b.get('k')])
 print(len(kept), 'houses,', len(gone), 'parts left out;', {k: len(v) for k, v in out.items() if isinstance(v, list)})
 
 F = read('facades.json')
@@ -108,15 +102,30 @@ for name in ['ground.webp', 'kerb.webp', 'aerial.jpg']:
     box = [(WEST - D['limits'][0]) * kx, (D['limits'][3] - NORTH) * ky, (EAST - D['limits'][0]) * kx, (D['limits'][3] - SOUTH) * ky]
     size = (round(box[2] - box[0]), round(box[3] - box[1]))
     im = im.resize(size, Image.LANCZOS, box=box) if name == 'aerial.jpg' else im.crop([round(v) for v in box])
-    k = size[0] / (EAST - WEST)
-    place = lambda p: ((p[0] - WEST) * k, (NORTH - p[1]) * k)
-    if name == 'aerial.jpg':                                   # no roofs lying on the ground
-        mask = Image.new('L', size, 0)
-        for o in gone:
-            ImageDraw.Draw(mask).polygon([place(p) for p in o], fill=255)
-        mask = mask.filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(1.2))
-        im = Image.composite(Image.new('RGB', size, BARE), im, mask)
+    if name == 'aerial.jpg':
         im.save(os.path.join(TO, name), quality=88)
     else:
         im.save(os.path.join(TO, name), lossless=True, quality=100, method=6)
     print(name, im.size, os.path.getsize(os.path.join(TO, name)) // 1024, 'KB')
+
+# --- the village around: outline, foot, top and colour of the roof of every other house, heights every STEP metres, the aerial photo
+W, S, E, N = FAR = D['limits']
+away = lambda x, y: math.hypot(max(WEST - x, 0, x - EAST), max(SOUTH - y, 0, y - NORTH))
+area = lambda p: abs(sum(a * d - b * c for (a, b), (c, d) in zip(p, p[1:] + p[:1]))) / 2
+top = lambda x, y: D['height'][(y - D['limits'][1]) // cell * n + (x - D['limits'][0]) // cell]
+foot = lambda p: min(top(max(W, min(E, round(x))), max(S, min(N, round(y)))) for x, y in p)
+blocks = []
+for b in D['buildings']:
+    if b['id'] in ids:
+        continue
+    for v in b['v']:
+        p = pairs(v['p'])
+        if area(p) < (4 if away(*p[0]) < 150 else 20):         # sheds that nobody can see from here
+            continue
+        blocks.append([[round(q * 10) for xy in p for q in xy], foot(p), v.get('t', foot(p) + 600), v.get('q', 'b0a294')])
+write('village.json', {'limits': FAR, 'step': STEP, 'height': [top(x, y) for y in range(S, N + 1, STEP) for x in range(W, E + 1, STEP)], 'blocks': blocks,
+    'trees': [[*D['trees'][i:i + 3], D['tall'][i // 3]] for i in range(0, len(D['trees']), 3) if 3 < away(D['trees'][i] / 10, D['trees'][i + 1] / 10) < 260]})
+im = Image.open(os.path.join(FROM, 'aerial.jpg')).convert('RGB')
+im = im.resize((1232, 1694), Image.LANCZOS)
+im.save(os.path.join(TO, 'village.jpg'), quality=80)
+print(len(blocks), 'blocks; village.jpg', os.path.getsize(os.path.join(TO, 'village.jpg')) // 1024, 'KB')

@@ -14,7 +14,16 @@ const rounded = (R, m, x, y, z, w, h, d, col, r = 0.05, k = 1) => {           //
 export const cushion = (R, x, y, z, s, col, tilt = -0.35, turn = 0, m = 'cloth') => { const g = new THREE.SphereGeometry(0.5, 10, 8), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const f = v => Math.sign(v) * Math.min(0.5, Math.abs(v) * 1.35); p.setXY(i, f(p.getX(i)), f(p.getY(i))); } R.add(m, g.scale(s, s, s * 0.3).rotateX(tilt).rotateY(turn).translate(x, y + s * 0.46, z), col, 0.6); };
 
 // A leaf that hangs over: from the foot in the direction a, rising and falling
+// Leaves and twigs of a plant end before the walls and furniture beside it: room = [x from, x to, z from, z to], seen from its pot
+export function tucked(R, room, draw) { const was = R.room; R.room = room; draw(); R.room = was; }
+function reach({ room }, x, z, a, long) {
+    if (!room) return long;
+    const c = Math.cos(a), s = Math.sin(a), to = (d, lo, hi, p) => (Math.abs(d) < 1e-3 ? Infinity : Math.max(0, ((d > 0 ? hi : lo) - p) / d));
+    return Math.min(long, to(c, room[0], room[1], x), to(s, room[2], room[3], z));
+}
+
 function blade(R, x, y, z, a, long, wide, up, droop, col, n = 4) {
+    long = Math.max(0.03, reach(R, x, z, a, long * Math.cos(up)) / Math.cos(up));
     const c = Math.cos(a), s = Math.sin(a), M = R.M.leaf, v = new THREE.Vector3(), at = (t, e) => v.set(x + c * long * t * Math.cos(up) - s * e, y + long * t * Math.sin(up) - droop * long * t * t, z + s * long * t * Math.cos(up) + c * e).applyMatrix4(R.at).toArray(), w = t => wide * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.88)) * 0.5, o = [0, 0];
     for (let i = 0; i < n; i++) { const t = i / n, q = (i + 1) / n, f = col.map(k => k * (0.75 + 0.4 * q)); M.quad(at(t, -w(t)), at(t, w(t)), at(q, w(q)), at(q, -w(q)), o, o, o, o, f); }
 }
@@ -22,7 +31,7 @@ function blade(R, x, y, z, a, long, wide, up, droop, col, n = 4) {
 // A palm of thin stems with feathered leaves
 export function palm(R, y, h, spread, n = 12, col = rgb('#4f8a35')) {
     each(n, (i, a0) => {
-        const a = a0 * 2.4 + i, rise = h * (0.45 + 0.55 * ((i * 7) % n) / n), out = spread * (0.45 + 0.5 * ((i * 5) % n) / n), c = Math.cos(a), s = Math.sin(a), f = col.map(k => k * (0.7 + 0.5 * ((i * 3) % 7) / 7));
+        const a = a0 * 2.4 + i, rise = h * (0.45 + 0.55 * ((i * 7) % n) / n), out = reach(R, 0, 0, a, spread * (0.45 + 0.5 * ((i * 5) % n) / n)), c = Math.cos(a), s = Math.sin(a), f = col.map(k => k * (0.7 + 0.5 * ((i * 3) % 7) / 7));
         const p = t => [c * out * t * t, y + rise * (1.35 * t - 0.35 * t * t), s * out * t * t];
         for (let k = 0; k < 4; k++) R.bar(p(k / 4), p((k + 1) / 4), 0.008, f, 'plain', 4);
         for (let k = 0; k < 13; k++) for (const e of [-1, 1]) { const t = 0.42 + 0.58 * k / 12, q = p(t); blade(R, ...q, a + e * (1.05 - 0.7 * (k / 12)), spread * (0.42 - 0.2 * (k / 12)), 0.035, 0.35, 0.75, f, 2); }
@@ -38,7 +47,7 @@ export function pot(R, r, h, col, m = 'plain', soil = rgb('#3b2a1f')) { R.lathe(
 export function branches(R, y, h, col, n = 9, tips = null, spread = 0.35) {
     each(n, (i, a) => {
         let p = [0, y, 0];
-        const lean = spread * (0.5 + 0.5 * ((i * 5) % n) / n);
+        const lean = Math.min(...[0.5, 1, 1.5, 2].map(k => reach(R, 0, 0, a + k, spread * (0.5 + 0.5 * ((i * 5) % n) / n))));
         for (let k = 1; k <= 4; k++) { const t = k / 4, q = [Math.cos(a + k * 0.5) * lean * t, y + h * t * (0.7 + 0.3 * ((i * 3) % n) / n), Math.sin(a + k * 0.5) * lean * t]; R.bar(p, q, 0.006, col, 'plain', 4); if (tips && k > 1) R.ball(...q, 0.022 + 0.02 * ((i + k) % 3), tips[(i + k) % tips.length]); p = q; }
     });
 }
@@ -74,15 +83,15 @@ export function woodTable(R, w, d, h, legs = BLACK, top = rgb('#8a5a3a'), thick 
 export function candles(R) { R.box('wood', 0, 0, 0, 0.5, 0.03, 0.22, WALNUT, 0, 1); for (const [x, h] of [[-0.16, 0.1], [-0.05, 0.16], [0.08, 0.12]]) { R.rod('plain', x, 0.03, 0, 0.035, 0.035, h, rgb('#e6dac2'), 10); } R.put(0.18, 0.03, 0, 0, () => bush(R, 0, 0.08, 0, 0.09, rgb('#7d6a4a'), 26, 0.05)); }
 
 // The old wood of the doors to the rooms: three panels, frame, handle with a card reader
-export function door(R, x, y, w, h, { kind = 'red', number, frame = true, z = 0.02, hand = 1, side = 1 } = {}) {
+export function door(R, x, y, w, h, { kind = 'red', number, frame = true, z = 0.02, hand = 1, side = 1, lock = true } = {}) {
     const red = kind === 'red', m = red ? 'wood' : kind === 'pine' ? 'pine' : 'plain', c = red ? rgb('#5e3024') : kind === 'pine' ? [1, 1, 1] : SAGE, dark = c.map(v => v * 0.62), f = red ? rgb('#6e3d2a') : c;
     R.box(m, x, y, z - 0.02, w, h, 0.04, c, 0, 1.6);
     if (red) for (const [a, b] of [[0.04, 0.36], [0.41, 0.09], [0.55, 0.4]]) { R.box('plain', x, y + a * h, z + 0.001, w * 0.74, b * h, 0.012, dark); R.box(m, x, y + a * h + 0.025, z + 0.006, w * 0.74 - 0.05, b * h - 0.05, 0.018, c.map(v => v * 1.08), 0, 1.6); }
     if (frame) { const b = 0.09, t = 0.06; for (const e of [-1, 1]) R.box(m, x + e * (w / 2 + b / 2), y, 0.02, b, h + b, t, f, 0, 1.6); R.box(m, x, y + h, 0.02, w, b, t, f, 0, 1.6); }
     const hx = x + hand * (w / 2 - 0.09);
-    if (kind !== 'plain') { R.box('plain', hx, y + 0.92, z + 0.012, 0.05, 0.27, 0.02, STEEL); R.box('plain', hx, y + 1.1, z + 0.024, 0.04, 0.09, 0.012, BLACK); }
+    if (kind !== 'plain') { R.box('plain', hx, y + 0.92, z + 0.012, 0.05, 0.27, 0.02, STEEL); if (lock) R.box('plain', hx, y + 1.1, z + 0.024, 0.04, 0.09, 0.012, BLACK); }
     R.box('plain', hx - hand * 0.05, y + 1, z + 0.05, 0.13, 0.02, 0.02, STEEL);
-    if (number) R.sign(number, x + side * (w / 2 + 0.2), y + 1.5, 0.008, 0.055, 0.15);
+    if (number) R.number(number, x + side * (w / 2 + 0.15), y + 1.56);
 }
 
 export function extinguisher(R, x, y, z = 0.09, sign = 0.75) {

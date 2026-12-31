@@ -33,7 +33,9 @@ export function buildHotel(world, materials) {
     front(H); corner(H); attic(H); terraces(H); wing(H); yard(H); pool(H); furniture(H, group, materials); floors(H);
     for (let i = 0; i < M.tiles.col.length; i += 3) { M.tiles.col[i] *= 1.12; M.tiles.col[i + 1] *= 0.9; M.tiles.col[i + 2] *= 0.78; }     // new tiles
     neighbour(H);
-    for (const k in M) if (M[k].pos.length) group.add(M[k].mesh(k === 'glass' ? new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }) : materials[k], k !== 'dark' && k !== 'glass'));
+    // leaves, chairs and cloth are thin: they show from both sides
+    const both = m => Object.assign(m.clone(), { side: THREE.DoubleSide, onBeforeCompile: m.onBeforeCompile, customProgramCacheKey: m.customProgramCacheKey });
+    for (const k in M) if (M[k].pos.length) group.add(M[k].mesh(k === 'plain' || k === 'leaves' || k === 'tiles' ? both(materials[k]) : k === 'glass' ? new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }) : materials[k], k !== 'dark' && k !== 'glass'));
     group.add(lettering());
     return group;
 }
@@ -271,8 +273,8 @@ function attic(H) {
 const PARAPET = 9.12, END = 13.1;
 function terraces(H) {
     const { M } = H, z0 = BACK, z1 = -9.7, o = side(0, 0, 0);
-    flat(M.plain, DECK - 0.02, CREAM, 1, [0, 0], [LEN, 0], [LEN, -1.1], [-0.12, -1.1]);
-    flat(M.plain, DECK - 0.02, CREAM, 1, [-0.12, -1.1], [1, -1.1], [1, BACK], [-0.5, BACK]);
+    flat(M.plain, DECK - 0.02, CREAM, 1, [0, 0], [LEN, 0], [LEN, -0.98], [-0.11, -0.98]);
+    flat(M.plain, DECK - 0.02, CREAM, 1, [-0.11, -0.98], [1, -0.98], [1, BACK], [-0.5, BACK]);
     flat(M.plain, DECK, TILE, 1, [-0.4, z0], [END, z0], [END, z1], [-0.95, z1]);
     for (let x = -0.6; x < END; x += 0.33) box(M.plain, o, x, DECK, (z0 + z1) / 2, 0.012, 0.004, z0 - z1 - 0.2, rgb('#b98066'));
     for (let z = z1 + 0.33; z < z0; z += 0.33) box(M.plain, o, END / 2 - 0.3, DECK, z, END + 0.4, 0.004, 0.012, rgb('#b98066'));
@@ -288,7 +290,7 @@ function terraces(H) {
     box(M.plain, o, END + 0.07, 7.4, (z0 + z1) / 2, 0.14, PARAPET - 7.4, z0 - z1, ROSE);
     box(M.plain, o, END + 0.07, PARAPET, z0 - 0.75, 0.14, 1.5, 1.5, ROSE);
     box(M.plain, o, LEN - 0.08, 7.4, (z0 + z1) / 2, 0.16, 2.6, z0 - z1, ROSE);
-    flat(M.plain, 7.5, rgb('#c9c2b8'), 1, [END, z0], [LEN, z0], [LEN, z1], [END, z1]);
+    flat(M.plain, 7.6, rgb('#c9c2b8'), 1, [END, z0], [LEN, z0], [LEN, z1], [END, z1]);
     for (const [x, z] of [[13.9, -8.9], [14.9, -8.9], [14.3, -7.4], [15.4, -6.6]]) {
         box(M.plain, o, x, 7.55, z, 0.95, 1.2, 0.4, WHITE);
         M.dark.add(new THREE.CircleGeometry(0.38, 18).translate(x - 0.12, 8.2, z + 0.205), o, IRON);
@@ -363,10 +365,11 @@ function pot(H, x, z, y, r, h, col, plant, size = 1) {
     if (y === null) world.addCircle(...H.at(x, z), r + 0.05);
     const T = Y + h;
     if (plant === 'leaves') { H.bushes.push([x, T + 0.1, z, r * 1.15 * size]); return; }
-    const aloe = plant === 'aloe', trunk = aloe ? 1.3 * size : 0.14, n = aloe ? 34 : 26, long = (aloe ? 0.85 : 0.42) * size, g = rgb(aloe ? '#5c8a45' : '#58743a');
+    const aloe = plant === 'aloe', trunk = aloe ? 1.3 * size : 0.14, n = aloe ? 34 : 26, full = (aloe ? 0.85 : 0.42) * size, g = rgb(aloe ? '#5c8a45' : '#58743a');
     M.plain.prism(x, T - 0.05, z, aloe ? 0.08 : 0.06, 0.05, trunk + 0.05, 7, 1, rgb('#8a7458'));
+    const wx = S1[0] - S0[0], wz = S1[1] - S0[1], wl = Math.hypot(wx, wz), off = Math.abs((x - S0[0]) * wz - (z - S0[1]) * wx) / wl - 0.1;      // no leaf goes into the wall of the wing
     for (let i = 0; i < n; i++) {
-        const a = i * 2.4, up = 1.25 - 1.5 * (i / n), d = [Math.cos(a), Math.sin(a)], w = long * 0.09, t = [0, 0], k = g.map(v => v * (0.75 + 0.45 * ((i * 7) % 10) / 10));
+        const a = i * 2.4, up = 1.25 - 1.5 * (i / n), d = [Math.cos(a), Math.sin(a)], w = full * 0.09, out = (d[0] * wz - d[1] * wx) / wl * Math.cos(up) * full, long = out > off ? full * off / out : full, t = [0, 0], k = g.map(v => v * (0.75 + 0.45 * ((i * 7) % 10) / 10));
         const p = (u, e) => [x + d[0] * u * long * Math.cos(up) - d[1] * e, T + trunk + u * long * Math.sin(up) - (aloe ? 0.55 : 0.25) * u * u * long, z + d[1] * u * long * Math.cos(up) + d[0] * e];
         for (const [u, v, e, f] of [[0, 0.5, w * 0.6, w], [0.5, 1, w, 0.002]]) { M.plain.quad(p(u, -e), p(u, e), p(v, f), p(v, -f), t, t, t, t, k); M.plain.quad(p(u, e), p(u, -e), p(v, -f), p(v, f), t, t, t, t, k.map(q => q * 0.7)); }
     }
@@ -398,6 +401,7 @@ function wing(H) {
         H.line(p, q, undefined, 3.4);
         const h = m.clone().multiply(new THREE.Matrix4().makeRotationY(e * 1.42).setPosition(g + e * (r + 0.02), 0, -0.5));
         for (const f of [0, Math.PI]) leaf(M.openings, h.clone().multiply(new THREE.Matrix4().makeRotationY(f).setPosition(e * r / 2, 0, 0)), 'boards', 0, -0.1, r, 2.35, 0.03, rgb('#7d5a3b'));
+        const [f0, f1] = [0, e * r].map(x => new THREE.Vector3(x, 0, 0).applyMatrix4(h)); H.line([f0.x, f0.z], [f1.x, f1.z], undefined, 3.4);
     }
     const A = H.at(...a), slope = [[a[0] - 0.1, a[1] - 1], [a[0] - 0.1, a[1] + 1], [b[0] + 0.1, b[1] + 1], [b[0] + 0.1, b[1] - 1]], y0 = world.height(...A) + 0.02;
     H.ramp = (x, z) => { const t = (x - a[0]) / (b[0] - a[0]); return t < -0.03 || t > 1.02 || Math.abs(z - a[1] - (b[1] - a[1]) * t) > 1.05 ? -Infinity : y0 + (YARD - y0) * Math.min(1, Math.max(0, t)); };
@@ -430,6 +434,7 @@ function yard(H) {
     railing(k, sg, 4.05, 0.8, 0.95);
     // the buttress, thinner towards its top
     M.stone.add(new THREE.ExtrudeGeometry(new THREE.Shape([V(0, 0.4), V(0.85, 0.4), V(0.3, 6.45), V(0, 6.6)]), { depth: 0.85, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(7.02, 0, 0), k, WARM, 2.4);
+    [[6.17, 0], [6.17, 0.8], [7.02, 0.8], [7.02, 0]].reduce((a, b) => { H.line(onWing(...a), onWing(...b), undefined, 3.4); return b; });
     // east: glazed doors under a wide arch, a low arch with a window, a door on the first floor with a railing
     const e = facing(E0, E1), el = far(E0, E1), X = x => x - E0[0], big = X(8.3), low = X(5.45), TOP = 7.0;
     rub(e, el, -0.4, TOP, [arch(big, 1.42, YARD - 0.6, 2.55), arch(low, 0.76, YARD + 0.3, 2.02), rect(X(4.35), 4.15, 1.25, 2.1), rect(X(11.2), 4.5, 0.8, 1.15)]);
@@ -472,8 +477,8 @@ function yard(H) {
     box(M.plain, f, 3.7, top - 0.02, 0.24, 7.6, 0.1, 0.11, rgb('#4a4846'));
     roof(M.tiles, [8.45, high + 0.06, -9.74], [16.2, high + 0.06, -9.74], [16.2, top + 0.02, -14.72], [8.45, top + 0.02, -14.72]);
     // the low rooms under the terrace of the pool, cream with a grey foot
-    const q1 = facing([SX, -14.5], [SX, STEP]), q2 = facing([SX, STEP], [13.04, STEP]), q3 = facing([13.04, STEP], E1);
-    const doors = [[2.4, YARD + 0.02, 1.15, 2.15], [4.4, YARD + 0.75, 0.36, 1.1]], deep = [[1.1, YARD + 0.75, 0.6, 1.1], [3, YARD + 0.75, 0.6, 1.1]];
+    const q1 = facing([SX, STEP], [SX, -14.5]), q2 = facing([13.04, STEP], [SX, STEP]), q3 = facing(E1, [13.04, STEP]);
+    const doors = [[3.23, YARD + 0.02, 1.15, 2.15], [1.23, YARD + 0.75, 0.36, 1.1]], deep = [[3.9, YARD + 0.75, 0.6, 1.1], [2, YARD + 0.75, 0.6, 1.1]];
     for (const [m, l, holes] of [[q1, 5.63, doors], [q2, 0.94, []], [q3, 5, deep]]) {
         plate(M.plaster, m, sheet(0, l, 0, POOL + 0.1, holes.map(q => rect(...q))), -0.3, 0.3, CREAM, 3);
         const low = new THREE.Shape([V(0, 0), V(l, 0), V(l, YARD + 0.95), V(0, YARD + 0.95)]);
@@ -491,10 +496,10 @@ function yard(H) {
         for (let i = 0; i <= n; i++) { const t = i / n; across ? bar(M.plain, [x0, y, z0 + (z1 - z0) * t], [x1, y, z0 + (z1 - z0) * t], 0.06, RUST) : bar(M.plain, [x0 + (x1 - x0) * t, y, z0], [x0 + (x1 - x0) * t, y, z1], 0.06, RUST); }
     };
     steel(11.75, 13.0, STEP - 0.05, -24.95, 3.75, 3, true);
-    steel(4.1, 8.55, -9.8, -13.6, 3.75, 2, false);
-    for (let i = 1; i < 11; i++) bar(M.plain, [4.1 + i * 0.4, 3.75, -12.75], [4.1 + i * 0.4, 3.75, -13.6], 0.02, IRON);
+    steel(4.1, 8.55, -9.8, -14.0, 3.75, 2, false);
+    for (let i = 1; i < 11; i++) bar(M.plain, [4.1 + i * 0.4, 3.75, -12.75], [4.1 + i * 0.4, 3.75, -14.0], 0.02, IRON);
     bar(M.plain, [4.1, 3.75, -12.75], [8.55, 3.75, -12.75], 0.06, RUST);
-    bar(M.plain, [4.3, YARD, -13.55], [4.3, 3.75, -13.55], 0.07, RUST); bar(M.plain, [8.5, YARD, -13.55], [8.5, 3.75, -13.55], 0.07, RUST);
+    bar(M.plain, [4.3, YARD, -13.95], [4.3, 3.75, -13.95], 0.07, RUST); bar(M.plain, [8.5, YARD, -13.95], [8.5, 3.75, -13.95], 0.07, RUST);
 }
 
 // Balustrade of pierced stone: in every field four petals round a ring
@@ -529,16 +534,16 @@ function pool(H) {
     // wall of big old blocks towards the neighbour
     plate(M.stone, facing([16.15, z1 - 0.3], [16.15, -14.5]), sheet(0, 10.7, 0, POOL + 1.75), -0.15, 0.3, WARM, 3);
     box(M.stone, side(16.05, -14.5, Math.PI / 2), 5.3, POOL + 1.75, 0, 10.7, 0.08, 0.45, STONE);
-    for (const [x, z, a] of [[12.95, -17.6, 1.9], [12.95, -19.3, 1.2], [15.2, -17.5, -1.3], [15.15, -19.4, -1.75]]) { deckchair(H, x, POOL, z, a); H.block(x, z, 0.8, 0.8, 3.4, 7.4); }
+    for (const [x, z, a] of [[12.99, -17.05, 2.85], [12.99, -19.14, 0.2], [15.2, -17.5, -1.3], [15.15, -19.4, -1.75]]) { deckchair(H, x, POOL, z, a); H.block(x, z, 0.8, 0.8, 3.4, 7.4); }
     // tall plant with leaves like oars in a pot of clay; the screen of heather on top of the wall
-    M.stone.add(new THREE.LatheGeometry([[0.2, 0], [0.33, 0.2], [0.35, 0.5], [0.27, 0.68], [0.22, 0.66], [0, 0.6]].map(p => V(...p)), 20).translate(15.4, POOL, -15.3), o, rgb('#a77d62')); H.block(15.4, -15.3, 0.7, 0.7, 3.4, 7.4);
+    M.stone.add(new THREE.LatheGeometry([[0.2, 0], [0.33, 0.2], [0.35, 0.5], [0.27, 0.68], [0.22, 0.66], [0, 0.6]].map(p => V(...p)), 20).translate(15.3, POOL, -15.5), o, rgb('#a77d62')); H.block(15.3, -15.5, 0.7, 0.7, 3.4, 7.4);
     for (let i = 0; i < 9; i++) {
-        const a = i * 0.7 + 1.6, h = 1.0 + (i % 4) * 0.36, c = Math.cos(a), d = Math.sin(a), q = (u, e, f = 0) => [15.4 + c * u - d * e, POOL + 0.6 + h + 0.75 * (u / 0.62) - 0.75 * (u / 0.62) ** 2 * 0.7 + f, -15.3 + d * u + c * e], t = [0, 0], g = rgb('#6a9a34').map(v => v * (0.75 + (i % 3) * 0.2));
-        bar(M.plain, [15.4 + c * 0.05, POOL + 0.55, -15.3 + d * 0.05], [15.4, POOL + 0.62 + h, -15.3], 0.028, g);
+        const a = i * 0.7 + 1.6, h = 1.0 + (i % 4) * 0.36, c = Math.cos(a), d = Math.sin(a), q = (u, e, f = 0) => [15.3 + c * u - d * e, POOL + 0.6 + h + 0.75 * (u / 0.62) - 0.75 * (u / 0.62) ** 2 * 0.7 + f, -15.5 + d * u + c * e], t = [0, 0], g = rgb('#6a9a34').map(v => v * (0.75 + (i % 3) * 0.2));
+        bar(M.plain, [15.3 + c * 0.05, POOL + 0.55, -15.5 + d * 0.05], [15.3, POOL + 0.62 + h, -15.5], 0.028, g);
         for (let k = 0; k < 6; k++) { const u0 = k * 0.12, u1 = u0 + 0.105, w = 0.17 * Math.sin(Math.PI * (k + 0.8) / 7); for (const e of [-1, 1]) { const v = [q(u0, 0), q(u1, 0), q(u1, e * w, -0.05), q(u0, e * w, -0.05)]; M.plain.quad(...v, t, t, t, t, g); M.plain.quad(...v.reverse(), t, t, t, t, g.map(x => x * 0.8)); } }
     }
     box(M.leaves, o, 16.12, POOL + 1.83, -19.8, 0.07, 0.75, 10.3, rgb('#80624a'));
-    for (const [x, z] of [[13.0, -18.45], [15.3, -18.45]]) { box(M.plain, o, x, POOL + 0.36, z, 0.45, 0.04, 0.45, rgb('#5c5049')); for (const [a, b] of [[-0.18, -0.18], [0.18, -0.18], [0.18, 0.18], [-0.18, 0.18]]) box(M.plain, o, x + a, POOL, z + b, 0.03, 0.36, 0.03, GREY); }
+    for (const [x, z] of [[12.95, -18.14], [15.3, -18.45]]) { box(M.plain, o, x, POOL + 0.36, z, 0.45, 0.04, 0.45, rgb('#5c5049')); for (const [a, b] of [[-0.18, -0.18], [0.18, -0.18], [0.18, 0.18], [-0.18, 0.18]]) box(M.plain, o, x + a, POOL, z + b, 0.03, 0.36, 0.03, GREY); }
     const lo = 3.4, hi = 7.4;
     for (const [a, b, d] of [[[SX + 0.2, -14.7], [13.25, -14.7], [13.25, -14.5]], [[15.7, -14.7], [14.35, -14.7], [14.35, -14.5]], [[SX + 0.2, -14.7], [SX + 0.2, STEP]], [[SX + 0.2, STEP], [13.24, STEP]], [[15.75, -14.7], [15.75, z1]], [[13.24, STEP], [13.24, z1]]]) { H.line(a, b, lo, hi); if (d) H.line(b, d, lo, hi); }
     H.block((X0 + X1) / 2, (A + B) / 2, X1 - X0, A - B, lo, hi);
@@ -547,7 +552,7 @@ function pool(H) {
 // --- tables, barrels, plants, the well and the strings of lamps in the courtyard
 function furniture(H, group, materials) {
     const { M } = H, o = side(0, 0, 0), black = [0.05, 0.05, 0.052];
-    for (const [x, z, t] of [[5.3, -15.6, 0.5], [4.9, -18.5, 0.35], [7.0, -18.4, 0.6], [6.3, -20.6, 0.45], [9.0, -17.1, 0.3]]) {
+    for (const [x, z, t] of [[5.3, -16.75, 0.5], [4.9, -18.5, 0.35], [7.0, -18.4, 0.6], [6.3, -20.6, 0.45], [9.0, -17.1, 0.3]]) {
         const m = side(x, z, t).setPosition(x, YARD, z);
         box(M.plain, m, 0, 0.72, 0, 0.82, 0.03, 0.82, rgb('#c79a72'));
         box(M.plain, m, 0, 0, 0, 0.07, 0.72, 0.07, black); box(M.plain, m, 0, 0, 0, 0.62, 0.03, 0.07, black); box(M.plain, m, 0, 0, 0, 0.07, 0.03, 0.62, black);
@@ -576,7 +581,7 @@ function furniture(H, group, materials) {
     M.dark.add(new THREE.SphereGeometry(0.045, 10, 8).translate(W[0], YARD + 1.84, W[1]), o, IRON);
     H.block(W[0], W[1], 1.5, 1.4, undefined, 3.4);
     // Christmas stars in bowls of stone, on two boards
-    for (const [x, z] of [[5.5, -14.3], [7.35, -14.7]]) {
+    for (const [x, z] of [[5.4, -14.1], [8.2, -14.85]]) {
         box(M.plain, o, x, YARD, z, 0.62, 0.02, 0.5, rgb('#b88f5a')); lathe([[0.12, 0.02], [0.24, 0.1], [0.28, 0.24], [0.25, 0.3], [0.21, 0.29], [0, 0.26]], x, YARD, z, rgb('#b9ac97'), 18);
         for (let i = 0; i < 46; i++) { const a = i * 2.4, u = i / 46, r = 0.27 * Math.sqrt(u), red = i < 32, h = 0.66 - 0.16 * u - (red ? 0 : 0.12), t = [0, 0], c = rgb(red ? '#c3182a' : '#2f5a2c').map(v => v * (0.75 + (i % 4) * 0.14)), q = (d, e, y) => [x + Math.cos(a) * d - Math.sin(a) * e, YARD + h + y, z + Math.sin(a) * d + Math.cos(a) * e];
             for (const f of [0, 1]) { const p = [q(r, 0, 0.03), q(r + 0.07, -0.035, 0.01), q(r + 0.15, 0, -0.03), q(r + 0.07, 0.035, 0.01)]; if (f) p.reverse(); M.plain.quad(...p, t, t, t, t, c); } }
@@ -584,10 +589,10 @@ function furniture(H, group, materials) {
     }
     // pots: tall ones with rubber plants, a big one with a tree aloe, olives
     pot(H, 10.9, -23.6, YARD, 0.42, 0.62, POT, 'aloe', 1.25); pot(H, 4.1, -20.3, YARD, 0.3, 0.45, POT, 'palm', 2.1); pot(H, 3.4, -24.2, YARD, 0.26, 0.38, GREY, 'leaves', 1.3);
-    pot(H, 9.3, -15.2, YARD, 0.3, 0.45, POT, 'leaves', 1.5); pot(H, 12.4, -24.4, YARD, 0.28, 0.4, GREY, 'leaves', 1.4); pot(H, 11.75, -20.6, YARD, 0.24, 0.35, POT, 'leaves', 1.4); pot(H, 4.35, -13.5, YARD, 0.26, 0.34, GREY, 'palm', 2.1);
+    pot(H, 9.0, -15.2, YARD, 0.3, 0.45, POT, 'leaves', 1.5); pot(H, 12.4, -24.4, YARD, 0.28, 0.4, GREY, 'leaves', 1.4); pot(H, 11.75, -20.6, YARD, 0.24, 0.35, POT, 'leaves', 1.4); pot(H, 4.35, -13.5, YARD, 0.26, 0.34, GREY, 'palm', 2.1);
     H.bushes.push(...H.planters);
     // climbers in tall cylinders of clay: beside the back door and along the wing
-    for (const [x, z, top] of [[8.25, -10.05, 3.5], [4.5, -10.6 - 1.4, 2.6], [3.75, -17.9, 3.2], [8.3, -13.2, 3.1]]) {
+    for (const [x, z, top] of [[8.25, -10.05, 3.5], [4.5, -10.6 - 1.4, 2.6], [3.75, -17.9, 3.2]]) {
         lathe([[0.22, 0], [0.27, 0.08], [0.29, 0.72], [0.31, 0.8], [0.25, 0.8], [0.25, 0.7], [0, 0.7]], x, YARD, z, rgb('#c6a184'), 18); H.block(x, z, 0.6, 0.6, undefined, 3.4);
         for (let k = 0; k < 14; k++) { const u = k / 13, r = 0.16 + 0.11 * Math.sin(k * 2.1) ** 2; H.sprigs.push([x + 0.07 * Math.sin(k * 1.7), z + 0.07 * Math.cos(k * 1.3), YARD + 0.85 + u * (top - 0.7), r]); }
         bar(M.plain, [x, YARD + 0.7, z], [x, YARD + top + 0.1, z], 0.02, rgb('#6b5438'));
@@ -599,10 +604,10 @@ function furniture(H, group, materials) {
     // a trough of rough stone at the corner of the house in the middle, and the louvred cabinet beside the steel one
     box(M.rubble, o, 9.9, YARD, -14.85, 1.1, 0.42, 0.45, RUBBLE, 1.6); for (let i = 0; i < 5; i++) H.sprigs.push([9.5 + i * 0.2, -14.85, YARD + 0.75 + (i % 2) * 0.3, 0.24, '#4f7f38']); H.block(9.9, -14.85, 1.2, 0.6, undefined, 3.4);
     box(M.plain, o, 11.72, YARD, -15.3, 0.6, 1.75, 0.9, TAUPE); for (let i = 0; i < 17; i++) box(M.plain, o, 11.41, YARD + 0.1 + i * 0.095, -15.3, 0.02, 0.06, 0.8, TAUPE.map(v => v * 0.75)); box(M.plain, o, 11.78, YARD, -16.05, 0.5, 1.55, 0.5, rgb('#8d8f8e')); H.block(11.7, -15.6, 0.7, 1.5, undefined, 3.4);
-    for (const [x, z] of [[10.9, -23.6], [4.1, -20.3], [9.3, -15.2], [4.35, -13.5]]) H.block(x, z, 0.7, 0.7, undefined, 3.4);
+    for (const [x, z] of [[10.9, -23.6], [4.1, -20.3], [9.0, -15.2], [4.35, -13.5]]) H.block(x, z, 0.7, 0.7, undefined, 3.4);
     for (const [x, z, y, r, col = '#5c7c48'] of H.sprigs) sprig(M, x, y, z, r, rgb(col));
     // strings of lamps between the walls
-    for (const [a, b] of [[[4.0, 5.6, -13], [11.6, 4.6, -24.7]], [[3.6, 5.2, -17.5], [9.0, 5.3, -24.8]], [[8.6, 5.6, -13.8], [3.2, 5.3, -21]], [[10.2, 5.4, -14.6], [6.2, 5.2, -24.8]], [[12.2, 4.9, -16.5], [11.8, 5, -24.8]]]) {
+    for (const [a, b] of [[[4.0, 5.6, -13], [11.6, 4.6, -24.7]], [[3.6, 5.2, -17.5], [9.0, 5.3, -24.8]], [[8.6, 5.6, -13.8], [3.2, 5.3, -21]], [[10.2, 5.4, -14.6], [6.2, 5.2, -24.8]], [[11.6, 4.9, -16.5], [11.4, 5, -24.8]]]) {
         const n = 14, p = i => a.map((v, k) => v + (b[k] - v) * i / n - (k === 1 ? 2.4 * (i / n) * (1 - i / n) : 0));
         for (let i = 0; i < n; i++) {
             bar(M.dark, p(i), p(i + 1), 0.014, IRON);

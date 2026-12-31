@@ -1,110 +1,117 @@
-// What stands around the houses: trees, the wall of the churchyard with its pillars, the bust, lamps, and the land beyond the edge
-// of the model. Places and sizes are those of ../vrpetra/src/props.js, which has the same for the whole village.
+// What stands in the streets, and the village around. Trees, garden walls, the churchyard, lanterns, name plates, crossings and
+// pots are built by the modules of ../vrpetra from the same lists; what they put outside this piece of the village is left out.
 import * as THREE from 'three';
 import { Mesher, rgb } from '../../vrpetra/src/build.js';
-import { bench, crowns, gardenWall, pines, shrubs } from '../../vrpetra/src/props.js';
-import { rng, toPoints } from '../../vrpetra/src/world.js';
+import { buildAround } from '../../vrpetra/src/around.js';
+import { buildFronts } from '../../vrpetra/src/fronts.js';
+import { buildPots } from '../../vrpetra/src/pots.js';
+import { buildProps, crowns } from '../../vrpetra/src/props.js';
+import { buildTouches } from '../../vrpetra/src/touches.js';
 
-const STONE = rgb('#e6d2ab'), PALE = rgb('#efe0bf'), GREEN = rgb('#2f5247'), WOOD = rgb('#6b4a2e');
-// [x, z, radius of the crown, height]
-const OLIVES = [[-144.2, -77.8, 3.1, 5.1], [-141.3, -67.4, 3.7, 5.6], [-139.4, -59.4, 3.3, 5.5], [-154.6, -64.6, 2.2, 4.4], [-151.8, -110, 2.7, 3.6]];
-const BROAD = [[-140.2, -93.8, 3.7, 9.3], [-131, -52.6, 3.3, 7], [-125, -53, 3, 6.4]];
-const CYPRESS = [[-132.6, -98.6, 16, 2], [-124.6, -94.6, 19, 2.4], [-126.6, -101, 10, 1.5]];
-const PINES = [[-126.2, -58.2, 3.9, 11.8], [-116.6, -60.4, 3.9, 16], [-112.8, -62.4, 3.4, 15], [-99.6, -65.4, 3.6, 16.2], [-93, -70.6, 3.6, 19], [-89, -69.6, 3.1, 18.2], [-88, -74.6, 2.9, 18.2], [-83, -77.4, 2.8, 17.4]];
-// the squares around the church, whose trees are in the lists above
-const square = (x, z) => (x < -112 && x > -160 && z < -50 && z > -118) || (x < -78 && x > -113 && z < -60 && z > -80);
-
-export function buildSetting(world, materials) {
-    const group = new THREE.Group(), S = new Mesher(), R = new Mesher(), P = new Mesher(), G = new Mesher(), D = world.data;
-    const y = (x, z) => world.height(x, z), r = rng('props');
-
-    const trees = [];
-    for (let i = 0; i < D.trees.length; i += 3) {
-        const x = D.trees[i] / 10, z = -D.trees[i + 1] / 10, g = world.ground(x, z);
-        if (!square(x, z) && g.street < -0.4 && g.built < -0.5) trees.push([x, z, D.trees[i + 2] / 10, D.tall[i / 3] / 10]);
-    }
-    for (const [x, z] of [...OLIVES, ...BROAD, ...CYPRESS, ...PINES, ...trees]) world.addCircle(x, z, 0.35);
-    group.add(crowns(world, OLIVES, '#93a083', materials), crowns(world, BROAD, '#6f9440', materials), pines(world, PINES, materials), crowns(world, trees, '#66803f', materials, true));
-    for (const [x, z, h, w] of CYPRESS) {
-        G.prism(x, y(x, z) + 0.8, z, w * 0.55, w, h * 0.3, 9, 1.5, rgb('#3f5c30'));
-        G.prism(x, y(x, z) + 0.8 + h * 0.3, z, w, w * 0.62, h * 0.35, 9, 1.5, rgb('#46653a'), 0, false);
-        G.prism(x, y(x, z) + 0.8 + h * 0.65, z, w * 0.62, 0.05, h * 0.35 - 0.8, 9, 1.5, rgb('#46653a'), 0, false);
-        P.prism(x, y(x, z) - 0.2, z, 0.2, 0.2, 1.1, 6, 1, WOOD);
-    }
-
-    // walls of the yards, as high as the survey has them
-    D.walls.forEach((w, j) => { const p = toPoints(w); for (let i = 0; i + 1 < p.length; i++) gardenWall(world, R, p[i], p[i + 1], D.wallHeights[j] / 10 || 1.9, 0.3, rgb('#c8b395')); });
-
-    // the churchyard: pillars with pointed tops in the north, flat ones in the south
-    for (const [yard, pointed] of [[[[-144.6, -77.6], [-148.7, -92.3], [-138, -98.6], [-125, -107], [-111.5, -116.5]], true], [[[-143.4, -73.6], [-140.4, -62]], false]]) for (let i = 0; i + 1 < yard.length; i++) {
-        const [a, b] = [yard[i], yard[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(l / 7)), turn = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
-        gardenWall(world, S, a, b, 1.3, 0.45, rgb('#cdb691'));
-        world.addLine(...a, ...b);
-        for (let k = i && pointed ? 1 : 0; k <= n; k++) {
-            const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n;
-            S.box(x, y(x, z) - 0.3, z, 0.7, 2.25, 0.7, 4, STONE, turn);
-            S.box(x, y(x, z) + 1.95, z, 0.86, 0.14, 0.86, 4, PALE, turn);
-            if (!pointed) continue;
-            S.prism(x, y(x, z) + 2.09, z, 0.44, 0.4, 0.2, 8, 4, STONE, turn);
-            S.prism(x, y(x, z) + 2.29, z, 0.4, 0.08, 0.42, 8, 4, STONE, turn, false);
-        }
-    }
-    // the bust on its pedestal inside a clipped hedge
-    const [bx, bz, a] = [-143.6, -89.2, 0.3], b = y(bx, bz), m = new THREE.Matrix4().makeTranslation(bx, b + 1.15, bz), bronze = rgb('#4d5a4c');
-    for (const [u, v, w, d] of [[0, 1, 2.4, 0.4], [0, -1, 2.4, 0.4], [1, 0, 0.4, 1.6], [-1, 0, 0.4, 1.6]]) G.box(bx + u * Math.cos(a) + v * Math.sin(a), b - 0.2, bz - u * Math.sin(a) + v * Math.cos(a), w, 0.75, d, 1.5, rgb('#46653a'), a);
-    S.box(bx, b - 0.2, bz, 0.7, 0.4, 0.7, 4, PALE, a); S.box(bx, b + 0.2, bz, 0.5, 0.95, 0.5, 4, STONE, a);
-    P.add(new THREE.SphereGeometry(0.26, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.9, 0.65).rotateY(a + Math.PI / 2), m, bronze);
-    P.add(new THREE.CapsuleGeometry(0.11, 0.1, 4, 10).translate(0, 0.42, 0), m, bronze);
-    world.addCircle(bx, bz, 1.3);
-    group.add(shrubs(world, [[-158.6, -81.2, 1.1], [-156.9, -82.6, 0.8], [-156.4, -79.8, 0.9], [-155.9, -76.4, 1.2], [-141.6, -92.8, 1.9], [-139, -95.6, 2]], materials));
-
-    // the south garden of the church, along the street to the hotel
-    const t = Math.atan2(15.12, 47.99), at = (u, v) => [-130.4 + Math.cos(t) * u + Math.sin(t) * v, -66 - Math.sin(t) * u + Math.cos(t) * v];
-    gardenWall(world, S, at(38, 13), at(54.6, 13), 0.75, 0.4, rgb('#dfc99e'));
-    world.addLine(...at(38, 13), ...at(54.6, 13));
-    const bushes = [];
-    for (let u = 38; u < 55; u += 5.5) { const [x, z] = at(u, 13); S.box(x, y(x, z) - 0.3, z, 0.85, 1.85, 0.85, 4, rgb('#cdb286'), t); S.box(x, y(x, z) + 1.5, z, 1.02, 0.12, 1.02, 4, STONE, t); }
-    for (let u = 41; u < 54; u += 2.9) bushes.push([...at(u, 11.5), 0.95 + r() * 0.35]);
-    group.add(shrubs(world, bushes, materials));
-    for (const [x, z, q] of [[-120, -58.8, 0.29], [-104, -63.5, 0.29], [-138, -54, 1.86]]) bench(P, x, y(x, z), z, q);
-
-    // lanterns on the walls and on posts
-    const lantern = (x, h, z, q) => {
-        P.prism(x, h, z, 0.13, 0.13, 0.03, 4, 1, GREEN, q); P.prism(x, h + 0.03, z, 0.115, 0.225, 0.4, 4, 1, rgb('#efe6c8'), q, false);
-        P.prism(x, h + 0.43, z, 0.27, 0.25, 0.04, 4, 1, GREEN, q); P.prism(x, h + 0.47, z, 0.25, 0.07, 0.16, 4, 1, GREEN, q);
-    };
-    for (const [px, pn, nx, nn] of D.lamps) {
-        const x = px / 100, z = -pn / 100, q = Math.atan2(nx, -nn), h = y(x, z) + 4;
-        P.box(x + nx * 0.32, h + 0.86, z - nn * 0.32, 0.035, 0.035, 0.64, 1, GREEN, q); P.box(x + nx * 0.03, h + 0.35, z - nn * 0.03, 0.12, 0.62, 0.05, 1, GREEN, q);
-        lantern(x + nx * 0.62, h, z - nn * 0.62, Math.PI / 4 - q);
-    }
-    for (const [x, z] of toPoints(D.posts)) {
-        P.prism(x, y(x, z) - 0.3, z, 0.15, 0.09, 1.2, 8, 1, GREEN); P.prism(x, y(x, z) + 0.9, z, 0.06, 0.04, 2.2, 6, 1, GREEN);
-        lantern(x, y(x, z) + 3.1, z, 0.8); world.addCircle(x, z, 0.12);
-    }
-    for (const [M, k] of [[S, 'stone'], [R, 'rubble'], [P, 'plain'], [G, 'leaves']]) if (!M.empty) group.add(M.mesh(materials[k]));
-    group.add(land(world));
+export function buildSetting(world, houses, materials, tex, shade) {
+    const group = new THREE.Group(), { west, east } = world, inside = (x, z) => x > west && x < east && z > -world.north && z < -world.south;
+    // lists that name places all over the village must not leave anything to bump into out there
+    const own = world.addLine;
+    world.addLine = function (a, b, c, d, ...h) { if (inside(a, b) || inside(c, d)) own.call(this, a, b, c, d, ...h); };
+    group.add(buildProps(world, materials, tex), buildTouches(world, materials, tex, shade), buildFronts(world, houses, materials), buildPots(world, materials));
+    delete world.addLine;
+    group.updateMatrixWorld(true);
+    clip(group, inside);
     return group;
 }
 
-// Plain fields around the model, from its edge outwards: nothing of what is really there
-function land(world) {
-    const { west: w, east: e, cell, columns: n, rows, h } = world, z0 = -world.north, z1 = -world.south, rim = [];
-    for (let i = 0; i < n; i++) rim.push([w + i * cell, z1, h[i]]);
-    for (let j = 1; j < rows; j++) rim.push([e, z1 - j * cell, h[j * n + n - 1]]);
-    for (let i = n - 2; i >= 0; i--) rim.push([w + i * cell, z0, h[(rows - 1) * n + i]]);
-    for (let j = rows - 2; j > 0; j--) rim.push([w, z1 - j * cell, h[j * n]]);
-    const cx = (w + e) / 2, cz = (z0 + z1) / 2, mean = rim.reduce((s, p) => s + p[2], 0) / rim.length, pos = [], col = [], index = [], N = rim.length;
-    const near = rgb('#a89b80'), far = rgb('#98998c');
-    for (const [k, t] of [[1, 0], [1.25, 0.35], [2, 0.8], [6, 1], [45, 1]]) for (const [x, z, y] of rim) {
-        const a = Math.atan2(z - cz, x - cx), round = Math.hypot(x - cx, z - cz) * k, d = k > 1.5 ? 120 * k : round;
-        pos.push(cx + Math.cos(a) * d, y + (mean - 1.5 - y) * t, cz + Math.sin(a) * d); col.push(...near.map((v, i) => v + (far[i] - v) * t));
+// Drops the triangles and the copies of a mesh that lie outside, and then the meshes with nothing left
+function clip(group, inside) {
+    const gone = [], m = new THREE.Matrix4(), p = new THREE.Vector3();
+    group.traverse(o => {
+        if (o.isInstancedMesh) {
+            let n = 0;
+            for (let i = 0; i < o.count; i++) {
+                o.getMatrixAt(i, m);
+                p.setFromMatrixPosition(m).applyMatrix4(o.matrixWorld);
+                if (!inside(p.x, p.z)) continue;
+                o.setMatrixAt(n, m);
+                if (o.instanceColor) o.instanceColor.array.copyWithin(n * 3, i * 3, i * 3 + 3);
+                n++;
+            }
+            o.count = n; o.instanceMatrix.needsUpdate = true; o.boundingSphere = o.boundingBox = null;
+            if (!n) gone.push(o); else o.computeBoundingSphere();
+        } else if (o.isMesh) {
+            const g = o.geometry, at = g.attributes.position, index = g.index?.array, count = index ? index.length : at.count, keep = [];
+            for (let i = 0; i < count; i += 3) {
+                const t = [0, 1, 2].map(k => index ? index[i + k] : i + k);
+                p.set(0, 0, 0);
+                for (const k of t) { p.x += at.getX(k) / 3; p.y += at.getY(k) / 3; p.z += at.getZ(k) / 3; }
+                p.applyMatrix4(o.matrixWorld);
+                if (inside(p.x, p.z)) keep.push(...t);
+            }
+            if (!keep.length) { gone.push(o); return; }
+            if (keep.length === count) return;
+            // only the corners still in use, so that the rest does not go to the graphics card
+            const c = new THREE.BufferGeometry(), number = new Map(), used = [];
+            const order = keep.map(k => { if (!number.has(k)) { number.set(k, used.length); used.push(k); } return number.get(k); });
+            for (const [name, a] of Object.entries(g.attributes)) {
+                const from = a.isInterleavedBufferAttribute ? a.data : a, size = from.stride || a.itemSize, v = new from.array.constructor(used.length * size);
+                used.forEach((k, i) => { for (let j = 0; j < size; j++) v[i * size + j] = from.array[k * size + j]; });
+                const to = from === a ? new THREE.BufferAttribute(v, size, a.normalized) : new THREE.InterleavedBuffer(v, size);
+                if (from.isFloat16BufferAttribute) to.isFloat16BufferAttribute = true;
+                c.setAttribute(name, from === a ? to : new THREE.InterleavedBufferAttribute(to, a.itemSize, a.offset, a.normalized));
+            }
+            c.setIndex(order);
+            g.dispose();
+            o.geometry = c;
+        }
+    });
+    for (const o of gone) o.removeFromParent();
+}
+
+// The village beyond the edge: every house as a plain block with its measured height and the colour of its roof, on coarse terrain
+// under the aerial photo, and its trees
+export function buildVillage(world, village, photo, materials) {
+    const group = new THREE.Group(), [w, s, e, n] = village.limits, d = village.step, nx = (e - w) / d + 1, nz = (n - s) / d + 1, h = (i, j) => village.height[j * nx + i] / 100;
+    const inside = (x, y) => x >= world.west && x <= world.east && y >= world.south && y <= world.north;
+    const pos = [], uv = [], index = [];
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+        const x = w + i * d, y = s + j * d;
+        pos.push(x, inside(x, y) ? world.height(x, -y) : h(i, j), -y); uv.push(i / (nx - 1), j / (nz - 1));
+        if (i && j && !(inside(x, y) && inside(x - d, y - d))) { const a = j * nx + i; index.push(a - nx - 1, a - nx, a, a - nx - 1, a, a - 1); }
     }
-    for (let r = 0; r < 4; r++) for (let i = 0; i < N; i++) { const a = r * N + i, b = r * N + (i + 1) % N; index.push(a, a + N, b, b, a + N, b + N); }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(index);
-    g.computeVertexNormals();
-    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-    m.receiveShadow = true;
-    return m;
+    const surface = (pos, index, material, more) => {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); for (const [k, v, size] of more) g.setAttribute(k, new THREE.Float32BufferAttribute(v, size));
+        g.setIndex(index); g.computeVertexNormals();
+        const m = new THREE.Mesh(g, material); m.receiveShadow = true; group.add(m);
+    };
+    photo.colorSpace = THREE.SRGBColorSpace; photo.anisotropy = 4; photo.needsUpdate = true;
+    surface(pos, index, new THREE.MeshLambertMaterial({ map: photo }), [['uv', uv, 2]]);
+
+    const M = new Mesher(), O = [0, 0], walls = ['#d9c4a2', '#d2b88f', '#e2d3b8', '#cdb18a', '#dccbb0'].map(c => rgb(c)), earth = rgb('#a89b80');
+    // the squares out there are coarser than the ground here: a strip of earth closes the seam
+    const step = world.cell, edge = [];
+    for (let x = world.west; x < world.east; x += step) for (const y of [world.south, world.north]) edge.push([x, y, x + step, y]);
+    for (let y = world.south; y < world.north; y += step) for (const x of [world.west, world.east]) edge.push([x, y, x, y + step]);
+    for (const [a, b, c, f] of edge) { const p = world.height(a, -b), q = world.height(c, -f), v = [[a, p, -b], [c, q, -f], [c, q - 2, -f], [a, p - 2, -b]]; M.quad(...v, O, O, O, O, earth); M.quad(...v.reverse(), O, O, O, O, earth); }
+    village.blocks.forEach(([flat, foot, top, roof], i) => {
+        const pts = [];
+        for (let k = 0; k < flat.length; k += 2) pts.push(new THREE.Vector2(flat[k] / 10, flat[k + 1] / 10));
+        if (THREE.ShapeUtils.isClockWise(pts)) pts.reverse();
+        const g = foot / 100 - 0.8, t = top / 100, c = walls[(i * 7) % walls.length], r = rgb(`#${roof}`);
+        pts.forEach((a, k) => { const b = pts[(k + 1) % pts.length]; M.quad([a.x, g, -a.y], [b.x, g, -b.y], [b.x, t, -b.y], [a.x, t, -a.y], O, O, O, O, c); });
+        for (const f of THREE.ShapeUtils.triangulateShape(pts, [])) M.tri(...f.map(k => [pts[k].x, t, -pts[k].y]), O, O, O, r);
+    });
+    const m = M.mesh(materials.far, false);
+    m.receiveShadow = false;
+    group.add(m);
+
+    const under = { height: (x, z) => { const a = (x - w) / d, b = (-z - s) / d, i = Math.min(nx - 2, Math.floor(a)), j = Math.min(nz - 2, Math.floor(b)), p = a - i, q = b - j; return (h(i, j) * (1 - p) + h(i + 1, j) * p) * (1 - q) + (h(i, j + 1) * (1 - p) + h(i + 1, j + 1) * p) * q; } };
+    group.add(crowns(under, village.trees.map(t => [t[0] / 10, -t[1] / 10, t[2] / 10, t[3] / 10]), '#66803f', materials, true));
+    return group;
+}
+
+// The fields, the next villages and the mountains on the horizon, as ../vrpetra has them. The hermitage of Bonany is left out.
+// It loads after the rest and nobody waits for it
+export function buildHorizon(village, tex, light) {
+    const [west, south, east, north] = village.limits;
+    const all = { west, south, east, north, wide: east - west, deep: north - south, site: { join() {}, over() {}, sink: () => 0, wood: [], meshes: () => [] } };
+    return buildAround(all, tex, '../vrpetra/data/', light);
 }

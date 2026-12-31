@@ -19,7 +19,7 @@ import { language, onLanguage, put, setLanguage, t } from '../../vrpetra/src/lan
 import { buildHotel } from './hotel.js';
 import { buildInside } from './inside.js';
 import { PLACES, zone } from './places.js';
-import { buildSetting } from './setting.js';
+import { buildHorizon, buildSetting, buildVillage } from './setting.js';
 
 const EYE = 1.62, WALK = 2.6, RUN = 6, FLY = 11, RADIUS = 0.27;
 const UP = new THREE.Vector3(0, 1, 0), _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -27,8 +27,8 @@ const $ = id => document.getElementById(id), clamp = THREE.MathUtils.clamp;
 
 async function load() {
     const image = src => new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => fail(new Error(src)); i.src = marked(src); });
-    const [data, overrides, fronts, facades, ground, kerb, aerial] = await Promise.all([
-        ...['bytra', 'overrides', 'fronts', 'facades'].map(k => json(`./data/${k}.json`)), ...['ground.webp', 'kerb.webp', 'aerial.jpg'].map(k => image(`./data/${k}`))]);
+    const [data, overrides, fronts, facades, village, ground, kerb, aerial, wide] = await Promise.all([
+        ...['bytra', 'overrides', 'fronts', 'facades', 'village'].map(k => json(`./data/${k}.json`)), ...['ground.webp', 'kerb.webp', 'aerial.jpg', 'village.jpg'].map(k => image(`./data/${k}`))]);
     const world = new World(data, overrides, fronts, ground), c = document.createElement('canvas');
     world.site = { covers: () => false, x: 1e9, z: 1e9, near: 0, name: '' };       // the hill of Bonany is not part of this
     world.facades = facades;
@@ -38,6 +38,7 @@ async function load() {
     g.drawImage(kerb, 0, 0, c.width, c.height);
     world.kerb = g.getImageData(0, 0, c.width, c.height).data;
     world.aerialImage = aerial;
+    world.village = [village, wide];
     return world;
 }
 
@@ -55,7 +56,7 @@ class App {
         r.shadowMap.autoUpdate = false;
         document.body.prepend(r.domElement);
         this.scene = new THREE.Scene();
-        this.camera = new THREE.PerspectiveCamera(70, 1, 0.06, 12000);
+        this.camera = new THREE.PerspectiveCamera(70, 1, 0.06, 80000);
         this.rig = new THREE.Group();
         this.rig.add(this.camera);
         this.scene.add(this.rig);
@@ -79,15 +80,17 @@ class App {
         for (const k of ['stone', 'plaster', 'rubble', 'edges', 'openings', 'leaves', 'plain']) shade(M[k]);
         this.sky = new Sky(this.scene, r, this.isPhone);
         this.sky.wide.target.position.set(-100, 0, -75);
-        this.sky.set(0);
+        this.sky.sun.shadow.bias = -0.00003;                         // less than in Petra: no strip of light along the foot of a wall
+        this.sky.set(1);                                             // midday, as in Petra
         this.houses = new Houses(world, M);
         for (const key of this.houses.chunks.keys()) for (const _ of this.houses.building(key) || []);
         for (const _ of this.houses.strings()) ;
         const church = buildChurch(world, M), hotel = buildHotel(world, M);
         this.rooms = [buildInside(world, hotel, M)];                 // before the ground, that is left out under its floors
-        this.scene.add(this.houses.group, church, hotel, buildEnclosures(world, M), buildSetting(world, M), buildSetts(world, tex, shade), buildGround(world, tex, aerial, shade));
+        this.scene.add(this.houses.group, church, hotel, buildEnclosures(world, M), buildSetting(world, this.houses, M, tex, shade), buildVillage(world, world.village[0], new THREE.Texture(world.village[1]), M), buildSetts(world, tex, shade), buildGround(world, tex, aerial, shade));
         const app = this;
         this.scene.add(this.rooms[0]);
+        buildHorizon(world.village[0], tex, this.isPhone).then(g => { this.scene.add(g); this.horizon = g; }).catch(e => console.warn('no horizon', e));
         this.later = (function* () { const g = yield* buildChurchInside(world, church, M); church.add(g); app.rooms.push(g); })();
 
         this.motion = new BodyMotion();
@@ -357,9 +360,11 @@ class App {
         this.vel.y += ((this.fly ? fy * inp.f + inp.up : 0) * speed - this.vel.y) * k;
         const n = Math.max(1, Math.ceil(Math.hypot(this.vel.x, this.vel.z) * dt / 0.12));
         for (let i = 0; i < n; i++) {
+            const { x, z } = this.pos;
             this.pos.x += this.vel.x * dt / n; this.pos.z += this.vel.z * dt / n;
             if (this.fly) continue;
             this.world.collide(this.pos, RADIUS, this.feet);
+            if (this.crossed(x, z)) { this.pos.x = x; this.pos.z = z; }
             const g = this.world.floor(this.pos.x, this.pos.z, this.feet);
             if (n > 1 && Math.abs(g - this.feet) < 0.5) this.feet += (g - this.feet) * 0.25;      // steps, when one runs up them
         }
@@ -367,6 +372,20 @@ class App {
         const g = this.world.floor(this.pos.x, this.pos.z, this.feet);
         if (this.fly) this.feet = Math.max(this.feet + this.vel.y * dt, this.world.height(this.pos.x, this.pos.z) - 0.2);
         else this.feet += (g - this.feet) * (1 - Math.exp(-dt * 14));
+    }
+
+    // In a narrow corner two walls can push the visitor through a third one: true when the way from (x, z) crosses a wall or ends almost
+    // inside one, nearer to it than before
+    crossed(x, z) {
+        const { x: X, z: Z } = this.pos, y = this.feet, side = (a, b, c, d, p, q) => (c - a) * (q - b) - (d - b) * (p - a);
+        const gap = (a, b, c, d, p, q) => { const u = c - a, v = d - b, t = clamp(((p - a) * u + (q - b) * v) / (u * u + v * v || 1), 0, 1); return Math.hypot(p - a - u * t, q - b - v * t); };
+        for (const [p, q] of [[x, z], [X, Z]]) for (const [a, b, c, d, lo, hi] of this.world.grid.get(Math.floor(p / 8) * 10007 + Math.floor(q / 8)) || []) {
+            if (y < lo || y > hi) continue;
+            if (side(a, b, c, d, x, z) * side(a, b, c, d, X, Z) < 0 && side(x, z, X, Z, a, b) * side(x, z, X, Z, c, d) < 0) return true;
+            const near = gap(a, b, c, d, X, Z);
+            if (near < 0.1 && near < gap(a, b, c, d, x, z)) return true;
+        }
+        return false;
     }
 
     placeCamera(dt, vr, phone) {

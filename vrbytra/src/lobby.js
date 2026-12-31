@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { rgb } from '../../vrpetra/src/build.js';
 import { G, F1 } from './frame.js';
 import { BLACK, CREAM, DARK, GREIGE, IRON, SAGE, STEEL, TAUPE, WALNUT, WHITE } from './finishes.js';
-import { PURPLE, blade, branches, bush, candles, chesterfield, cushion, demijohn, door, extinguisher, palm, pot, spanish, woodTable } from './furniture.js';
+import { PURPLE, blade, branches, bush, candles, chesterfield, cushion, demijohn, door, extinguisher, palm, pot, spanish, tucked, woodTable } from './furniture.js';
 import { archway, flight, moulding, newel, railing } from './stairs.js';
 
 export const CE = 4.15, TOP = 7.55, RISE = (F1 - G) / 24, L1 = G + 8 * RISE, L2 = G + 16 * RISE;     // ceilings, one step, the two landings
@@ -44,9 +44,9 @@ function hall(R) {
         R.box('wood', x, G + 2.95, 0.01, 1.9, 0.1, 0.05, MAHOGANY, 0, 1.6); R.reveal('wall', x, G, 1.9, 2.95, 0.14, MAHOGANY, { foot: false });
     }
     R.frame();
-    for (const e of [-1, 1]) R.put(c + e * 0.93, G + 0.01, VEST - 0.07, e * 1.38, () => ribbed(R, 0.92, 2.9, -e));
+    for (const e of [-1, 1]) R.put(c + e * 0.9, G + 0.01, VEST - 0.07, e * 1.38, () => ribbed(R, 0.92, 2.9, -e));
     // mat, stand with the menu, coat stand, plant beside the pier
-    R.box('plain', c, G, -1.35, 1.5, 0.012, 0.95, rgb('#8d7048')); R.box('plain', c, G, -1.35, 1.38, 0.014, 0.83, rgb('#ac8c5e'));
+    R.box('plain', c, G, -1.35, 1.36, 0.012, 0.95, rgb('#8d7048')); R.box('plain', c, G, -1.35, 1.24, 0.014, 0.83, rgb('#ac8c5e'));
     R.put(8.75, G, -1.6, -0.7, () => { R.rod('plain', 0, 0, 0, 0.17, 0.17, 0.02, BLACK, 16); R.rod('plain', 0, 0, 0, 0.018, 0.018, 1.08, BLACK, 8); R.add('plain', new THREE.BoxGeometry(0.34, 0.46, 0.03).rotateX(-0.7).translate(0, 1.18, 0), WALNUT); R.add('plain', new THREE.BoxGeometry(0.29, 0.41, 0.034).rotateX(-0.7).translate(0, 1.182, 0.003), rgb('#efe8da')); });
     R.put(8.88, G, -2.7, 0.3, () => { R.rod('plain', 0, 0, 0, 0.022, 0.018, 1.85, IRON, 8); for (let i = 0; i < 5; i++) { const a = i * 1.257, q = r => [Math.cos(a) * r, Math.sin(a) * r]; R.bar([0, 0.25, 0], [q(0.27)[0], 0, q(0.27)[1]], 0.012, IRON); R.bar([0, 1.6, 0], [q(0.2)[0], 1.78, q(0.2)[1]], 0.011, IRON); R.ball(q(0.2)[0], 1.8, q(0.2)[1], 0.022, IRON); } });
     R.put(5.68, G, -2.72, 0, () => { pot(R, 0.2, 0.36, rgb('#d8d2c6')); R.rod('plain', 0, 0.3, 0, 0.02, 0.014, 1.25, rgb('#6d5237'), 7); for (let i = 0; i < 34; i++) blade(R, Math.cos(i) * 0.05, 0.75 + (i % 17) * 0.055, Math.sin(i) * 0.05, i * 2.4, 0.3, 0.19, 0.55, 0.45, rgb('#3f7a35').map(v => v * (0.7 + 0.5 * ((i * 5) % 7) / 7)), 3); });
@@ -68,24 +68,24 @@ function lobby(R) {
     for (let i = 0; i < 7; i++) R.box('wood', X0 + 0.32 + i * 0.6, CE - 0.21, (BACK + HALL) / 2, 0.11, 0.21, HALL - BACK, WALNUT, 0, 1.6);
     R.wall('wall', [X0, HALL], [X0, BACK], G, CE, GREIGE, { skirt: CREAM });
     R.sign('pale', 1.55, 2.05, 0.05, 1.3, 1.05); for (const [x, y, w, h] of [[1.55, 2.02, 1.36, 0.03], [1.55, 3.1, 1.36, 0.03], [0.88, 2.02, 0.03, 1.11], [2.22, 2.02, 0.03, 1.11]]) R.box('plain', x, y, 0.025, w, h, 0.05, rgb('#d9cdb8'));
-    R.put(0.75, G, 0.62, 0.35, () => { chesterfield(R, 1.12, 1); cushion(R, 0, 0.42, -0.12, 0.46, CREAM); });
-    R.put(2.72, G, 0.56, 0, () => { chesterfield(R, 2.15, 3); for (const x of [-0.62, 0.6]) cushion(R, x, 0.42, -0.1, 0.5, CREAM, -0.35, x * 0.3); });
+    R.put(0.8, G, 0.7, 0.25, () => { chesterfield(R, 1.06, 1); cushion(R, 0, 0.42, -0.12, 0.46, CREAM); });
+    R.put(2.58, G, 0.56, 0, () => { chesterfield(R, 1.95, 3); for (const x of [-0.5, 0.49]) cushion(R, x, 0.42, -0.1, 0.5, CREAM, -0.35, x * 0.3); });
     // rubble wall to the courtyard with its tall glazed door
     const door0 = [7.2 - X0, G, 1.5, 2.8];
     R.wall('rough', [X0, BACK], [STAIR, BACK], G, CE, [1, 1, 1], { holes: [door0], k: 2.2 });
     surround(R, ...door0, 0.2);
-    extinguisher(R, 3.98, G + 0.55, 0.09, 1.0);
-    R.put(3.02 + 0.05, G, 0.2, 0, () => { R.rod('plain', 0, 0, 0, 0.12, 0.13, 0.5, rgb('#8c8a84'), 14); for (let i = 0; i < 4; i++) { const a = i * 1.6; R.bar([Math.cos(a) * 0.05, 0.1, Math.sin(a) * 0.05], [Math.cos(a) * 0.11, 0.78, Math.sin(a) * 0.09], 0.022, BLACK); R.add('plain', new THREE.TorusGeometry(0.04, 0.009, 5, 8, 3.2).translate(Math.cos(a) * 0.11, 0.78, Math.sin(a) * 0.09), WALNUT); } });
+    extinguisher(R, 3.87, G + 0.55, 0.09, 1.0);
+    R.put(3.41, G, 0.22, 0, () => { R.rod('plain', 0, 0, 0, 0.12, 0.13, 0.5, rgb('#8c8a84'), 14); for (let i = 0; i < 4; i++) { const a = i * 1.6; R.bar([Math.cos(a) * 0.05, 0.1, Math.sin(a) * 0.05], [Math.cos(a) * 0.11, 0.66, Math.sin(a) * 0.09], 0.022, BLACK); R.add('plain', new THREE.TorusGeometry(0.04, 0.009, 5, 8, 3.2).translate(Math.cos(a) * 0.11, 0.66, Math.sin(a) * 0.09), WALNUT); } });
     R.frame();
-    R.put(X0 + 0.45, G, BACK + 0.5, 0, () => { pot(R, 0.21, 0.4, rgb('#7c6a55')); palm(R, 0.38, 1.35, 0.95, 11, rgb('#41702f')); });
+    R.put(X0 + 0.4, G, BACK + 0.32, 0, () => { pot(R, 0.21, 0.4, rgb('#7c6a55')); tucked(R, [-0.34, 1.5, -0.24, 0.62], () => palm(R, 0.38, 1.6, 0.95, 11, rgb('#41702f'))); });
     R.put(7.05, G, -7.15, 0.04, () => { woodTable(R, 0.66, 1.1, 0.46); R.put(0, 0.46, 0, 1.3, () => candles(R)); });
     R.lamp(7.2, 2.4, BACK + 0.55, DAY, 2.6, 1.7);
     for (const [x, z] of [[6.1, -6.2], [8.3, -6.2], [6.1, -8.1], [8.4, -8.3]]) R.spot(x, CE, z, 0.6);
     // console against the wall between the door and the stairs
-    R.put(8.52, G, BACK + 0.2, 0, () => {
-        const w = rgb('#8a5637'); R.box('wood', 0, 0.8, 0, 1.12, 0.06, 0.3, w, 0, 1.4); for (const e of [-0.4, 0.42]) R.box('wood', e, 0, 0, 0.1, 0.8, 0.22, w, 0, 1.4);
-        R.put(-0.22, 0.86, 0, 0, () => { R.lathe('plain', 0, 0, 0, [[0, 0], [0.09, 0], [0.13, 0.1], [0.13, 0.22], [0.11, 0.22]], rgb('#e9e2d4'), 16); R.box('plain', 0.02, 0.0, 0.132, 0.03, 0.22, 0.006, rgb('#c3203a')); branches(R, 0.2, 0.42, rgb('#5a3a3a'), 13, [PURPLE, rgb('#9a3f63'), rgb('#5d2246')], 0.24); bush(R, 0, 0.28, 0, 0.16, rgb('#4b5e46'), 40, 0.06); });
-        for (const [x, h] of [[0.22, 0.2], [0.33, 0.27]]) { R.rod('plain', x, 0.86, 0, 0.03, 0.012, 0.03, WALNUT, 8); R.rod('plain', x, 0.86, 0, 0.009, 0.007, h, WALNUT, 6); }
+    R.put(8.51, G, BACK + 0.22, 0, () => {
+        const w = rgb('#8a5637'); R.box('wood', 0, 0.8, 0, 0.68, 0.06, 0.3, w, 0, 1.4); for (const e of [-0.27, 0.27]) R.box('wood', e, 0, 0, 0.08, 0.8, 0.22, w, 0, 1.4);
+        R.put(-0.14, 0.86, 0, 0, () => tucked(R, [-0.2, 0.4, -0.19, 0.4], () => { R.lathe('plain', 0, 0, 0, [[0, 0], [0.09, 0], [0.13, 0.1], [0.13, 0.22], [0.11, 0.22]], rgb('#e9e2d4'), 16); R.box('plain', 0.02, 0.0, 0.132, 0.03, 0.22, 0.006, rgb('#c3203a')); branches(R, 0.2, 0.42, rgb('#5a3a3a'), 13, [PURPLE, rgb('#9a3f63'), rgb('#5d2246')], 0.24); bush(R, 0, 0.28, 0, 0.16, rgb('#4b5e46'), 40, 0.06); }));
+        for (const [x, h] of [[0.14, 0.2], [0.25, 0.27]]) { R.rod('plain', x, 0.86, 0, 0.03, 0.012, 0.03, WALNUT, 8); R.rod('plain', x, 0.86, 0, 0.009, 0.007, h, WALNUT, 6); }
     });
 
     // the second arch, in front of the stairs, in a wall of sandstone
@@ -129,17 +129,17 @@ function marble(R) {
     for (const y of [0.42, 0.86]) R.box('wood', shelf[0], shelf[1] + y, -0.15, 0.9, 0.03, 0.28, rgb('#a98358'), 0, 1);
     for (const [x, y, r, h, c] of [[-0.2, 0.89, 0.05, 0.16, '#cfc4b0'], [0.12, 0.45, 0.06, 0.13, '#d8cdb9'], [-0.15, 0.45, 0.05, 0.1, '#c6b79c'], [0.25, 0.45, 0.045, 0.18, '#8f8371']]) R.lathe('plain', shelf[0] + x, shelf[1] + y, -0.14, [[0, 0], [r, 0.01], [r * 1.1, h * 0.5], [r * 0.6, h], [r * 0.5, h]], rgb(c), 12);
     for (const x of [-0.16, 0.14]) R.box('plain', shelf[0] + x, shelf[1] + 0.01, -0.12, 0.24, 0.32, 0.03, rgb('#e8e0d0'));
-    R.put(niche[0], niche[1], -0.16, 0, () => vase(R, 0.62));
+    R.put(niche[0], niche[1], -0.16, 0, () => tucked(R, [0.05 - niche[2] / 2, niche[2] / 2 - 0.05, -0.09, 0.5], () => vase(R, 0.62)));
     // skirting of the same marble, along the slopes
     const slope = (A, B, p) => { R.on(A, B); R.add(m, new THREE.ShapeGeometry(new THREE.Shape(p.map(V))).translate(0, 0, 0.012), [0.95, 0.95, 0.95], 1.6); };
-    slope([SIDE, HALL], [STAIR, HALL], [[0, L1], [1.1, L1], [3.3, G], [3.3, G + 0.36], [1.1, L1 + 0.34], [0, L1 + 0.22]]);
-    slope([SIDE, BACK], [SIDE, HALL], [[0, L2], [a, L2], [b, L1], [l, L1], [l, L1 + 0.22], [b, L1 + 0.34], [a, L2 + 0.34], [0, L2 + 0.22]]);
-    slope([STAIR, BACK], [SIDE, BACK], [[0, F1], [2.2, L2], [3.3, L2], [3.3, L2 + 0.22], [2.2, L2 + 0.34], [0, F1 + 0.36]]);
+    slope([SIDE, HALL], [STAIR, HALL], [[0, L1], [1.1, L1 - 0.17], [3.3, G - 0.17], [3.3, G + 0.36], [1.1, L1 + 0.34], [0, L1 + 0.22]]);
+    slope([SIDE, BACK], [SIDE, HALL], [[0, L2], [a, L2 - 0.17], [b, L1 - 0.17], [l, L1], [l, L1 + 0.22], [b, L1 + 0.34], [a, L2 + 0.34], [0, L2 + 0.22]]);
+    slope([STAIR, BACK], [SIDE, BACK], [[0, F1 - 0.17], [2.2, L2 - 0.17], [3.3, L2], [3.3, L2 + 0.22], [2.2, L2 + 0.34], [0, F1 + 0.36]]);
     // railings along the well
     R.frame();
     railing(R, [STAIR + 0.05, G + RISE, -5.82], [WELL + 0.03, L1, -5.82]); railing(R, [WELL + 0.03, L1 + RISE, -5.87], [WELL + 0.03, L2, -8.08]); railing(R, [WELL, L2 + RISE, -8.13], [STAIR + 0.05, F1, -8.13]);
     newel(R, STAIR + 0.02, G, -5.82, 1.12, rgb('#b98372')); newel(R, WELL + 0.03, L1, -5.84, 1.15); newel(R, WELL + 0.03, L2, -8.11, 1.15);
-    R.put(12.1, L1, -5.08, 0, () => vase(R, 0.75));
+    R.put(12.1, L1, -5.08, 0, () => tucked(R, [-1, 0.35, -1, 0.28], () => vase(R, 0.75)));
     // three lamps of clay on ropes in the well
     for (const [x, y, z, r] of [[10.15, 5.7, -7.0, 0.13], [10.4, 3.35, -6.75, 0.15], [10.32, 4.7, -7.25, 0.1]]) { R.bar([x, y + 0.3, z], [x, TOP, z], 0.008, rgb('#a58a63')); R.lathe('plain', x, y, z, [[r * 0.75, 0], [r, r], [r * 0.9, r * 1.7], [r * 0.3, r * 2.3], [r * 0.25, r * 2.7], [0, r * 2.7]], rgb('#b9b5ab'), 16); R.add('glowplain', new THREE.SphereGeometry(r * 0.4, 8, 6).translate(x, y + r * 0.8, z), [1, 0.9, 0.7]); R.lamp(x, y - 0.1, z, [0.9, 0.7, 0.45], 1.2, 0.7); }
     R.lamp(11.9, L1 + 2, -5.2, [0.9, 0.85, 0.75], 1.6, 0.8); R.lamp(11.9, L2 + 1.9, -8.5, [1, 0.8, 0.5], 1.3, 0.9);
@@ -172,7 +172,7 @@ function liftHall(R) {
     R.wall('wall', [LIFT, BACK], [LIFT, z1], G, y, c, { holes: [[LIFTZ - BACK, G, 0.9, 2.1]] });
     liftFront(R, LIFTZ - BACK, G);
     for (const [x, h, r] of [[2.2, 1.25, 0.24], [2.75, 1.05, 0.2]]) { const o = Array.from({ length: 28 }, (_, i) => { const a = i / 28 * Math.PI * 2, q = r * (1 + 0.16 * Math.sin(2 * a + x) + 0.08 * Math.sin(3 * a)); return [x + Math.cos(a) * q, G + h + 0.45 + Math.sin(a) * q * 1.9]; }); R.plate('plain', o.map(([a, b]) => [x + (a - x) * 1.09, G + h + 0.45 + (b - G - h - 0.45) * 1.05]), 0.01, BLACK, { d: 0.02 }); R.plate('plain', o, 0.032, rgb('#a7aca8')); }
-    R.wall('wall', [LIFT, z1], [x0, z1], G, y, c); door(R, 0.67, G, 0.8, 2.1, { kind: 'plain' }); R.sign('private', 0.67, G + 1.55, 0.05, 0.22, 0.05);
+    R.wall('wall', [LIFT, z1], [x0, z1], G, y, c); door(R, 0.62, G, 0.8, 2.1, { hand: -1, lock: false }); R.sign('private', 1.21, G + 1.6, 0.012, 0.13, 0.03);
     R.spot(13.3, y, -8.3, 1.1); R.spot(13.3, y, -6.8, 0.9);
 }
 
