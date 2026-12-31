@@ -1,0 +1,48 @@
+// The texts of the page in German, Spanish and Catalan, added to those of ../vrpetra
+import { WORDS } from '../../vrpetra/src/words.js';
+
+Object.assign(WORDS, {
+    'Light': ['Licht', 'Luz', 'Llum'],
+    'Fly': ['Fliegen', 'Volar', 'Volar'],
+    'Help': ['Hilfe', 'Ayuda', 'Ajuda'],
+    'Move': ['Gehen', 'Andar', 'Caminar'],
+    'Turn': ['Drehen', 'Girar', 'Girar'],
+    'Language': ['Sprache', 'Idioma', 'Idioma'],
+    'Joystick to walk': ['Joystick zum Gehen', 'Joystick para andar', 'Joystick per caminar'],
+    'Joystick to turn the view': ['Joystick zum Umsehen', 'Joystick para girar la vista', 'Joystick per girar la vista'],
+    'Look around': ['Umsehen', 'Entrar', 'Entrar'],
+    'Flying': ['Im Flug', 'Volando', 'Volant'],
+    'In front of the hotel': ['Vor dem Hotel', 'Delante del hotel', 'Davant l’hotel'],
+    'Entrance hall': ['Eingang', 'Entrada', 'Entrada'],
+    'Lobby': ['Lobby', 'Vestíbulo', 'Vestíbul'],
+    'First floor': ['Erster Stock', 'Primera planta', 'Primera planta'],
+    'Courtyard': ['Innenhof', 'Patio', 'Pati'],
+    'Gate passage': ['Tordurchgang', 'Paso del portal', 'Pas del portal'],
+    'Ground floor': ['Erdgeschoss', 'Planta baja', 'Planta baixa'],
+    'Stairs': ['Treppe', 'Escalera', 'Escala'],
+    'Dining room': ['Speisesaal', 'Comedor', 'Menjador'],
+    'Old kitchen': ['Alte Küche', 'Cocina antigua', 'Cuina antiga'],
+    'Arches': ['Arkaden', 'Arcos', 'Arcs'],
+    'Pool': ['Pool', 'Piscina', 'Piscina'],
+    'Yoga room': ['Yogaraum', 'Sala de yoga', 'Sala de ioga'],
+    'Pantry': ['Anrichte', 'Office', 'Rebost'],
+    'Room on Carrer des Sol': ['Zimmer zum Carrer des Sol', 'Sala del Carrer des Sol', 'Sala del Carrer des Sol'],
+    'Walk through the hotel, its courtyard and the streets around it.': ['Gehen Sie durch das Hotel, seinen Innenhof und die Straßen ringsum.', 'Recorra el hotel, su patio y las calles de alrededor.', 'Recorri l’hotel, el seu pati i els carrers del voltant.'],
+    'This is a demo, not the official page of the hotel.': ['Dies ist eine Demo, nicht die offizielle Seite des Hotels.', 'Esto es una demo, no la página oficial del hotel.', 'Això és una demo, no la pàgina oficial de l’hotel.'],
+    '<kbd>M</kbd> map and floor plans': ['<kbd>M</kbd> Karte und Pläne der Stockwerke', '<kbd>M</kbd> mapa y planos', '<kbd>M</kbd> mapa i plànols'],
+    'Made by hand after the photos on the hotel’s website and official maps. The guest rooms are left out. Sizes inside, and how some rooms connect, are estimates.': [
+        'Von Hand gebaut nach den Fotos auf der Website des Hotels und amtlichen Karten. Die Gästezimmer fehlen. Die Maße innen und die Verbindung mancher Räume sind geschätzt.',
+        'Hecho a mano a partir de las fotos de la web del hotel y de mapas oficiales. Las habitaciones no están. Las medidas del interior y la conexión entre algunas salas son estimadas.',
+        'Fet a mà a partir de les fotos del web de l’hotel i de mapes oficials. Les habitacions no hi són. Les mides de l’interior i la connexió entre algunes sales són estimades.'],
+    // map, first page, help
+    'Around the hotel': ['Umgebung', 'Alrededores', 'Voltants'],
+    'The street is at the bottom of the plan': ['Unten im Plan ist die Straße', 'La calle está en la parte de abajo del plano', 'El carrer és a la part de baix del plànol'],
+    'Tap the map or a place to go there': ['Tippen Sie auf die Karte oder einen Ort, um hinzugehen', 'Toque el mapa o un lugar para ir allí', 'Toqui el mapa o un lloc per anar-hi'],
+    'Loading the hotel…': ['Das Hotel wird geladen…', 'Cargando el hotel…', 'Carregant l’hotel…'],
+    'Website of the hotel': ['Website des Hotels', 'Web del hotel', 'Web de l’hotel'],
+    '<kbd>T</kbd> time of day': ['<kbd>T</kbd> Tageszeit', '<kbd>T</kbd> hora del día', '<kbd>T</kbd> hora del dia'],
+    'On screen, the left joystick walks and the right one turns the view. Slide your thumb past the edge of the left one to run.': [
+        'Mit dem linken Joystick gehen Sie, mit dem rechten drehen Sie den Blick. Zum Laufen den Daumen über den Rand des linken schieben.',
+        'Con el joystick izquierdo se camina y con el derecho se gira la vista. Para correr, deslice el pulgar más allá del borde del izquierdo.',
+        'Amb el joystick esquerre es camina i amb el dret es gira la vista. Per córrer, llisqui el polze més enllà de la vora de l’esquerre.'],
+});
