@@ -117,6 +117,7 @@ export class World {
         this.rooms = [];               // floors inside buildings: (x, z) => y, or -Infinity outside them
         this.cuts = [];                // four corners of every place where the terrain is left out, under such a floor
         this.cutouts = new Map();      // 'house/part/wall' of the walls with an open door in them: (facade, low) => its openings
+        this.rims = new Map();         // how the top of a wall ends: b beams, c a cornice, r a balustrade, p a parapet, '' plain eaves
         this.bare = new Set();         // those that get no eaves, cables or pipes of their own
         this.exact = new Set();        // the same, where that module also puts the small things on the wall
         this.piped = new Set();        // those whose module also puts on the rain pipes

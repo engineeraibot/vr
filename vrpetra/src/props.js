@@ -325,9 +325,21 @@ function arcade(world, S) {
     gardenWall(world, S, [-161.6, -83.5], [-155.4, -85.9], 0.35, 0.5, old);
 }
 
+// Wrought iron between two pillars, `half` metres to both sides: bars, a row of rings at the top and pairs of scrolls at the foot
+function railing(P, m, half, y, z, col) {
+    const bar = (x, y0, w, h, t = 0.022) => P.add(new THREE.BoxGeometry(w, h, t).translate(x, y + y0 + h / 2, z), m, col);
+    for (const k of [0.06, 0.24, 0.9, 1.1]) bar(0, k, 2 * half, 0.028, 0.03);
+    const n = Math.round(2 * half / 0.17), d = 2 * half / n;
+    for (let i = 0; i < n; i++) {
+        const x = -half + d * (i + 0.5);
+        bar(x, 0, 0.022, 1.12);
+        for (const [dx, dy, r, arc] of [[d / 2, 1.0, 0.062, 2 * Math.PI], [d / 2, 0.74, d / 2 - 0.01, Math.PI], [-0.035, 0.33, 0.034, 1.5 * Math.PI], [0.035, 0.33, 0.034, 1.5 * Math.PI]]) P.add(new THREE.TorusGeometry(r, 0.009, 4, 10, arc).translate(x + dx, y + dy, z), m, col);
+    }
+}
+
 // Monument to Juniper Serra (0, 0), after a photo; the laser survey gives 4.1 m to the top of the pedestal. A flower
 // bed with clipped hedges inside a low kerb, stepped base, a tapering pedestal with scrolls, an inscription in a carved
-// frame, a figure on each flank, and the friar in his habit holding a tall cross.
+// frame, a figure on each flank, and the friar in his habit with one hand raised.
 function monument(world, S, P, G) {
     const y0 = world.height(0, 0), T = 0.29;       // the square is turned like the streets
     const old = rgb('#cdb48b'), light = rgb('#e2cba2'), dark = rgb('#9b8a70');
@@ -335,17 +347,32 @@ function monument(world, S, P, G) {
     const put = (g, col, turn = 0) => S.add(g, m.clone().multiply(new THREE.Matrix4().makeRotationY(turn)), col, 4);
     const local = (x, z) => [x * Math.cos(T) + z * Math.sin(T), -x * Math.sin(T) + z * Math.cos(T)];
     const slab = (y, w, h, col, w1 = w) => put(new THREE.CylinderGeometry(w1 / Math.SQRT2, w / Math.SQRT2, h, 4, 1).rotateY(Math.PI / 4).translate(0, y + h / 2, 0), col);
-    // bed: kerb, earth, hedges and flowering bushes
-    const H = 3.3;
-    put(new THREE.BoxGeometry(2 * H - 0.3, 0.3, 2 * H - 0.3).translate(0, 0, 0), rgb('#6d5a41'));
+    // bed after a photo of January 2027: a low wall on a step, under a rounded coping, with pillars at the corners and a railing of
+    // wrought iron between them; rosemary and two small cypresses inside
+    const H = 3.3, WALL = 0.58, C0 = H - 0.33, iron = rgb('#2b2624'), stone = rgb('#c9bca6'), cement = rgb('#9f978a');
+    put(new THREE.BoxGeometry(2 * H - 0.3, 0.55, 2 * H - 0.3).translate(0, 0.1, 0), rgb('#6d5a41'));
     for (let i = 0; i < 4; i++) {
         const a = i * Math.PI / 2, q = m.clone().multiply(new THREE.Matrix4().makeRotationY(a));
-        put(new THREE.BoxGeometry(2 * H, 0.8, 0.32).translate(0, -0.12, H - 0.16), PALE, a);
-        for (const [x, w] of [[-1.75, 2.1], [1.75, 2.1]]) G.add(new THREE.BoxGeometry(w, 0.62, 0.6).translate(x, 0.45, H - 0.8), q, rgb('#3d5a2b'), 1.5);
-        for (let k = 0; k < 7; k++) G.add(new THREE.IcosahedronGeometry(0.34 + (k % 3) * 0.07, 1).scale(1.2, 0.8, 1).translate(-2.1 + k * 0.7, 0.36 + (k % 2) * 0.08, H - 1.38), q, rgb(k % 2 ? '#56743a' : '#476530'), 1.5);
-        for (let k = 0; k < 9; k++) P.add(new THREE.IcosahedronGeometry(0.026).translate(-2 + k * 0.5, 0.72 + (k % 3) * 0.05, H - 1.3 + (k % 2) * 0.16), q, rgb('#a9b8e6'));
+        put(new THREE.BoxGeometry(2 * H + 0.5, 0.5, 0.36).translate(0, -0.11, H + 0.07), stone, a);
+        put(new THREE.BoxGeometry(2 * H, WALL + 0.4, 0.5).translate(0, (WALL - 0.4) / 2, H - 0.25), cement, a);
+        put(new THREE.BoxGeometry(2 * H + 0.16, 0.12, 0.66).translate(0, WALL + 0.06, H - 0.25), stone, a);
+        put(new THREE.CylinderGeometry(0.06, 0.06, 2 * H + 0.16, 10).rotateZ(Math.PI / 2).translate(0, WALL + 0.06, H + 0.08), stone, a);
+        put(new THREE.BoxGeometry(0.46, 1.25, 0.46).translate(C0, WALL + 0.12 + 0.62, C0), stone, a);
+        for (const [y, w, h] of [[1.37, 0.52, 0.06], [1.43, 0.62, 0.1], [0, 0.5, 0.32]]) put(new THREE.BoxGeometry(w, h, w).translate(C0, WALL + 0.12 + y + h / 2 - 0.12, C0), stone, a);
+        railing(P, q, C0 - 0.23, WALL + 0.14, C0, iron);
+        for (let k = 0; k < 11; k++) {
+            const x = -2.3 + k * 0.46, z = H - 1.0 - (k * 0.37 % 1) * 0.55, r = 0.3 + (k * 0.61 % 1) * 0.16;
+            G.add(new THREE.IcosahedronGeometry(r, 1).scale(1.1, 0.95, 1).translate(x, 0.5 + r * 0.5, z), q, rgb(['#44573a', '#4d6141', '#3c4f35'][k % 3]), 1.5);
+            for (let n = 0; n < 5; n++) G.add(new THREE.ConeGeometry(0.05, 0.42, 5).rotateZ((n - 2) * 0.28).translate(x + (n - 2) * 0.13, 0.62 + r, z + (n % 2) * 0.16 - 0.08), q, rgb(n % 2 ? '#5a7049' : '#4d6141'), 1.5);
+        }
     }
-    put(new THREE.BoxGeometry(1.25, 0.1, 0.62).rotateX(0.5).translate(-1.6, 0.62, H - 0.28), rgb('#a5a19a'));       // memorial slab
+    for (const [x, z, h] of [[-2.0, 1.75, 2.5], [-1.95, -0.6, 1.35]]) for (let k = 0; k < 9; k++) {
+        const t = k / 9, r = 0.5 * (1 - t) + 0.07;
+        G.add(new THREE.ConeGeometry(r, h / 5, 7).rotateY(k).translate(x + Math.sin(k * 2.1) * 0.07, 0.5 + h * (t + 0.1), z + Math.cos(k * 1.7) * 0.07), m, rgb(k % 2 ? '#47603f' : '#3c5236'), 1.5);
+    }
+    // the black stand with the explanation, at the north-west corner
+    const sign = m.clone().multiply(new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(-H - 0.75, 0, -H - 0.25));
+    P.add(new THREE.BoxGeometry(0.62, 1.05, 0.2).translate(0, 0.52, 0), sign, rgb('#1f1e20')); P.add(new THREE.BoxGeometry(0.66, 0.04, 0.42).rotateX(0.45).translate(0, 1.1, 0), sign, rgb('#d7dadb'));
     // steps, plinth and the lower die with its cornice
     S.prism(0, y0 - 0.1, 0, 1.95, 1.95, 0.4, 8, 4, old, Math.PI / 8 - T);
     S.prism(0, y0 + 0.3, 0, 1.68, 1.68, 0.16, 8, 4, old, Math.PI / 8 - T);
@@ -375,7 +402,7 @@ function monument(world, S, P, G) {
             put(new THREE.CapsuleGeometry(0.045, 0.3, 3, 6).rotateZ(0.9).translate(0.12, 3.05, 0.76), light, a);
         }
     }
-    // the friar: long habit in folds, short cape with the hood, wide sleeves, the cross in his raised hand
+    // the friar: long habit in folds, short cape with the hood, wide sleeves, one hand raised
     const f = 4.31;
     const robe = [[0, 0], [0.42, 0], [0.4, 0.14], [0.34, 0.6], [0.29, 1.0], [0.3, 1.25], [0.34, 1.5], [0.27, 1.68], [0.12, 1.76], [0, 1.77]].map(p => new THREE.Vector2(...p));
     const habit = new THREE.LatheGeometry(robe, 40), v = habit.attributes.position;
@@ -398,10 +425,7 @@ function monument(world, S, P, G) {
     limb([-0.3, 1.55, 0], [-0.42, 1.15, 0.08], 0.12, 0.15); limb([-0.42, 1.15, 0.08], [-0.02, 1.28, 0.32], 0.16, 0.06);
     put(new THREE.SphereGeometry(0.06, 8, 6).translate(0.3, f + 1.57, 0.28), light);
     put(new THREE.SphereGeometry(0.06, 8, 6).translate(0.02, f + 1.3, 0.33), light);
-    const cross = m.clone().multiply(new THREE.Matrix4().makeRotationZ(-0.1).setPosition(0.3, f + 1.57, 0.29)), metal = [0.09, 0.075, 0.06];
-    P.add(new THREE.BoxGeometry(0.035, 1.05, 0.035).translate(0, 0.42, 0), cross, metal);
-    P.add(new THREE.BoxGeometry(0.26, 0.035, 0.035).translate(0, 0.74, 0), cross, metal);
-    const c = [[-H, -H], [H, -H], [H, H], [-H, H]].map(p => local(...p));
+    const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(p => p.map(v => v * (H + 0.25))).map(p => local(...p));
     c.forEach((p, i) => { const q = c[(i + 1) % 4]; world.addLine(p[0], p[1], q[0], q[1]); });
 }
 

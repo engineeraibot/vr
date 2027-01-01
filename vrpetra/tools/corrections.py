@@ -106,7 +106,8 @@ d['posts'] = [round(v * 100) for p in posts for v in p]
 d['gates'] = [g for g in d['gates'] if not near(((g[0] + g[2]) / 200, (g[1] + g[3]) / 200), C['no_gates'], 0.5)]
 d['benches'] = [b for b in d['benches'] if not near(b[:2], C['no_benches'], 0.5)]
 
-# --- houses that the maps do not have yet
+# --- outlines of the map that belong to another house, and houses that the maps do not have yet
+d['buildings'] = [h for h in d['buildings'] if h['id'] not in C['no_houses']]
 for b in C['houses']:
     d['buildings'] = [h for h in d['buildings'] if h['id'] != b['id']] + [b]
 
