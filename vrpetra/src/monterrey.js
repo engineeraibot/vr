@@ -95,23 +95,24 @@ const FIELD = [[315.44, -137.94], [286.9, -146.3], [293.16, -166.19]];
 
 const flat = p => [p[0], -p[1]], GALLERY = { gallery: 0, arcade: 1 };
 
-function wall(world, key) {
+export function wall(world, key) {
     const [id, part, edge] = key.split('/'), P = world.data.buildings.find(b => b.id === id)?.v[part]?.pts;
     if (!P) return null;
     const p = P[edge], q = P[(+edge + 1) % P.length], y = world.height((p[0] + q[0]) / 2, (p[1] + q[1]) / 2);
     return { ...between(p, q, y), y };
 }
 
-// Before the houses are built: the openings
-export function openMonterrey(world) {
+// Before the houses are built: the openings of a table like OPEN
+export const openMonterrey = world => openTable(world, OPEN, TRIM);
+export function openTable(world, OPEN, TRIM) {
     for (const key in OPEN) {
         const f = wall(world, key);
         if (!f) continue;
         const inner = rgb(TRIM[key]?.[0] || '#e4dccd');
-        world.cutouts.set(key, () => OPEN[key].map(([kind, s, h, w, high, colour, deep]) => {
+        world.cutouts.set(key, () => OPEN[key].map(([kind, s, h, w, high, colour, deep, also]) => {
             const y0 = f.y + h, more = { plain: true, bare: true, inner };
             if (kind in GALLERY) return { ...terrace(s - w / 2, s + w / 2, high, deep, kind === 'arcade', [], rgb(colour)), y0, y1: y0 + high, ...more, inner: rgb(colour), rise: kind === 'arcade' ? Math.min(w * 0.4, high * 0.5) : 0 };
-            return { ...opening(kind === 'bars' || kind === 'alu' ? 'glass' : kind, s, y0, colour || '#ffffff', 99, { w, h: high }), ...more, ...deep && { d: deep }, ...kind === 'roller' && { tint: rgb(colour) } };
+            return { ...opening(kind === 'bars' || kind === 'alu' ? 'glass' : kind, s, y0, colour || '#ffffff', 99, { w, h: high }), ...more, ...deep && { d: deep }, ...kind === 'roller' && { tint: rgb(colour) }, ...also };
         }));
         world.handmade.add(key); world.exact.add(key); world.piped.add(key);
     }
@@ -136,7 +137,7 @@ export function* buildMonterrey(world, materials) {
 }
 
 // Frames, gratings and the small things that belong to one opening
-function details(M, { m }, [kind, s, y, w, h, , d = 0.18], trim) {
+export function details(M, { m }, [kind, s, y, w, h, , d = 0.18], trim) {
     const line = (x, y0, a, b, z, c, t = 0.05) => box(M.plain, m, x, y0, z, a, b, t, c);
     if (trim?.[1] && !(kind in GALLERY) && y > 0.3 && h > 0.5 && w > 0.38) {
         const t = trim[1], c = rgb(trim[0]);
@@ -165,7 +166,7 @@ function details(M, { m }, [kind, s, y, w, h, , d = 0.18], trim) {
     }
 }
 
-function rail(M, m, a, b, y, h, z, c, kind) {
+export function rail(M, m, a, b, y, h, z, c, kind) {
     if (kind === 'balusters') {
         box(M.stone, m, (a + b) / 2, y, z, b - a, 0.12, 0.26, c); box(M.stone, m, (a + b) / 2, y + h - 0.12, z, b - a, 0.12, 0.28, c);
         for (let i = 0, n = Math.round((b - a) / 0.24); i < n; i++) {

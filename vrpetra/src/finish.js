@@ -10,9 +10,7 @@ export const BANDS = {
     // Corners along Carrer Forà, see fora.js
     '3bed327e-6a98/0/2': [['rubble', GOLD, 0, 10.6, -0.5, 3.9], ['stone', PALE, 0, 10.6, 3.9, null], ['stone', GOLD, 0, 0.5, -0.5, 3.9, 0.01], ['stone', GOLD, 10.1, 10.6, -0.5, 3.9, 0.01]],
     '3bed327e-6a98/0/1': full('stone', PALE), '3bed327e-6a98/0/0': full('stone', PALE), '3bed327e-6a98/0/3': full('rubble', GOLD), '3bed327e-6a98/2/0': full('rubble', '#efbb86'), '3bed327e-6a98/2/1': full('rubble', '#efbb86'),
-    '5c9fe944-9fbd/1/1': full('rubble', PALE), '5c9fe944-9fbd/1/2': full('rubble', PALE),
     '73f1e473-f44b/0/4': full('rubble', DUST, [['stone', QUOIN, 3.7, 4.43, -0.5, null, 0.02], ['stone', QUOIN, 0, 0.35, -0.5, null, 0.01]]),
-    '73f1e473-f44b/0/5': full('rubble', '#f2d3ae', [['stone', QUOIN, 0, 0.6, -0.5, null, 0.02]]),
     'aa09e1d9-f68f/0/1': full('plaster', '#ffd08e', [['plaster', '#d6c5b2', 0, 8.79, -0.5, 1.05, 0.02]]),
     '3c15ab91-0321/1/4': full('plaster', WARM, [['plaster', LIGHT, 0, 99, 4.7, null, 0.004]]), '3c15ab91-0321/1/5': full('plaster', WARM, [['plaster', LIGHT, 0, 99, 5.0, null, 0.004]]),
     '3c15ab91-0321/0/5': full('plaster', WARM), '3c15ab91-0321/2/4': full('plaster', CLEAN), 'be407174-d2da/1/1': full('plaster', CLEAN), 'be407174-d2da/1/2': full('plaster', WARM), 'be407174-d2da/1/3': full('plaster', WARM), 'v582473/0/4': full('plaster', WARM),
@@ -74,6 +72,24 @@ export const BANDS = {
     ...Object.fromEntries([['60319ce3-eb43/2/2', 5.01, 1], ['60319ce3-eb43/0/2', 1.53], ['60319ce3-eb43/2/1', 9.82, 1], ['v582119/0/2', 3.2], ['66af9739-9435/1/3', 3.1]].map(([k, l, tall]) =>
         [k, [['plaster', '#94594a', 0, l, -0.5, 1.05], ...tall ? [['sills', '#8a4a3c', 0, l, 3.95, 4.15, 0.08]] : []]])),
     ...Object.fromEntries([['d9c10fb5-776e/1/1', 2.95], ['d9c10fb5-776e/0/1', 2.46], ['b978c5a8-cd6f/4/2', 4.81], ['b978c5a8-cd6f/0/3', 2.78]].map(([k, l]) => [k, [['plaster', '#cf9c93', 0, l, -0.5, 1.1]]])),
+    // Photos taken in the street on 1 January 2027, see january.js: [house/part, number of walls, material, colour, colour of the foot, its height]
+    ...Object.fromEntries([['275f74c7-ac03/0', 11, 'plaster', '#ffdba6', '#b9bbbe', 0.95], ['275f74c7-ac03/2', 4, 'plaster', '#ffe5ab'], ['85b8e0af-ca75/0', 6, 'plaster', '#ffe6c6', '#8a8783', 1.1], ['3f8faba7-36cc/0', 4, 'plaster', '#fff0dd', '#cfa48c', 1.05], ['82576cf7-8b2b/0', 8, 'plaster', '#fff1e0', '#cfa48c', 1.0], ['82576cf7-8b2b/2', 4, 'plaster', '#fff1e0', '#cfa48c', 1.0],
+        ['52667b52-118c/0', 7, 'plaster', '#fff3e6', '#c9aa97', 0.9], ['3e34e573-d24a/0', 5, 'plaster', '#fff1e0', '#d69f80', 1.15], ['39998668-7cc6/0', 5, 'plaster', '#fff2e4', '#d2a283', 0.9], ['d57ae34a-8ef3/1', 7, 'plaster', '#faeadb'], ['b00fdd00-9a91/0', 6, 'plaster', '#fff2e2', '#ebaa88', 1.1], ['b00fdd00-9a91/1', 11, 'plaster', '#fff2e2', '#ebaa88', 1.1],
+        ['5c9fe944-9fbd/0', 4, 'plaster', '#fef4e8'], ['5c9fe944-9fbd/2', 9, 'plaster', '#fff1de'], ['b834b0dd-7cc9/0', 9, 'plaster', '#f2d4b3'], ['521029f3-d4c1/0', 4, 'plaster', '#fff0da', '#b3a89a', 0.9], ['fb5618e7-7698/0', 5, 'plaster', '#fff3e2', '#a9abb0', 1.05], ['3323e470-a284/1', 7, 'plaster', '#fff4e4', '#a9abb0', 1.0], ['3323e470-a284/3', 10, 'plaster', '#fff4e4', '#a9abb0', 1.0],
+        ['c210e048-71db/0', 6, 'plaster', '#ffefda', '#b59c84', 0.95], ['be7cb677-c156/0', 5, 'plaster', '#eec8ae', '#99928a', 1.1], ['911c2a04-149a/0', 6, 'plaster', '#e8c2a8', '#a39a90', 1.05], ['911c2a04-149a/1', 5, 'plaster', '#e6c0aa', '#a39a90', 1.0], ['f2fb4931-98ce/0', 4, 'plaster', '#ffdcae', '#e7cba9', 1.0], ['374fda20-a0c8/0', 4, 'plaster', '#fef4e8'],
+        ['db567516-69cd/1', 10, 'plaster', '#e8c4a6'], ['f832646f-84d2/2', 10, 'plaster', '#fef4e8', '#a98f76', 1.15], ['9de85282-7702/0', 9, 'plaster', '#f6d6b4'], ['605bffca-bad7/0', 5, 'plaster', '#ffebcc'], ['605bffca-bad7/1', 7, 'plaster', '#ffebcc'], ['605bffca-bad7/3', 4, 'plaster', '#ffebcc'],
+        ['af58da0c-42c9/0', 5, 'plaster', '#fef4e8', '#f3d4b3', 0.5], ['b33ba14d-ea00/0', 6, 'plaster', '#fef4e8', '#f3d4b3', 0.5]].flatMap(([k, n, mat, c, foot, high]) => Array.from({ length: n }, (_, i) => [`${k}/${i}`, full(mat, c, foot ? [['plaster', foot, 0, 99, -0.5, high, 0.008]] : [])]))),
+    '8928444e-de3f/0/2': full('stone', '#ebb88f'), 'd57ae34a-8ef3/1/1': full('plaster', '#ffecdc'), 'd57ae34a-8ef3/1/6': full('plaster', '#ffecdc'),
+    'b834b0dd-7cc9/0/6': full('plaster', '#c9ccc0'), 'b834b0dd-7cc9/0/5': full('plaster', '#c9ccc0'), 'b834b0dd-7cc9/0/7': full('plaster', '#fdd7b0', [['plaster', '#c9bfaf', 0, 99, 5.3, null, 0.002], ['rubble', '#a79d91', 0, 99, -0.5, 1.0, 0.012]]),
+    '528013b4-a72a/0/3': full('rubble', '#d6ac88'), '528013b4-a72a/0/4': full('rubble', '#d6ac88'),
+    '5c9fe944-9fbd/1/1': full('rubble', PALE), '5c9fe944-9fbd/1/2': full('rubble', PALE), '5c9fe944-9fbd/1/3': full('plaster', '#fff1de'),
+    '73f1e473-f44b/0/5': full('plaster', '#ffe1b6', [['plaster', '#b3aca2', 0, 99, -0.5, 0.75, 0.008]]),
+    'c210e048-71db/0/0': full('plaster', '#ffeed7', [['plaster', '#fff3e5', 0, 99, 0.95, 1.95, 0.004], ['plaster', '#b59c84', 0, 99, -0.5, 0.95, 0.01]]), 'c210e048-71db/0/5': full('plaster', '#ffeed7', [['plaster', '#fff3e5', 0, 99, 0.95, 2.4, 0.004], ['plaster', '#b59c84', 0, 99, -0.5, 0.95, 0.01]]),
+    'f2fb4931-98ce/0/3': full('plaster', '#ffdcae', [['stone', '#f0d4b4', 0, 99, -0.5, 1.0, 0.012]]),
+    'db567516-69cd/1/8': full('plaster', '#e8c4a6', [['plaster', '#cfb698', 0, 6.5, -0.5, 3.2, 0.003], ['plaster', '#9a948c', 6.7, 99, -0.5, 1.3, 0.005]]),
+    '9de85282-7702/0/0': full('plaster', '#f6d6b4', [['stone', '#efdcba', 0, 99, -0.5, 1.15, 0.03], ['plaster', '#fdf2e2', 0, 99, 7.75, null, 0.006]]), '9de85282-7702/0/8': full('plaster', '#f6d6b4', [['stone', '#efdcba', 0, 99, -0.5, 1.15, 0.03]]), '9de85282-7702/0/7': full('plaster', '#f6d6b4', [['stone', '#efdcba', 0, 99, -0.5, 1.15, 0.03]]),
+    ...Object.fromEntries(['0/4', '1/6', '3/3'].map(k => ['605bffca-bad7/' + k, full('plaster', '#ffebcc', [['stone', '#dcd0bc', 0, 99, -0.5, 0.95, 0.02]])])),
+    '13d7bd00-0dd1/1/2': full('rubble', '#f9cb9d', [['plaster', '#e8aa80', 0, 99, -0.5, 1.15, 0.02]]), '13d7bd00-0dd1/1/3': full('rubble', '#f9cb9d', [['plaster', '#e8aa80', 0, 99, -0.5, 1.0, 0.02]]), '7609a994-a4d2/0/1': full('rubble', '#f6c999'), '7609a994-a4d2/1/1': full('rubble', '#f6c999'),
 };
 
 // High walls between houses along a street: ends [x, z] from left to right, heights of the top [metres along it, height], colour,
@@ -92,6 +108,8 @@ export const YARDS = [
 // The fence of the offices' yard goes on without wire round the playground, see kids.js: what is left of it, in cm
 export const YARD_FENCES = [[10701, 23560, 10681, 23658, 10095, 25870]];
 export const NO_FENCE = [
+    // after the photos and the video of 1 January 2027, see january.js
+    [89.08, -133.77], [94.79, -130.71], [116.76, -59.66], [111.87, -25.69], [109.8, -33.45], [113.29, -20.36], [163.05, -22.45], [162.46, -24.89], [107.73, -41.21],
     // along Carrer de Monterrey, see monterrey.js
     [260.39, 58.27], [263.9, 69.87], [265.66, 75.7], [279.69, 121.69], [295.43, 173.7], [296.81, 178.46], [293.11, 94.42], [341.03, 207.4],
     [204.48, 139.61], [63.23, -247.15], [107.01, -235.6], [141.21, -255.58], [128.77, -259.13], [206.92, -227.81], [199.01, -231.91], [185.25, -239.03], [186.42, -238.44], [191.59, -236.0], [479.0, 91.89],
@@ -102,6 +120,8 @@ export const NO_FENCE = [
 
 // Garden walls: a point of the wall [x, z], material, colour, height
 export const GARDENS = [
+    // see january.js: Carrer Ample, and two stretches of Carrer des Pou
+    [88.43, -184.06, 'plaster', '#f4ecdc', 2.35], [92.58, -185.54, 'plaster', '#f4ecdc', 2.35], [163.1, 72.22, 'stone', '#b59678', 2.05], [159.97, 73.25, 'stone', '#dcb68e', 1.9],
     [291.9, -38.5, 'plaster', '#c2b490', 0.8],        // under the railing of the house with the tower, see villa.js
     [271.1, -58.8, 'plaster', '#a5a29a', 2.3],
     // along Carrer de Monterrey and Camí de Son Fogó, see monterrey.js

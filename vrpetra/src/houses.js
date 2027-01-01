@@ -251,7 +251,12 @@ export class Houses {
         const depth = p => (p[0] - O[0]) * ix + (p[1] - O[1]) * iz;
         const ds = P.map(depth);
         const d0 = Math.min(...ds), d1 = Math.max(...ds), D = d1 - d0;
-        const flat = own.roof ? st.roof === 'flat' : !!v.r || !!v.h;
+        // A roof that falls towards several walls: `e` are the numbers of these walls, `s` how steep it is, `y` the height of its eaves in cm
+        const hip = !own.roof && !own.floors && v.hip, slopes = hip && hip.e.map(i => {
+            const p = P[i], q = P[(i + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+            return k => ((q[1] - p[1]) * (k[0] - p[0]) - (q[0] - p[0]) * (k[1] - p[1])) / l;
+        });
+        const flat = own.roof ? st.roof === 'flat' : !hip && (!!v.r || !!v.h);
         const mid = seen ? 0 : D < 5 ? d1 : (d0 + d1) / 2;
         const usual = flat ? 0 : Math.min(0.27, 2.6 / Math.max(mid - d0, 1));
         const [s0, s1] = seen ? [v.o[4], v.o[5]] : [usual, D < 5 ? 0 : usual];      // fall before and after the ridge
@@ -260,13 +265,13 @@ export class Houses {
         const fall = p => { const t = depth(p) - mid; return t < 0 ? -t * s0 : t * s1; };
         const rise = seen ? Math.max(fall(A), fall(B)) : s0 * (mid - d0) + parapet;     // from the front eave to the top
         const g1 = W.height(v.center[0], v.center[1]);           // v.tall counts from here
-        const H = changed ? g0 + own.floors * FLOOR_H + 0.4 : Math.max(g1 + v.tall - rise, Math.max(...ground) + (seen ? 1.6 : 1.9));
+        const H = hip ? hip.y / 100 : changed ? g0 + own.floors * FLOOR_H + 0.4 : Math.max(g1 + v.tall - rise, Math.max(...ground) + (seen ? 1.6 : 1.9));
         const floors = changed ? own.floors : v.f || Math.min(4, Math.max(1, Math.round((H - g0) / 3)));
         if (main) {
             b.top = H;
             b.front = { a: A, b: B, ground: g0 };
         }
-        const roofY = p => H + rise - parapet - fall(p);
+        const roofY = hip ? p => H + hip.s * Math.max(0, Math.min(...slopes.map(f => f(p)))) : p => H + rise - parapet - fall(p);
 
         const [doorPart, doorWall] = this.doorEdge(b, st.face), door = doorPart === v ? doorWall : -1;
         // How the top of a wall ends in the photo of the house (see tools/places.txt), when its roof was not changed
@@ -281,8 +286,8 @@ export class Houses {
         for (let i = 0; i < n; i++) {
             const p = P[i], q = P[(i + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]);
             const a = depth(p) - mid, c = depth(q) - mid;
-            const cross = !flat && a * c < -1e-4 ? l * a / (a - c) : 0;
-            if (cross) ridge.push([p[0] + (q[0] - p[0]) * cross / l, p[1] + (q[1] - p[1]) * cross / l]);
+            const cross = hip ? bend(p, q, l, roofY) : !flat && a * c < -1e-4 ? l * a / (a - c) : 0;
+            if (cross && !hip) ridge.push([p[0] + (q[0] - p[0]) * cross / l, p[1] + (q[1] - p[1]) * cross / l]);
             if (v.e[i] === 'x' || l < 0.02) continue;
             const face = side(i) || usually, { col, wall: { mat } } = face, s = size[mat];
             const foundation = face.base && (BASES[face.base] || { mat: 'plaster', color: face.base });
@@ -319,6 +324,15 @@ export class Houses {
                     base.wall(q[i][0], q[i][1], k[0], k[1], low, H, 4, col);
                 }
             }
+        } else if (hip) {
+            const tile = [shade, shade * (0.95 + r() * 0.06), shade * 0.97];
+            if (v.q) rgb('#' + v.q).forEach((c, i) => { edge[i] = tile[i] * c; });
+            hip.e.forEach((i, k) => {
+                const p = P[i], q = P[(i + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]), ux = (q[0] - p[0]) / l, uz = (q[1] - p[1]) / l, f = slopes[k];
+                let part = P;
+                slopes.forEach((g, j) => { if (j !== k) part = clip(part, t => g(t) - f(t)); });
+                this.roofPart([part], roofY, out.roofs, t => [((t[0] - p[0]) * ux + (t[1] - p[1]) * uz) / 1.8, f(t) * Math.hypot(1, hip.s) / 1.8], tile);
+            });
         } else {
             const tile = [shade, shade * (0.95 + r() * 0.06), shade * 0.97];           // on top of the colour in the aerial photo
             if (v.q) rgb('#' + v.q).forEach((c, i) => { edge[i] = tile[i] * c; });
@@ -345,8 +359,12 @@ export class Houses {
             if (l < 0.9) continue;
             const ux = (q[0] - p[0]) / l, uz = (q[1] - p[1]) / l, nx = -uz, nz = ux;
             const parallel = Math.abs(ux * dx + uz * dz) > 0.94;
-            const end = rim(i), top = roofY(p) + parapet, level = Math.abs(roofY(p) - roofY(q)) < 0.25;
-            if (end === 'r' && level) {
+            const end = W.rims.get(`${b.id}/${part}/${i}`) ?? rim(i), top = roofY(p) + parapet, level = Math.abs(roofY(p) - roofY(q)) < 0.25;
+            if (hip) {
+                // the eaves meet at the corners
+                const has = k => hip.e.includes((k + n) % n), turn = k => { const [a, b, c] = [P[(k + n - 1) % n], P[k % n], P[(k + 1) % n]]; return -Math.tan((Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0]) + 3 * Math.PI) % (2 * Math.PI) / 2 - Math.PI / 2); };
+                if (has(i) || hip.also?.includes(i)) this.eave(out, p, q, nx, nz, roofY(p), roofY(q), hip.s, l, col, edge, gutter, end, [has(i - 1) ? turn(i) : 0, has(i + 1) ? turn(i + 1) : 0]);
+            } else if (end === 'r' && level) {
                 this.balustrade(out, new Facade(p, q, () => 0, 0, () => 0, 0), l, Math.max(roofY(p), roofY(q)) + 0.04, col);
             } else if (end === 'p' && !flat && level) {
                 new Facade(p, q, () => 0, 0, () => 0, 0).block(out.sills, 0, l, roofY(p) - 0.12, roofY(p) + 0.16, 0.03, col.map(k => k * 0.94), -0.16);
@@ -406,11 +424,11 @@ export class Houses {
     }
 
     // Tiles that stick out over a wall. `end`: b rests them on wooden beams, c on a moulded cornice.
-    eave(out, p, q, nx, nz, y0, y1, slope, l, col, c, gutter, end) {
+    eave(out, p, q, nx, nz, y0, y1, slope, l, col, c, gutter, end, mitre = [0, 0]) {
         const ux = (q[0] - p[0]) / l, uz = (q[1] - p[1]) / l;
         if (end === 'c') {
             const F = new Facade(p, q, () => 0, 0, () => 0, 0), y = Math.min(y0, y1) - 0.1;
-            for (const [low, high, d] of [[0.46, 0.34, 0.07], [0.34, 0.2, 0.15], [0.2, 0.02, 0.25]]) F.block(out.sills, 0, l, y - low, y - high, d, even(rgb('#e4d9c4')));
+            for (const [low, high, d] of [[0.46, 0.34, 0.07], [0.34, 0.2, 0.15], [0.2, 0.02, 0.25]]) F.block(out.sills, -d * mitre[0], l + d * mitre[1], y - low, y - high, d, even(rgb('#e4d9c4')));
         }
         if (end === 'b') {
             gutter = null;
@@ -426,7 +444,7 @@ export class Houses {
             }
         }
         const o = end === 'b' ? 0.66 : EAVE, drop = slope * o, t = 0.09;
-        const a = [p[0] + nx * o, y0 - drop, p[1] + nz * o], b = [q[0] + nx * o, y1 - drop, q[1] + nz * o];
+        const [m0, m1] = mitre.map(k => k * o), a = [p[0] + nx * o - ux * m0, y0 - drop, p[1] + nz * o - uz * m0], b = [q[0] + nx * o + ux * m1, y1 - drop, q[1] + nz * o + uz * m1];
         const A = [p[0], y0, p[1]], B = [q[0], y1, q[1]];
         const T = out.eaves, dark = [c[0] * 0.55, c[1] * 0.5, c[2] * 0.45];
         const dn = v => [v[0], v[1] - t, v[2]];
@@ -569,6 +587,14 @@ export function inside(p, x, z) {
 }
 
 // Part of a polygon where side(p) >= 0.
+// Where the top of a wall under a hipped roof bends
+function bend(p, q, l, top) {
+    const a = top(p), b = top(q);
+    let most = 0.05, at = 0;
+    for (let i = 1; i < 60; i++) { const t = i / 60, d = Math.abs(top([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]) - a - (b - a) * t); if (d > most) { most = d; at = t * l; } }
+    return at;
+}
+
 function clip(P, side) {
     const out = [];
     for (let i = 0; i < P.length; i++) {
