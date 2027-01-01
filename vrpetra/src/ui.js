@@ -24,7 +24,7 @@ export class Interface {
         $('how-close').onclick = () => this.how(false);
         this.words();
         onLanguage(() => this.words());
-        if (app.isTouch) for (const [id, close] of [['more', () => this.open(null)], ['tours', () => app.tours.shut()], ['festivals', () => app.festivals.show(false)]]) this.pull($(id), close);
+        if (app.isTouch) for (const [id, close] of [['more', () => this.open(null)], ['tours', () => app.tours.shut()], ['festivals', () => app.festivals.show(false)], ['finder', () => app.finder.show(false)]]) this.pull($(id), close);
     }
 
     words() { $('hour-list').innerHTML = HOURS.map((h, i) => `<button data-i="${i}">${t(h.name)}</button>`).join(''); this.hours(); }
@@ -52,10 +52,10 @@ export class Interface {
 
     // Which of the large panels is open
     sync() {
-        const { app } = this, reading = !!(app.tours?.open || app.festivals?.open);
+        const { app } = this, reading = !!(app.tours?.open || app.festivals?.open || app.finder?.open);
         if (reading) this.quiet();
         if (reading && this.opened) return this.open(null);
-        for (const [id, on] of [['b-map', app.bigMap], ['b-tour', app.tours?.open], ['b-fest', app.festivals?.open]]) { $(id).classList.toggle('on', !!on); $(id).setAttribute('aria-expanded', !!on); }
+        for (const [id, on] of [['b-map', app.bigMap], ['b-tour', app.tours?.open], ['b-fest', app.festivals?.open], ['b-find', app.finder?.open]]) { $(id).classList.toggle('on', !!on); $(id).setAttribute('aria-expanded', !!on); }
         document.body.classList.toggle('reading', reading);
     }
 
@@ -138,7 +138,7 @@ export class Interface {
         if (far > 70 && !app.journey.busy) return this.sign(null);
         app.camera.updateMatrixWorld();
         _p.set(place.x, place.y, place.z).applyMatrix4(app.camera.matrixWorldInverse);
-        const seen = _p.z < -0.3 && !app.bigMap && !app.tours.touring && !app.tours.open && !app.festivals.open && !app.survey.active && !app.editor.active;
+        const seen = _p.z < -0.3 && !app.bigMap && !app.tours.touring && !app.tours.open && !app.festivals.open && !app.finder.open && !app.survey.active && !app.editor.active;
         _p.applyMatrix4(app.camera.projectionMatrix);
         el.hidden = !seen || Math.abs(_p.x) > 1.15;
         if (el.hidden) return;

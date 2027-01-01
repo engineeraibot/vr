@@ -186,6 +186,8 @@ export class Tours {
     menu() {
         if (!this.data) return;
         this.end(false);
+        this.app.finder.stop();
+        this.app.finder.show(false);
         this.app.festivals.show(false);
         if (this.app.bigMap) this.app.toggleMap(false);
         this.open = true;

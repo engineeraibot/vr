@@ -166,6 +166,8 @@ export class Festivals {
         const { app } = this;
         if (on) {
             app.tours.shut();
+            app.finder.stop();
+            app.finder.show(false);
             if (app.bigMap) app.toggleMap(false);
             document.exitPointerLock?.();
             this.words();                                         // the day may have changed

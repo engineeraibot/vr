@@ -41,6 +41,7 @@ ngrok http 8000          (only needed for the phone or headset)
 | M | map, click it to go there |
 | F | fly (Space up, C down, wheel changes speed) |
 | T | morning, midday, late afternoon |
+| N | guide me: the way to a place, street by street |
 | V | guided tours with the mayor; Enter goes on to the next stop |
 | P | in the theatre: the next film on the screen |
 | E | edit houses |
@@ -50,11 +51,15 @@ The address bar keeps your position, so reloading after a change brings you back
 
 On the screen the picture comes first and the controls stay at its edges: where you are at the top left, the map and how you look at
 it (**Where I am**, **Light**, **Fly**) at the top right, and what there is to discover (**Map**, **Guided tours**, **Traditions**,
-**More**) at the bottom. On a computer a click on the picture lets the mouse steer the view, and the buttons then show their
+**More**, and **Guide me** beside the map) at the bottom. On a computer a click on the picture lets the mouse steer the view, and the buttons then show their
 keys; Esc brings the mouse back. Without that, drag to look around.
 
 Phone on screen: the left joystick walks and the right one turns the view. Slide your thumb past the edge of the left
 one to run. Dragging on the picture also turns the view.
+
+**Guide me** leads to the squares, the church, the theatre and every bar, hotel or shop of the map. In the real Petra, allow the position: the view
+follows the phone along the street, turns with its compass, green arrows show the way and the panel says where to turn. Whoever takes another street
+gets a new way from there. Away from Petra, or without a position, **Watch the walk** plays the same way as a film. The position stays on the phone.
 
 To correct the village while you walk through the real one with the phone. All but **Where I am**, the arrow beside the small map, are under **More**:
 
@@ -249,6 +254,8 @@ python corrections.py      (last: takes away or adds what a check against the ae
 - `src/villa.js` the house with the tower opposite the theatre
 - `src/about.js`, `data/about.json` the page about Petra itself, the first tab of the traditions, in four languages, with the source of every section
 - `src/routes.js`, `data/routes.json` walks and rides from Petra on the aerial photo, with a GPX file for each; `tools/routes.py` finds the lines on the paths of OpenStreetMap
+- `src/finder.js` **Guide me**: the list of places, the walk that follows the position of the phone or plays as a film, arrows, panel and line on the map. Sights are in `SIGHTS` there, all others come from `data/shops.json`
+- `src/way.js` the shortest way along the streets of OpenStreetMap, its turns, and where a position belongs on it; no drawing, so it also runs in Node. The ways were tried with simulated positions, not yet in the streets
 - `src/crossing.js` the way between Petra and Bonany: button, signposts, the map of both, and Petra as simple blocks for the view from the hill
 - `src/lang.js`, `src/words.js` the language of the page (English, German, Spanish, Catalan), chosen on the first screen and shared with the tours and the traditions; the English text is the key, `data-t` marks the elements of `index.html` that follow it
 - `src/tours.js` five guided tours in English, German, Spanish and Catalan, with `src/mayor.js` (an invented mayor who sits in the main square) and `src/speaker.js` (voice and subtitles). Places, texts and the pages each fact comes from are in `data/tours.json`; `tools/voices.py` records `data/voice` again after a text has changed

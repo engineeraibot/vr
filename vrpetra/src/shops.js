@@ -7,7 +7,7 @@ import { onLanguage, t } from './lang.js';
 import { MathUtils } from 'three';
 
 const $ = id => document.getElementById(id), { clamp } = MathUtils;
-const KINDS = {                                                   // name, colour, and the sign drawn in a box of 24
+export const KINDS = {                                                   // name, colour, and the sign drawn in a box of 24
     eat: ['Eat & drink', '#c4541a', 'M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-2.5 1.5-3.5 5-3.5 9H17'],
     stay: ['Stay', '#6b4fa0', 'M3 6v13M3 15h18v4M21 15v-2a3 3 0 0 0-3-3h-7v5M7 11.4v.1'],
     bank: ['Banks', '#1f6d9b', 'M4 10l8-6 8 6zM6 10v8M10 10v8M14 10v8M18 10v8M3.5 20h17'],
@@ -15,20 +15,22 @@ const KINDS = {                                                   // name, colou
     health: ['Health', '#c2305e', 'M12 4v16M4 12h16'],
     useful: ['Useful', '#48566a', 'M12 11v8M12 5.5v.1'],
 };
-const ICON = {}, svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+export const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const ICON = {};
 for (const k in KINDS) ICON[k] = new Path2D(KINDS[k][2]);
 const CLOSEST = 55;                                               // metres from the middle to the edge at the largest scale
 
 export class Shops {
     constructor(app, base) {
         Object.assign(this, { app, list: [], kind: null, chosen: null, view: null, sharp: null });
-        json(base + 'shops.json').then(l => { this.list = l.map(s => ({ ...s, z: -s.n })); this.sync(); app.mapDirty = true; }).catch(e => console.warn('no shops', e));
+        this.ready = json(base + 'shops.json').then(l => { this.list = l.map(s => ({ ...s, z: -s.n })); this.sync(); app.mapDirty = true; }).catch(e => console.warn('no shops', e));
         this.words();
         onLanguage(() => { this.words(); this.sync(); });
         $('m-kinds').onclick = e => { const b = e.target.closest('button'); if (b) this.choose(b.dataset.k || null); };
         $('m-in').onclick = () => this.zoom(1.8);
         $('m-out').onclick = () => this.zoom(1 / 1.8);
         $('m-go').onclick = () => { const s = this.chosen; app.toggleMap(false); this.visit(s); app.lock(); };
+        $('m-lead').onclick = () => { const s = this.chosen; app.toggleMap(false); app.finder.start(app.finder.of(s)); };
         this.gestures($('minimap'));
     }
 
