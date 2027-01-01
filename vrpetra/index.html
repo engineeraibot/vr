@@ -7,7 +7,7 @@
     <meta name="copyright" content="© 2027 Joan Llodrà Riera. All rights reserved.">
     <meta name="theme-color" content="#1b2b24">
     <link rel="preload" href="data/font/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="style.css?v=f1030d27">
+    <link rel="stylesheet" href="style.css?v=710f935f">
 </head>
 <body class="loading">
 
@@ -18,6 +18,9 @@
     <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 5v16" /><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" /></symbol>
     <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></symbol>
     <symbol id="i-locate" viewBox="0 0 24 24"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z" /></symbol>
+    <symbol id="i-sign" viewBox="0 0 24 24"><path d="M12 13v8" /><path d="M12 3v3" /><path d="M18 6a2 2 0 0 1 1.387.56l2.307 2.22a1 1 0 0 1 0 1.44l-2.307 2.22A2 2 0 0 1 18 13H6a2 2 0 0 1-1.387-.56l-2.306-2.22a1 1 0 0 1 0-1.44l2.306-2.22A2 2 0 0 1 6 6z" /></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" /></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></symbol>
     <symbol id="i-fly" viewBox="0 0 24 24"><path d="M16 7h.01" /><path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20" /><path d="m20 7 2 .5-2 .5" /><path d="M10 18v3" /><path d="M14 17.75V21" /><path d="M7 18a6 6 0 0 0 3.84-10.61" /></symbol>
     <symbol id="i-camera" viewBox="0 0 24 24"><path d="M12.35 21H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 .71-1.53l7-6a2 2 0 0 1 2.58 0l7 6A2 2 0 0 1 21 10v2.35" /><path d="M14.8 12.4a1 1 0 0 0-.8-.4h-4a1 1 0 0 0-1 1v8" /><path d="M15 18h6" /><path d="M18 15v6" /></symbol>
@@ -71,7 +74,7 @@
     <div id="m-over" hidden>
         <div id="m-zoom" class="glass" hidden><button id="m-in" class="icon" aria-label="Closer" data-ta="aria-label"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button><button id="m-out" class="icon" aria-label="Further" data-ta="aria-label"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg></button></div>
         <button id="m-close" class="icon glass" aria-label="Close the map" title="Close the map (Esc)" data-ta="aria-label title"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
-        <div id="m-card" class="glass" role="status" hidden><div><b id="m-name"></b><span id="m-what"></span></div><button id="m-go" class="main" data-t>Go there</button></div>
+        <div id="m-card" class="glass" role="status" hidden><div><b id="m-name"></b><span id="m-what"></span></div><button id="m-lead" class="icon" aria-label="Guide me" title="Guide me" data-ta="aria-label title"><svg class="i" aria-hidden="true"><use href="#i-sign"/></svg></button><button id="m-go" class="main" data-t>Go there</button></div>
     </div>
 
     <!-- how you look at it -->
@@ -88,6 +91,7 @@
     <!-- what there is to discover -->
     <nav id="dock" class="glass">
         <button id="b-map"><svg class="i" aria-hidden="true"><use href="#i-map"/></svg><kbd>M</kbd><span class="label" data-t>Map</span></button>
+        <button id="b-find"><svg class="i" aria-hidden="true"><use href="#i-sign"/></svg><kbd>N</kbd><span class="label" data-t>Guide me</span></button>
         <button id="b-tour" hidden><svg class="i" aria-hidden="true"><use href="#i-tours"/></svg><kbd>V</kbd><span class="label"></span></button>
         <button id="b-fest" hidden><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><kbd>K</kbd><span class="label"></span></button>
         <button id="b-more" aria-expanded="false" aria-controls="more"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg><kbd>Esc</kbd><span class="label" data-t>More</span><b id="more-count" hidden></b></button>
@@ -150,6 +154,31 @@
         </div>
         <button id="f-close" class="soft"></button>
         <div id="f-langs" class="langs-2"></div>
+    </section>
+
+    <!-- the way to a place (src/finder.js): choosing one, and the directions on the way -->
+    <section id="finder" class="glass panel sheet" role="dialog" aria-labelledby="p-title" hidden>
+        <button id="p-close" class="icon cross" aria-label="Close" data-ta="aria-label"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+        <h2 id="p-title" data-t>Where do you want to go?</h2>
+        <p id="p-hint" data-t>In Petra, this follows the position of your phone as you walk. From anywhere else you can watch the walk.</p>
+        <div id="p-kinds" class="kinds" role="group" aria-label="Kind of place" data-ta="aria-label"></div>
+        <div id="p-list" class="rows"></div>
+        <p class="fine" data-t>The ways follow the streets of OpenStreetMap. Your position stays on your phone.</p>
+    </section>
+    <section id="way" class="glass panel" aria-label="The way" data-ta="aria-label" hidden>
+        <div id="w-top">
+            <div id="w-sign" aria-hidden="true"><svg class="i"><use href="#i-up"/></svg></div>
+            <div role="status"><b id="w-head"></b><span id="w-line"></span></div>
+        </div>
+        <div class="row">
+            <span id="w-data"></span>
+            <button id="w-more" class="soft" data-t hidden>Another place</button>
+            <button id="w-in" class="main" data-t hidden>Look inside</button>
+            <button id="w-back" class="main" data-t hidden>Follow me</button>
+            <button id="w-film" class="main" data-t hidden>Watch the walk</button>
+            <button id="w-play" class="soft" hidden></button>
+            <button id="w-end" class="quiet"></button>
+        </div>
     </section>
 
     <section id="guide" class="glass panel" aria-label="Guided tour" data-ta="aria-label" hidden>
@@ -245,12 +274,14 @@
             <li data-t><kbd>E</kbd> edit houses, <kbd>G</kbd> real or guessed, <kbd>T</kbd> time of day</li>
             <li data-t><kbd>K</kbd> festivals through the year, the Dimoni and traditional life</li>
             <li data-t><kbd>I</kbd> about Petra, <kbd>M</kbd> then <b>Routes</b> for walks and rides around it</li>
+            <li data-t><kbd>N</kbd> the way to a place, street by street</li>
             <li data-t><kbd>V</kbd> guided tours with the mayor, <kbd>P</kbd> play a film in the theatre</li>
         </ul>
         <div id="phoneBox" hidden>
             <p data-t>The button <b>Go to Bonany</b> under the name of the street takes you to the hermitage on its hill and back.</p>
             <p data-t>On screen, the left joystick walks and the right one turns the view. Slide your thumb past the edge of the left one to run.</p>
             <p data-t>In the real Petra, the arrow beside the small map takes you to where you stand. Under <b>More</b>, <b>Fix a house</b> keeps a photo and a note of what is wrong on this phone, until you press <b>Send</b>.</p>
+            <p data-t><b>Guide me</b> leads you to a square, a bar or the theatre: in the real Petra it follows you as you walk.</p>
             <p data-t>In the headset, walk in place to move, or hold the button. Press it twice quickly to jump to the next place.</p>
             <label><span data-t>Step sensitivity</span>
                 <select id="sens"><option value="0.7" data-t>Low</option><option value="1" data-t>Normal</option><option value="1.4" data-t>High</option></select>
@@ -335,8 +366,9 @@
     "./src/editor.js": "./src/editor.js?v=69b2f750",
     "./src/enclosures.js": "./src/enclosures.js?v=be4c4ba3",
     "./src/escine.js": "./src/escine.js?v=5b6d2f94",
-    "./src/festivals.js": "./src/festivals.js?v=b38e9f61",
+    "./src/festivals.js": "./src/festivals.js?v=f24bbc60",
     "./src/files.js": "./src/files.js?v=33740698",
+    "./src/finder.js": "./src/finder.js?v=82dd2b8b",
     "./src/finish.js": "./src/finish.js?v=05fcf4ae",
     "./src/fora.js": "./src/fora.js?v=d723def6",
     "./src/fronts.js": "./src/fronts.js?v=a65fc777",
@@ -352,7 +384,7 @@
     "./src/life.js": "./src/life.js?v=9dd721b2",
     "./src/light.js": "./src/light.js?v=c1a221a3",
     "./src/loggia.js": "./src/loggia.js?v=a53748e8",
-    "./src/main.js": "./src/main.js?v=ba5ef8f4",
+    "./src/main.js": "./src/main.js?v=a2b9f9f8",
     "./src/mapview.js": "./src/mapview.js?v=f5ac9cb8",
     "./src/mayor.js": "./src/mayor.js?v=5ca61ae2",
     "./src/mills.js": "./src/mills.js?v=a7cc934b",
@@ -371,21 +403,22 @@
     "./src/serra.js": "./src/serra.js?v=54c688c3",
     "./src/serra_inside.js": "./src/serra_inside.js?v=d0c1edab",
     "./src/shapes.js": "./src/shapes.js?v=a0495c26",
-    "./src/shops.js": "./src/shops.js?v=6b863979",
+    "./src/shops.js": "./src/shops.js?v=ebc1a42e",
     "./src/site.js": "./src/site.js?v=735a2e02",
     "./src/solfont.js": "./src/solfont.js?v=cdacc7cb",
     "./src/speaker.js": "./src/speaker.js?v=7c6a3dcf",
     "./src/sports.js": "./src/sports.js?v=7ab904bd",
     "./src/station_square.js": "./src/station_square.js?v=8e3a530d",
-    "./src/survey.js": "./src/survey.js?v=83227151",
+    "./src/survey.js": "./src/survey.js?v=4a7b9cac",
     "./src/textures.js": "./src/textures.js?v=e6cab2d2",
     "./src/theatre_inside.js": "./src/theatre_inside.js?v=869bb141",
     "./src/touches.js": "./src/touches.js?v=d3371884",
-    "./src/tours.js": "./src/tours.js?v=bff1822d",
+    "./src/tours.js": "./src/tours.js?v=0092fd52",
     "./src/townhall.js": "./src/townhall.js?v=83b2cac7",
-    "./src/ui.js": "./src/ui.js?v=6666f201",
+    "./src/ui.js": "./src/ui.js?v=734996ba",
     "./src/villa.js": "./src/villa.js?v=9ce946e1",
-    "./src/words.js": "./src/words.js?v=c8f051fb",
+    "./src/way.js": "./src/way.js?v=aef94a4b",
+    "./src/words.js": "./src/words.js?v=72a722c2",
     "./src/world.js": "./src/world.js?v=ccb798f3",
     "./src/zip.js": "./src/zip.js?v=c2e28322"
   } }
@@ -415,8 +448,9 @@
 <link rel="modulepreload" href="./src/editor.js?v=69b2f750">
 <link rel="modulepreload" href="./src/enclosures.js?v=be4c4ba3">
 <link rel="modulepreload" href="./src/escine.js?v=5b6d2f94">
-<link rel="modulepreload" href="./src/festivals.js?v=b38e9f61">
+<link rel="modulepreload" href="./src/festivals.js?v=f24bbc60">
 <link rel="modulepreload" href="./src/files.js?v=33740698">
+<link rel="modulepreload" href="./src/finder.js?v=82dd2b8b">
 <link rel="modulepreload" href="./src/finish.js?v=05fcf4ae">
 <link rel="modulepreload" href="./src/fora.js?v=d723def6">
 <link rel="modulepreload" href="./src/fronts.js?v=a65fc777">
@@ -432,7 +466,7 @@
 <link rel="modulepreload" href="./src/life.js?v=9dd721b2">
 <link rel="modulepreload" href="./src/light.js?v=c1a221a3">
 <link rel="modulepreload" href="./src/loggia.js?v=a53748e8">
-<link rel="modulepreload" href="./src/main.js?v=ba5ef8f4">
+<link rel="modulepreload" href="./src/main.js?v=a2b9f9f8">
 <link rel="modulepreload" href="./src/mapview.js?v=f5ac9cb8">
 <link rel="modulepreload" href="./src/mayor.js?v=5ca61ae2">
 <link rel="modulepreload" href="./src/mills.js?v=a7cc934b">
@@ -451,21 +485,22 @@
 <link rel="modulepreload" href="./src/serra.js?v=54c688c3">
 <link rel="modulepreload" href="./src/serra_inside.js?v=d0c1edab">
 <link rel="modulepreload" href="./src/shapes.js?v=a0495c26">
-<link rel="modulepreload" href="./src/shops.js?v=6b863979">
+<link rel="modulepreload" href="./src/shops.js?v=ebc1a42e">
 <link rel="modulepreload" href="./src/site.js?v=735a2e02">
 <link rel="modulepreload" href="./src/solfont.js?v=cdacc7cb">
 <link rel="modulepreload" href="./src/speaker.js?v=7c6a3dcf">
 <link rel="modulepreload" href="./src/sports.js?v=7ab904bd">
 <link rel="modulepreload" href="./src/station_square.js?v=8e3a530d">
-<link rel="modulepreload" href="./src/survey.js?v=83227151">
+<link rel="modulepreload" href="./src/survey.js?v=4a7b9cac">
 <link rel="modulepreload" href="./src/textures.js?v=e6cab2d2">
 <link rel="modulepreload" href="./src/theatre_inside.js?v=869bb141">
 <link rel="modulepreload" href="./src/touches.js?v=d3371884">
-<link rel="modulepreload" href="./src/tours.js?v=bff1822d">
+<link rel="modulepreload" href="./src/tours.js?v=0092fd52">
 <link rel="modulepreload" href="./src/townhall.js?v=83b2cac7">
-<link rel="modulepreload" href="./src/ui.js?v=6666f201">
+<link rel="modulepreload" href="./src/ui.js?v=734996ba">
 <link rel="modulepreload" href="./src/villa.js?v=9ce946e1">
-<link rel="modulepreload" href="./src/words.js?v=c8f051fb">
+<link rel="modulepreload" href="./src/way.js?v=aef94a4b">
+<link rel="modulepreload" href="./src/words.js?v=72a722c2">
 <link rel="modulepreload" href="./src/world.js?v=ccb798f3">
 <link rel="modulepreload" href="./src/zip.js?v=c2e28322">
 <link rel="preload" href="data/petra.json?v=51900b5b" as="fetch" crossorigin>
@@ -477,6 +512,6 @@
 <link rel="preload" href="data/kerb.webp?v=929c3058" as="image">
 <link rel="preload" href="data/aerial.jpg?v=71853509" as="image">
 <!-- /stamp -->
-<script type="module" src="./src/main.js?v=ba5ef8f4"></script>
+<script type="module" src="./src/main.js?v=a2b9f9f8"></script>
 </body>
 </html>

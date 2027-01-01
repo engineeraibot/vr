@@ -193,13 +193,13 @@ body:not(.touch) .stick { display: none; }
 #m-modes button { padding: 0 8px; font-stretch: 92%; }
 #m-hint { padding: 0 10px; font-size: 13px; color: var(--quiet); }
 #m-hint:empty { display: none; }
-#m-kinds { display: flex; flex-wrap: wrap; gap: 6px; }
-#m-kinds button { display: flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 13px 0 5px; border-radius: 19px; background: var(--soft); font-size: 14px; font-weight: 550; white-space: nowrap; }
+.kinds, #m-kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+:is(.kinds, #m-kinds) button { display: flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 13px 0 5px; border-radius: 19px; background: var(--soft); font-size: 14px; font-weight: 550; white-space: nowrap; }
 #m-kinds button:first-child { padding-left: 13px; --c: var(--ink); }
-#m-kinds button:hover { background: rgba(27, 43, 36, 0.11); }
-#m-kinds button.on { background: var(--c); color: #fff; }
-#m-kinds i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--c); color: #fff; }
-#m-kinds svg { width: 17px; height: 17px; }
+:is(.kinds, #m-kinds) button:hover { background: rgba(27, 43, 36, 0.11); }
+:is(.kinds, #m-kinds) button.on { background: var(--c); color: #fff; }
+:is(.kinds, #m-kinds) i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--c); color: #fff; }
+:is(.kinds, #m-kinds) svg { width: 17px; height: 17px; }
 #m-zoom { position: absolute; left: 12px; top: 12px; display: grid; padding: 3px; border-radius: 16px; }
 #m-zoom .icon { width: 42px; height: 42px; border-radius: 13px; }
 #m-close { position: absolute; right: 12px; top: 12px; }
@@ -284,6 +284,25 @@ figcaption a { color: inherit; }
 #g-next:not(.go, :hover) { background: var(--soft); color: var(--ink); }
 #g-next:not(.go, :hover) kbd { background: var(--soft); }
 body.touch :is(.talk, #g-next) kbd, body.touring :is(#b-cross, #g-talk) { display: none; }
+/* the way to a place */
+#m-lead { flex: none; background: var(--soft); }
+#p-hint { margin: 10px 0 16px; color: var(--quiet); }
+#p-list { margin: 12px -10px 14px; }
+#p-list button { min-height: 56px; }
+#p-list span { flex: 1; }
+#p-list em { flex: none; font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--shutter); }
+#way { position: absolute; left: 50%; bottom: calc(var(--gap) + 72px); z-index: 6; width: min(520px, calc(100cqw - 2 * var(--gap))); padding: 14px; border-radius: 24px; translate: -50% 0; --surface: rgba(251, 252, 250, 0.94); }
+#w-top { display: flex; align-items: center; gap: 14px; }
+#w-sign { flex: none; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 18px; background: #2f9e5a; color: #fff; }
+#w-sign .i { width: 34px; height: 34px; stroke-width: 2.4; transition: transform 0.35s var(--out); }
+#way[data-sign=seek] #w-sign { background: var(--soft); color: var(--ink); }
+#w-head { display: block; font-size: 23px; font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; }
+#w-line { display: block; margin-top: 3px; font-size: 16px; line-height: 1.3; }
+#way .row { margin-top: 10px; gap: 6px; }
+#w-data { flex: 1 1 104px; padding-left: 2px; font-size: 14px; line-height: 1.35; color: var(--quiet); font-variant-numeric: tabular-nums; }
+#w-data:empty { display: none; }
+#way .row button { min-height: 42px; padding: 0 14px; }
+body.guiding .stick, body.guiding.map #way { display: none; }
 #cinema { position: absolute; left: 50%; bottom: calc(var(--gap) + 70px); max-width: calc(100cqw - 2 * var(--gap)); padding: 8px; border-radius: 20px; translate: -50% 0; text-align: center; }
 #c-films { flex-wrap: wrap; }
 #c-films button { flex: 1 0 auto; }
@@ -320,7 +339,7 @@ body.editing :is(#cross, #dock, #rail, #hours), body.fixing :is(#cross, #dock, #
 
 /* ------------------------------------------------------------ phones and tablets */
 body.touch { --blur: none; --surface: rgba(251, 252, 250, 0.95); --shadow: 0 1px 1px rgba(14, 24, 19, 0.1), 0 4px 16px rgba(14, 24, 19, 0.2); }
-body.touch :is(.sheet, .tool, #more, #guide, #how, #hours, #m-over .glass) { background: var(--wash); }
+body.touch :is(.sheet, .tool, #more, #guide, #way, #how, #hours, #m-over .glass) { background: var(--wash); }
 body.touch #hud { --small: 104px; }
 body.touch #b-edit { display: none; }
 body.touch #more kbd { display: none; }
@@ -358,6 +377,7 @@ body.touch.map #dock { visibility: hidden; }
     body.touch #how { left: 12px; right: 12px; width: auto; max-width: 520px; margin: 0 auto; }
     body.touch #title > .langs { left: 16px; right: 16px; max-width: 420px; margin: 0 auto; }
     body.touch #guide { bottom: calc(var(--gap) + 140px + var(--safe)); padding: 12px 12px 10px 16px; }
+    body.touch #way { bottom: calc(var(--gap) + var(--safe)); }
     body.touch.touring #dock { display: none; }
     body.touch.touring .stick { bottom: calc(var(--gap) + var(--safe)); }
     body.touch #g-text { margin: 10px 0 8px; font-size: 16px; }
@@ -381,6 +401,7 @@ body.touch.map #dock { visibility: hidden; }
     body.touch #dock button { padding: 0 13px; font-size: 14px; }
     body.touch #more { max-height: calc(100% - 92px); overflow-y: auto; translate: -50% 0; }
     body.touch #guide { bottom: var(--gap); width: calc(100cqw - 304px); padding: 10px 12px 8px 16px; }
+    body.touch #way { left: var(--gap); bottom: var(--gap); width: min(430px, 56cqw); translate: none; }
     body.touch.touring #dock { display: none; }
     body.touch #g-text { min-height: 2.7em; margin: 8px 0 4px; font-size: 15px; line-height: 1.35; }
     body.touch.cinema:not(.touring) #dock { visibility: hidden; }
@@ -399,6 +420,7 @@ body.touch.map #dock { visibility: hidden; }
 }
 @media (max-width: 420px) {
     body.touch #hud { --small: 96px; }
+    body.touch #dock button { flex: 1 1 auto; }
     #title > .langs button { padding: 0 4px; font-size: 13.5px; }
     #buttons #walk { flex: 1 1 100%; justify-content: space-between; }
     #buttons button:not(#walk) { flex: 1 1 auto; justify-content: center; padding: 0 12px; font-stretch: 90%; }

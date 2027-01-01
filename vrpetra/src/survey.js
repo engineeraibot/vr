@@ -178,32 +178,44 @@ export class Survey {
     // ------------------------------------------------------------ where you are
     locate() {
         const app = this.app;
-        if (!navigator.geolocation || !isSecureContext) return app.toast(t('This browser gives no position on this page'), 4000);
-        this.compass();
+        if (app.finder?.on) return app.finder.rejoin();
+        if (!this.listen()) return app.toast(t('This browser gives no position on this page'), 4000);
         this.follow = true;
         this.placed = false;
         $('s-gps').classList.add('on');
         if (this.gps && Date.now() - this.gps.time < 8000) return this.place();
         app.toast(t('Looking for your position…'), 6000);
+    }
+
+    // Asks the phone for its position and its compass. False when the browser has none to give
+    listen(anew) {
+        if (!navigator.geolocation || !isSecureContext) return false;
+        this.compass();
+        if (anew && this.watch !== undefined) { navigator.geolocation.clearWatch(this.watch); this.watch = undefined; }
         this.watch ??= navigator.geolocation.watchPosition(p => this.found(p), e => this.lost(e), { enableHighAccuracy: true, maximumAge: 2000, timeout: 30000 });
+        return true;
     }
 
     found({ coords, timestamp }) {
         const [x, z] = fromGps(coords.latitude, coords.longitude);
         this.gps = { x, z, lat: coords.latitude, lon: coords.longitude, accuracy: Math.round(coords.accuracy), time: timestamp || Date.now() };
+        if (this.app.finder?.on) return this.app.finder.found(this.gps);
         if (!this.follow) return;
         if (!this.placed) this.place();
         else if (this.inside()) this.target = this.app.world.freeSpot(x, z);
     }
 
     lost(e) {
+        const { finder } = this.app;
         if (e.code !== 1) {                               // no signal: it keeps looking
-            if (this.follow && !this.placed) this.app.toast(t('No position yet. It works best under the open sky'), 6000);
+            if (finder?.on) finder.lost(false);
+            else if (this.follow && !this.placed) this.app.toast(t('No position yet. It works best under the open sky'), 6000);
             return;
         }
         this.stop();
         navigator.geolocation.clearWatch(this.watch);
         this.watch = undefined;
+        if (finder?.on) return finder.lost(true);
         this.app.toast(t('Allow the location for this page in your browser'), 5000);
     }
 
@@ -238,6 +250,7 @@ export class Survey {
             if (e.webkitCompassHeading >= 0) this.north = e.webkitCompassHeading * Math.PI / 180;
             else if (e.absolute && e.alpha !== null) this.north = heading(e);
             else return;
+            this.heard = performance.now();
             if (this.turn && this.follow) this.app.yaw = -this.north;
             this.turn = false;
         });

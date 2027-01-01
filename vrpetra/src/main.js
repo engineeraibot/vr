@@ -49,6 +49,7 @@ import { Cinema } from './screen.js';
 import { onLanguage, put, t } from './lang.js';
 import { Tours } from './tours.js';
 import { Festivals } from './festivals.js';
+import { Finder } from './finder.js';
 import { Input } from './input.js';
 import { Interface } from './ui.js';
 import { Journey } from './journey.js';
@@ -157,11 +158,13 @@ class App {
         this.atlas = new MapView(this);
         this.tours = new Tours(this, './data/');
         this.festivals = new Festivals(this, './data/');
+        this.finder = new Finder(this);
         this.setupUI();
         if (!this.fromHash()) this.goTo(0);
         this.onResize();
         this.survey.restore();
         this.comeBack();
+        this.finder.resume();
         r.setAnimationLoop((t, frame) => this.frame(frame));
     }
 
@@ -360,7 +363,7 @@ class App {
         });
         addEventListener('hashchange', () => { if (location.hash !== this.hash) this.fromHash(); });
         document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && this.stereo.active) this.exitPhoneVR(); });
-        document.addEventListener('visibilitychange', () => { if (!document.hidden && this.stereo.active) this.keepAwake(); });
+        document.addEventListener('visibilitychange', () => { if (!document.hidden && (this.stereo.active || this.finder.live)) this.keepAwake(); });
         $('title').addEventListener('pointerdown', () => { if (this.isTouch) this.enableSensors(); });
         this.motion.onStep = () => { put($('steps'), 'Steps felt: {n}', { n: this.motion.stepCount }); };
         $('phoneBox').hidden = !this.isTouch;
@@ -368,7 +371,7 @@ class App {
     }
 
     key(code) {
-        if (this.started && (this.festivals.key(code) || this.tours.key(code))) return;
+        if (this.started && (this.finder.key(code) || this.festivals.key(code) || this.tours.key(code))) return;
         if (code === 'Escape') {
             if (!this.started) { this.ui.how(false); return; }
             if (this.ui.opened) { this.ui.open(null); return; }
@@ -456,16 +459,18 @@ class App {
         this.ui.open(null);
         this.tours.shut();
         this.festivals.show(false);
+        this.finder.show(false);
         if (this.bigMap) this.toggleMap(false);
     }
 
     lock() {
-        if (this.isTouch || this.editor.active || this.survey.active || this.tours.open || this.festivals.open || this.inVR) return;
+        if (this.isTouch || this.editor.active || this.survey.active || this.tours.open || this.festivals.open || this.finder.open || this.inVR) return;
         const p = this.renderer.domElement.requestPointerLock?.();
         if (p?.catch) p.catch(() => {});
     }
 
     toggleFly() {
+        this.finder.loose();
         this.fly = !this.fly;
         this.flySpeed = 1;
         if (this.fly) this.feet += 0.5;
@@ -485,10 +490,12 @@ class App {
             this.wide = this.crossing.away;
             this.tours.shut();
             this.festivals.show(false);
+            this.finder.show(false);
             this.ui.open(null);
             this.ui.quiet();
         }
         this.routes.show(false);
+        if (on) this.finder.frame();
         this.ui.sync();
         if (on) document.exitPointerLock?.();
         this.mapDirty = true;
@@ -519,6 +526,7 @@ class App {
 
     moveTo(x, z, yaw) {
         this.journey.cancel();
+        this.finder?.loose();
         this.buildNear(x, z);
         this.pos.set(x, 0, z);
         this.feet = this.world.floor(x, z);
@@ -553,6 +561,7 @@ class App {
     enableSensors() { return Promise.all([this.motion.enable(), this.phoneHead.enable()]); }
 
     enterPhoneVR() {
+        this.finder.stop();
         this.enableSensors();
         const el = document.documentElement;
         Promise.resolve(el.requestFullscreen?.({ navigationUI: 'hide' })).catch(() => {}).then(() => screen.orientation?.lock?.('landscape').catch(() => {}));
@@ -591,6 +600,7 @@ class App {
     }
 
     async enterXR() {
+        this.finder.stop();
         this.enableSensors();
         this.motion.startSensorApi();
         const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor'] });
@@ -671,7 +681,7 @@ class App {
         this.motion.update(now, dt);
         this.input.holdWalks = vr || !this.isTouch;
         const inp = this.input.poll(dt, xr ? this.renderer.xr.getSession() : null, vr);
-        if (this.started && !vr) this.survey.update(dt, inp);
+        if (this.started && !vr) { this.survey.update(dt, inp); this.finder.update(dt, inp); }
         this.journey.update(dt);
         if (this.started && !this.journey.busy) this.step(inp, dt, vr);
         this.placeCamera(dt, vr, phone);
@@ -842,6 +852,7 @@ class App {
         else g.drawImage(M, (cx - view / 2 - P.cx + P.half) * k, (cz - view / 2 - P.cz + P.half) * k, view * k, view * k, 0, 0, size, size);
         if (this.survey.mapTint && !on.site && !wide) g.drawImage(this.survey.mapTint, (cx - view / 2 - P.cx + P.half) * k, (cz - view / 2 - P.cz + P.half) * k, view * k, view * k, 0, 0, size, size);
         const X = (this.pos.x - cx) * S + size / 2, Y = (this.pos.z - cz) * S + size / 2;
+        if (!wide && !on.site) this.finder.draw(g, x => (x - cx) * S + size / 2, z => (z - cz) * S + size / 2, size / c.clientWidth);
         if (this.shops.on) this.shops.draw(g, size, c.clientWidth);
         else if (!this.bigMap && !on.site) this.shops.dots(g, x => (x - cx) * S + size / 2, z => (z - cz) * S + size / 2, size);
         if (this.bigMap && !wide) {
