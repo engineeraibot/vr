@@ -39,6 +39,15 @@ export const BANDS = {
     // The stone house and the grey one with the arch in Carrer des Sol: bare stones between two renders
     '1cc1c0af-8832/1/0': [['plaster', '#b9a083', 0, 4.99, -0.5, 2.35, 0.012], ['stone', '#d9b995', 0, 4.99, 2.35, 5.45], ['plaster', '#ecd3a6', 0, 4.99, 5.45, null, 0.012]],
     '3e9d65aa-0655/1/0': full('plaster', '#c6bfb5'),
+    // Carrer de Monterrey and Camí de Son Fogó after the video, see monterrey.js: [house/part, number of walls, material, colour]
+    ...Object.fromEntries([['af595353-b1c0/0', 5, 'plaster', '#f6f4ee'], ['e29f32e0-688a/0', 4, 'plaster', '#e6d9c4'], ['a9d6dfdf-0e27/0', 6, 'plaster', '#efebe1'], ['a9d6dfdf-0e27/1', 4, 'plaster', '#efebe1'], ['e6a2a9cb-0415/0', 10, 'plaster', '#f4f1ea'],
+        ['v583232/0', 4, 'plaster', '#f4f1ea'], ['e6a2a9cb-0415/1', 4, 'plaster', '#f4f1ea'], ['3208ea19-d9a4/0', 8, 'plain', '#f1efe9'], ['c482c36e-8a9a/0', 4, 'plaster', '#f0d5b0'], ['a96140fd-b4ff/0', 4, 'plaster', '#f0d5b0'], ['5da9fc23-8b4c/0', 5, 'plaster', '#8f877b'], ['900051-garatge/0', 4, 'plaster', '#bdb19e'],
+        ['d15e5ed7-8b02/0', 4, 'plaster', '#b9ad9a'], ['v910112/0', 4, 'plaster', '#c5baa8'], ['c57c2838-7a4d/0', 5, 'plaster', '#b9b0a1'], ['ac189ad7-1ff2/0', 5, 'plaster', '#dfd2ba'], ['ac189ad7-1ff2/1', 4, 'plaster', '#ecdcb6'], ['e033911e-9e65/0', 4, 'plaster', '#a59c90'],
+        ['649a6fb9-0cd5/0', 6, 'plaster', '#d0c4ae'], ['v911038/0', 4, 'plaster', '#c9ab90'], ['1abe2bab-a9ad/0', 4, 'plaster', '#f3e4bc'], ['1abe2bab-a9ad/1', 8, 'plaster', '#f3e4bc'], ['32ae6cee-5e12/0', 10, 'plaster', '#f3e4bc'], ['v910110/0', 10, 'plaster', '#f6f4f0'],
+        ...[0, 1, 2, 3].map(i => ['3a74f229-3c6b/' + i, 5, 'plaster', '#f5dfac']), ['58e449c9-de70/0', 4, 'plaster', '#9a8370'], ['58e449c9-de70/1', 9, 'plaster', '#9a8370'], ['834827cd-6ddb/0', 5, 'plaster', '#f1c49b'],
+        ...Array.from({ length: 10 }, (_, i) => ['687e95f0-9510/' + i, 7, 'plaster', '#f0cf8c'])].flatMap(([k, n, mat, c]) => Array.from({ length: n }, (_, i) => [`${k}/${i}`, full(mat, c)]))),
+    '5da9fc23-8b4c/0/4': full('plaster', '#c4b7a2'), 'e033911e-9e65/0/0': full('plaster', '#f6ead2'), '58e449c9-de70/1/4': full('plaster', '#e3d6bb'), '687e95f0-9510/5/0': full('plaster', '#ecdcb9'), '687e95f0-9510/5/1': full('plaster', '#ecdcb9'),
+    'v911038/0/1': [['plaster', '#d8cdb8', 0, 9, -0.5, 3.56], ['plaster', '#b9ab9c', 0, 9, 3.56, 7.15], ['plaster', '#efe3c6', 0, 9, 7.15, null]],
     // The health centre and its bar, the hall after them, the houses at both ends, see bellavista.js
     ...Object.fromEntries([['275e156c-5678/0', 6], ['275e156c-5678/1', 12], ['275e156c-5678/2', 4], ['275e156c-5678/3', 5], ['275e156c-5678/4', 15], ['9280e025-0aaa/0', 4], ['9280e025-0aaa/1', 6]].flatMap(([k, n]) => Array.from({ length: n }, (_, i) => [`${k}/${i}`, full('plain', '#faecd6')]))),
     ...Object.fromEntries([['5f327a43-9568/0', 6], ['v910226/0', 4]].flatMap(([k, n]) => Array.from({ length: n }, (_, i) => [`${k}/${i}`, full('plain', '#e9e0d0')]))),
@@ -82,7 +91,10 @@ export const YARDS = [
 // Fences of the map that are such a wall: a point near one of their ends
 // The fence of the offices' yard goes on without wire round the playground, see kids.js: what is left of it, in cm
 export const YARD_FENCES = [[10701, 23560, 10681, 23658, 10095, 25870]];
-export const NO_FENCE = [[204.48, 139.61], [63.23, -247.15], [107.01, -235.6], [141.21, -255.58], [128.77, -259.13], [206.92, -227.81], [199.01, -231.91], [185.25, -239.03], [186.42, -238.44], [191.59, -236.0], [479.0, 91.89],
+export const NO_FENCE = [
+    // along Carrer de Monterrey, see monterrey.js
+    [260.39, 58.27], [263.9, 69.87], [265.66, 75.7], [279.69, 121.69], [295.43, 173.7], [296.81, 178.46], [293.11, 94.42], [341.03, 207.4],
+    [204.48, 139.61], [63.23, -247.15], [107.01, -235.6], [141.21, -255.58], [128.77, -259.13], [206.92, -227.81], [199.01, -231.91], [185.25, -239.03], [186.42, -238.44], [191.59, -236.0], [479.0, 91.89],
     [567.20, -146.05], [571.48, -78.92], [580.37, -45.95], [497.97, -77.44], [490.68, -132.21], [503.68, -135.89], [576.48, -147.89], [604.15, -131.08], [598.80, -149.81], [620.26, -154.54], [623.37, -143.53], [584.94, -102.36], [596.45, -151.82], [624.98, -157.40], [667.33, -167.12], [667.33, -167.12], [676.47, -143.87], [639.51, -142.24],
     [468.05, -137.0], [511.37, -18.74], [502.3, -50.46], [481.63, -93.64], [473.56, -131.03], [471.8, -130.55], [487.7, -148.14], [656.45, -76.58],
     // round the health centre, at Plaça de sa Creu and at the corner of Carrer de na Pelada, see bellavista.js
@@ -92,6 +104,9 @@ export const NO_FENCE = [[204.48, 139.61], [63.23, -247.15], [107.01, -235.6], [
 export const GARDENS = [
     [291.9, -38.5, 'plaster', '#c2b490', 0.8],        // under the railing of the house with the tower, see villa.js
     [271.1, -58.8, 'plaster', '#a5a29a', 2.3],
+    // along Carrer de Monterrey and Camí de Son Fogó, see monterrey.js
+    [250.7, 26.47, 'plaster', '#e8dfce', 2.65], [269.05, 43.38, 'rubble', '#d3c09c', 0.95], [257.03, 46.87, 'rubble', '#d3c09c', 0.95], [261.82, 62.96, 'rubble', '#d3c09c', 0.95], [262.86, 66.43, 'rubble', '#d3c09c', 0.95],
+    [263.9, 69.87, 'rubble', '#d3c09c', 0.95], [270.08, 90.32, 'rubble', '#d9c29a', 1.0], [283.92, 136.53, 'plaster', '#e6cba4', 1.0], [286.9, 146.3, 'stone', '#d9c6a2', 1.75], [430.4, 182.92, 'stone', '#dcdad3', 2.1],
     // round the sports ground, see sports.js
     [514.39, -8.17, 'plaster', '#d3c8b2', 2.6], [511.37, -18.74, 'plaster', '#d3c8b2', 2.6], [502.3, -50.46, 'plaster', '#d3c8b2', 2.4], [487.7, -148.14, 'plaster', '#d3c8b2', 2.4],
 ];

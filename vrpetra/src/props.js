@@ -92,7 +92,7 @@ export function buildProps(world, materials, tex) {
         for (let i = 0; i + 1 < p.length; i++) {
             // as measured from the air; elsewhere high around the yards of the village, low dry-stone walls in the fields
             const town = world.ground(...p[i]).built > -3.9 || world.ground(...p[i]).street > -3;
-            if (own) gardenWall(world, own[2] === 'plaster' ? L : R, p[i], p[i + 1], own[4], 0.22, rgb(own[3]));
+            if (own) gardenWall(world, own[2] === 'plaster' ? L : own[2] === 'stone' ? S : R, p[i], p[i + 1], own[4], 0.22, rgb(own[3]));
             else gardenWall(world, R, p[i], p[i + 1], known || (town ? 1.9 : 1.1), town ? 0.3 : 0.45, rgb('#c8b395'));
         }
     });
