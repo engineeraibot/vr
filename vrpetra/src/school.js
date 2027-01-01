@@ -22,14 +22,14 @@ export function buildSchool(world, materials) {
     const land = (x, z) => world.height(...at(x, z)) - g.position.y;
 
     const P = new Mesher(), T = new Mesher(), D = new Mesher(), O = new Mesher(), M = new Mesher();
-    const cream = rgb('#f8dcc4', 1.75), shade = rgb('#e6c8a4', 1.75), sill = rgb('#efdfc8', 1.75), soffit = rgb('#efd6b4', 1.75), brown = rgb('#3a221b'), slat = [0.16, 0.085, 0.065], zinc = rgb('#a9adb0');
+    const cream = rgb('#f8dcc4', 1.75), shade = rgb('#e6c8a4', 1.75), sill = rgb('#efdfc8', 1.75), soffit = rgb('#efd6b4', 1.75), brown = rgb('#3a221b'), slat = rgb('#4f4043'), zinc = rgb('#a9adb0');
     const dark = [0.035, 0.04, 0.046], pipe = rgb('#3d2620'), LOW = -2.6;
     P.worn = 0.12;
 
     // Four or more narrow louvred leaves side by side, some of them folded out so that the window shows
     const shutters = (m, x, y, w, h, open = 0) => {
         box(D, m, x, y, -0.2, w, h, 0.04, dark);
-        for (let i = 0; i < 4; i++) {                          // pale window frames behind
+        if (open) for (let i = 0; i < 4; i++) {                // pale window frames behind
             const q = x - w / 2 + (i + 0.5) * w / 4;
             box(M, m, q - w / 8, y, -0.16, 0.06, h, 0.05, [0.7, 0.7, 0.68]); box(M, m, q, y + h * 0.72, -0.16, w / 4, 0.05, 0.05, [0.7, 0.7, 0.68]);
         }
@@ -54,13 +54,14 @@ export function buildSchool(world, materials) {
                 const n = Math.max(1, Math.round(w / 0.95)), alu = [0.19, 0.2, 0.21];
                 for (let i = 0; i <= n; i++) box(M, m, x - w / 2 + i * w / n, y, -0.17, 0.07, h, 0.06, alu);
                 for (const q of [0, h * 0.72, h - 0.06]) box(M, m, x, y + q, -0.17, w, 0.07, 0.06, alu);
-            } else if (kind === 'door') { box(M, m, x, y, -0.2, w, h, 0.05, zinc); box(M, m, x, y, -0.17, 0.03, h, 0.03, [0.3, 0.31, 0.32]); }
+            } else if (kind === 'panel') box(M, m, x, y, -0.08, w, h, 0.05, rgb('#b7a78e'));
+            else if (kind === 'door') { box(M, m, x, y, -0.2, w, h, 0.05, zinc); box(M, m, x, y, -0.17, 0.03, h, 0.03, [0.3, 0.31, 0.32]); }
             else { box(D, m, x, y, -0.2, w, h, 0.04, dark); box(M, m, x, y, -0.16, w, 0.05, 0.05, [0.75, 0.75, 0.73]); box(P, m, x, y - 0.06, 0.03, w + 0.12, 0.06, 0.12, sill); }
         }
     };
 
     // --- street front: ten wide windows on each floor
-    const south = side(0, S, 0), list = [], up = [0, 6, 0, 0, 9, 0, 4, 6, 12, 9], down = [0, 0, 8, 0, 0, 2, 0, 0, 4, 0];
+    const south = side(0, S, 0), list = [], up = [], down = [];             // all closed in the video of January 2027
     for (let i = 0; i < 10; i++) { const x = 1.9 + 3.65 * i; list.push([x, 1.18, 3.2, 2.05, 'shutters', down[i]], [x, 4.5, 3.2, 2.15, 'shutters', up[i]]); }
     wall(south, -0.2, E, 7.05, list);
     // --- east side with the entrance. Along this wall x runs from the street corner to the yard
@@ -100,7 +101,7 @@ export function buildSchool(world, materials) {
     const west = side(-1.7, -36.8, -Math.PI / 2), ye = side(13.5, -10, Math.PI / 2);
     wall(west, 0, 26.5, 7.0, [[1.9, 0.9, 1.9, 2.1, 'door'], ...windows(6.4, 2, 3.65, 0.95, 2.0), [16.0, 0.55, 1.1, 2.3, 'door'], [18.4, 0.55, 1.1, 2.3, 'door'], ...windows(3.2, 6, 3.75, 4.3, 2.1)]);
     wall(ye, 12.2, 26.8, 7.0, [...windows(14.6, 3, 3.75, 0.55, 2.2), ...windows(14.6, 3, 3.75, 4.3, 2.1)]);
-    wall(side(-0.2, -10.3, -Math.PI / 2), 0, 10.65, 6.9, [[8.9, 1.2, 1.0, 1.1, 'small']]);
+    wall(side(-0.2, -10.3, -Math.PI / 2), 0, 10.65, 6.9, [[5.4, 0.1, 1.5, 2.5, 'panel']]);
     P.wall(-1.7, -10.3, -0.2, -10.3, LOW, 7.0, 3, cream);
     P.tri([-0.2, 6.9, -10.3], [-0.2, 6.9, S], [-0.2, RIDGE, -10.3], [0, 0], [3.5, 0], [0, 0.7], cream);
     const GYM = 60.9, gw = side(-2.6, -GYM, -Math.PI / 2), ge = side(13.5, -36.8, Math.PI / 2), low = 3.6, high = 5.7;

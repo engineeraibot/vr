@@ -28,6 +28,7 @@ import { buildCorners, openCorners } from './corners.js';
 import { buildEsCine, openEsCine } from './escine.js';
 import { buildFora, openFora } from './fora.js';
 import { buildLoggia, openLoggia } from './loggia.js';
+import { buildMonterrey, openMonterrey } from './monterrey.js';
 import { buildSolFont, buildSolRow, openSolFont, openSolRow } from './solfont.js';
 import { buildBellavista, openBellavista } from './bellavista.js';
 import { buildVilla, openVilla } from './villa.js';
@@ -111,7 +112,7 @@ class App {
         this.editor = new Editor(this);            // loads saved changes before the houses are built
         openHouses(world);
         openTheatre(world);
-        openCorners(world); openEsCine(world); openVilla(world); openFora(world); openLoggia(world); openSolFont(world); openSolRow(world); openBellavista(world); openSports(world);
+        openCorners(world); openEsCine(world); openVilla(world); openFora(world); openLoggia(world); openSolFont(world); openSolRow(world); openMonterrey(world); openBellavista(world); openSports(world);
         this.houses = new Houses(world, this.materials);
         const church = buildChurch(world, this.materials), convent = buildConvent(world, this.materials);
         openConvent(world, convent);
@@ -183,6 +184,7 @@ class App {
             { at: [-81, 579, -9, 725], build: function* () { add(yield* buildBellavista(world, materials)); } },
             { at: [-138, 308, -59, 355], build: () => add(buildSerra(world, materials)) },
             { at: [154, -1, 220, 173], build: () => add(buildFora(world, materials), buildLoggia(world, materials)) },
+            { at: [245, 5, 515, 216], build: function* () { add(yield* buildMonterrey(world, materials)); } },
             { at: [207, -23, 217, -18], build: () => add(buildSolRow(world, materials)) },
             { at: [110, 4, 121, 14], build: () => add(buildSolFont(world, materials)) },
             { at: [291, -47, 319, -20], build: () => add(buildVilla(world, materials)) },

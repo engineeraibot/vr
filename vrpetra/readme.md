@@ -238,6 +238,7 @@ python corrections.py      (last: takes away or adds what a check against the ae
 - `src/finish.js` bands of stone, cement and other colours on the walls, and garden walls that are not of dry stone, from photos taken in the street
 - `src/corners.js` houses that need more than doors and windows: the porch and gallery of Ca na Mulineta, the top floor of the yellow house opposite Es Casino
 - `src/loggia.js` the modern house in Carrer d'en Font: wooden garage, double door, open loggia with a glass railing, roof on pairs of columns
+- `src/monterrey.js` Carrer de Monterrey from the theatre southwards (east side) and Camí de Son Fogó past the school (north side) after a video of January 2027: openings, balconies, eaves, garden fences, hedges, the tall pine
 - `src/solfont.js` the stone house on the corner of Carrer des Sol and Carrer d'en Font with its traffic mirror, the blue shutters next to it, and further along the narrow stone house and the grey house with the arch, after photos of January 2027
 - `src/fora.js` corners in and around Carrer Forà after photos of December 2026: openings, slabs at the foot, a yard wall, a garden wall of big blocks with its gate, an unfinished brick wall and a terrace
 - `src/bellavista.js` the start of Carrer de Bellavista after a video of December 2026: the health centre, the bar with its arcade and awning, their garden with railings and slide, the hall and its fenced yard, the walls at Plaça de sa Creu and at Carrer de na Pelada
