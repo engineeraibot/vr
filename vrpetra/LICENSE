@@ -1,0 +1,54 @@
+Petra, Mallorca (VR)
+Copyright (c) 2027 Joan Llodrà Riera. All rights reserved.
+
+1. What this licence covers
+   This licence applies only to this folder, "vrpetra", and to the website
+   made from it. It does not apply to any other folder of the repository.
+
+2. What is protected
+   The code, the 3D model, the design, the texts and the other original
+   material in this folder (the "Work") belong to Joan Llodrà Riera.
+
+3. What you may do
+   You may open and use the published website in your browser or headset.
+
+4. What needs written permission
+   Without prior written permission from Joan Llodrà Riera you may not, in
+   whole or in part:
+   - copy, publish, host or distribute the Work;
+   - change it, translate it or make other works from it;
+   - sell it, rent it, license it or use it commercially.
+   To ask for permission, open an issue in the repository that holds this
+   folder.
+
+5. Material from others
+   This licence does not cover material that belongs to others, and it does
+   not limit any right that their own licences give you. The full list is under
+   "Sources" in readme.md. In particular:
+   - Map data from OpenStreetMap, through Overture Maps Foundation, and the
+     databases in "data" that are derived from it: (c) OpenStreetMap
+     contributors, Open Database License (ODbL) 1.0,
+     https://opendatacommons.org/licenses/odbl/1-0/
+   - Aerial photos, terrain and laser scans (PNOA, MDT, LiDAR) and the pictures
+     made from them: CC BY 4.0 scne.es,
+     https://creativecommons.org/licenses/by/4.0/
+   - Maps of the Balearic Islands: (c) Govern de les Illes Balears (ICGIB,
+     IDEIB), under their own terms.
+   - Photos from Wikimedia Commons in "data/life", including the cropped and
+     blurred versions here: the licence named beside each photo and in
+     data/life.json (CC BY-SA 3.0, CC BY-SA 4.0 or CC0).
+   - Instrument Sans: SIL Open Font License 1.1, data/font/LICENSE.txt.
+   - Icons: Lucide, ISC License, https://lucide.dev/license
+   - Recorded voices: made with Ona of FestCat (Universitat Politecnica de
+     Catalunya) and SVOX Pico, whose own licences stay in force.
+   - three.js: MIT License, https://github.com/mrdoob/three.js
+   - Films played from YouTube, and names, trademarks and logos: their owners.
+
+6. Rights that stay
+   Nothing here limits rights that the law gives you and that cannot be
+   waived, or the rights that the GitHub Terms of Service give to GitHub and
+   its users for content in public repositories.
+
+7. No warranty
+   The Work is provided "as is", without warranty of any kind, as far as the
+   law allows. It is not a survey, and must not be used as one.
