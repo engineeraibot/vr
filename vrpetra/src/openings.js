@@ -274,7 +274,7 @@ export class Facade {
             this.leaf(M, a, 0.035, w, Math.PI - ajar(), y0 + 0.02, y1 - 0.02, tileRect('window', 36, 34, 128, 224), 1, h.colour);
             this.leaf(M, b, 0.035, w, ajar(), y0 + 0.02, y1 - 0.02, tileRect('window', 128, 34, 220, 224), -1, h.colour);
         }
-        if (h.plain && !arched) return;                        // no frame in the photo
+        if (h.plain && (!arched || h.bare)) return;                        // no frame in the photo
 
         // Frame of cut stone, slightly proud of the wall
         const f = arched ? 0.24 : h.y1 - h.y0 < 1 || h.kind === 'open' ? 0.08 : 0.13, o = 0.022;
