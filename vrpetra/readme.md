@@ -266,6 +266,12 @@ python corrections.py      (last: takes away or adds what a check against the ae
 - `src/main.js` movement, VR, screen; opens with the streets within 100 m and builds all the rest straight after it, the nearest first, in `prepare()`
 - `src/cardboard.js`, `src/motion.js` phone headset view and step detection, from `vrsupermariobros`
 
+## Copyright
+
+© 2027 Joan Llodrà Riera. All rights reserved, under the terms of [LICENSE](LICENSE), which covers only this folder. It does not cover
+the maps, photos, films, fonts, icons and libraries from other sources, which keep their owners and licences as listed here. The data
+derived from OpenStreetMap stays under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).
+
 ## Sources
 
 - Building parts, heights, floors, pavements, lamps and palms: 1:1000 city map, © Govern de les Illes Balears
