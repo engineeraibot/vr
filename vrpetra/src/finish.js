@@ -33,6 +33,9 @@ export const BANDS = {
     '81b0c178-afcf/0/5': full('rubble', '#fbdcae', [['stone', '#ffe0ae', 4.75, 9, -0.5, null, 0.012]]),
     '5c318e47-6839/0/3': full('plaster', IVORY), '5c318e47-6839/3/3': full('plaster', IVORY), '5c318e47-6839/3/0': full('plaster', IVORY), '5c318e47-6839/0/0': full('plaster', IVORY), '5c318e47-6839/0/2': full('plaster', IVORY),
     '749781a4-d225/0/4': full('rubble', '#f7dcba', [['stone', '#f7dcba', 0, 99, -0.5, 1.0, 0.01], ['stone', '#f7dcba', 0, 99, 3.2, 3.6, 0.03]]),
+    // The corner of Carrer des Sol and Carrer d'en Font, see solfont.js: rough stones, dressed ones round the openings
+    '544f8a57-8928/0/1': full('rubble', '#f0cf9e', [[0, 5.3, 2.71, 4.5], [0.78, 1.04, -0.5, 2.71], [2.34, 2.62, -0.5, 2.71], [2.9, 3.24, -0.5, 2.71], [3.24, 4.37, -0.5, 0.72], [4.36, 5.3, -0.5, 2.71], [1.0, 1.3, 4.5, 5.9], [1.9, 2.2, 4.5, 5.9], [3.2, 3.58, 4.5, 5.9], [4.18, 4.5, 4.5, 5.9], [1.3, 1.9, 5.64, 5.9], [3.58, 4.18, 5.66, 5.9]].map(([a, b, y0, y1]) => ['stone', '#f3d5a6', a, b, y0, y1, 0.008])),
+    '544f8a57-8928/0/2': full('rubble', '#efcf9f'), '544f8a57-8928/0/0': full('plaster', '#d6bd97'),
     // The health centre and its bar, the hall after them, the houses at both ends, see bellavista.js
     ...Object.fromEntries([['275e156c-5678/0', 6], ['275e156c-5678/1', 12], ['275e156c-5678/2', 4], ['275e156c-5678/3', 5], ['275e156c-5678/4', 15], ['9280e025-0aaa/0', 4], ['9280e025-0aaa/1', 6]].flatMap(([k, n]) => Array.from({ length: n }, (_, i) => [`${k}/${i}`, full('plain', '#faecd6')]))),
     ...Object.fromEntries([['5f327a43-9568/0', 6], ['v910226/0', 4]].flatMap(([k, n]) => Array.from({ length: n }, (_, i) => [`${k}/${i}`, full('plain', '#e9e0d0')]))),
