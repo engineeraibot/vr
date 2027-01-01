@@ -217,6 +217,7 @@ def main():
     vols = official.volumes(lidar=False)
     houses = load_buildings()
     special = unary_union([q for q, r in houses if r['names'] and any(k in r['names']['primary'] for k in ('de Sant Pere', 'Sant Bernadí'))])
+    special = unary_union([special] + [Polygon(q.exterior).convex_hull for q, r in houses if r['names'] and 'Escoles Velles' in r['names']['primary']])      # with its open porches
     with open(os.path.join(HERE, 'added.json')) as f:
         traced = [(str(a['id']), Polygon(a['at'])) for a in json.load(f)]
     newer = [(r['id'][:13], Polygon(q.exterior)) for q, r in houses] + traced      # outlines from newer maps
